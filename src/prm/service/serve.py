@@ -4,7 +4,8 @@
     PRM_SNAPSHOT=snapshot python -m prm.service.serve    real snapshot (stage 16)
 
 Environment: PRM_SNAPSHOT (folder), PRM_TOKENS (token file: access only with a token), PRM_CONTACT_EMAIL (shown on the
-access page), PRM_MAX_AGE_DAYS (default 10: older data pause the calculator), PRM_HOST (default 127.0.0.1), PORT (default 8000).
+access page), PRM_BEHIND_PROXY (1 = trust the X-Forwarded-For header of the host's front end, needed on Cloud Run so that
+the rate limit counts each visitor, not the proxy), PRM_MAX_AGE_DAYS (default 10: older data pause the calculator), PRM_HOST (default 127.0.0.1), PORT (default 8000).
 """
 
 from __future__ import annotations
@@ -40,7 +41,9 @@ def build_from_env(env=os.environ):
 def main() -> None:
     import uvicorn
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
-    uvicorn.run(build_from_env(), host=os.environ.get("PRM_HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8000")))
+    behind = os.environ.get("PRM_BEHIND_PROXY") == "1"
+    uvicorn.run(build_from_env(), host=os.environ.get("PRM_HOST", "127.0.0.1"), port=int(os.environ.get("PORT", "8000")),
+                proxy_headers=behind, forwarded_allow_ips="*" if behind else None)
 
 
 if __name__ == "__main__":

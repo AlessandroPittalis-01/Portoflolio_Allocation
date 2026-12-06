@@ -132,7 +132,7 @@ Draft text (edu-v1), shown in the info button and on every result:
 4. **DONE (first version)** the page: plain HTML + JavaScript served by the API (no build step, no React yet): landing, adaptive
    questionnaire, result with limits, "how to build it", info buttons (pros / assumptions / cons from `config/info.yaml`), EN / IT.
    React can replace it later without touching the API, because the page only uses the JSON contract.
-5. Next: your feedback on the page; real snapshot; deployment (`docs/WEB_HOSTING.md`) only after the legal check of section 5.
+5. **DONE (files)** demo deployment on Google Cloud Run: `Dockerfile`, `docs/DEPLOY_CLOUD_RUN_it.md` (demo open, real data only with tokens). Next: your feedback on the page; real snapshot; a private instance with real data only after the legal check of section 5.
 
 **Tests of the interface:** Python tests of every endpoint and of the flows the page performs (every option of every question
 generates a valid request), JavaScript tests of the page logic (`node --test tests/js/logic.test.mjs`), and browser tests with

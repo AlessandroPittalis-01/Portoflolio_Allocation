@@ -1,0 +1,12 @@
+.git
+.venv
+data/
+snapshot/
+tokens.json
+.env
+tests/
+docs/
+pipeline/
+__pycache__/
+*.pyc
+.pytest_cache/

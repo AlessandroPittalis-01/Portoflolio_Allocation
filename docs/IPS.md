@@ -542,6 +542,7 @@ Raw rows of IQQ0 and XMME on 2025-10-24 and of IQQ0, IS3R, IS3Q, IS3S on 2017-06
 - v0.33 — decisions 42 (limit framework, stage 14 report), 43 (robustness variants, stage 15), 44 (europe_rafi excluded); `docs/FX_HEDGE_INSTRUMENTS.md`; `run_all.sh`; METHODOLOGY sections 14-15.
 - v0.34 — decision 45 (FX share breach accepted, shown in the report as accepted exception); the four proposed limits of decision 42 confirmed.
 - v0.35 — TER verification closed as not relevant (owner decision 2026-11-12).
+- v0.39 — deployment files for a public DEMO (invented data, open) on Google Cloud Run; real data only with tokens (owner decision 2026-12-06); `docs/GLOSSARY_IT.md`, `docs/DEPLOY_CLOUD_RUN_it.md`.
 - v0.38 — web version steps 2-4: snapshot, tokens, HTTP API (Starlette), first page, info texts (`config/info.yaml`), tests; `docs/WEB_HOSTING.md`. No change to methods or parameters.
 - v0.37 — decision 47 (web version: adaptive bilingual questionnaire, answers -> profile, `prm.service`; `config/questionnaire.yaml`); step 1 of `docs/WEB_DESIGN.md`.
 - v0.36 — decision 46 (declared repair of bad prints, `bad_prints` field, `prm.data.cleaning`); anomalies of 2017-06-05 and 2025-10-24 closed.
