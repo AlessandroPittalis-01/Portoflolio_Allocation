@@ -1,0 +1,207 @@
+# config/theory.yaml - the mathematics step by step (optional view of the result). Words and titles in English and Italian; formulas are language-independent plain text.
+# Placeholders {name} are filled with numbers of the result by prm.service.explain.render_theory. Didactic project: theory matters.
+version: '1'
+title:
+  en: The mathematics step by step
+  it: La matematica passo per passo
+intro:
+  en:
+  - 'This is a teaching project: the goal is to understand how a risk-based allocation is built, not only to read a result. Each step has the idea in words, the formulas, and, where possible, a check with the numbers of your result. Formulas are written in plain text: Σ is the covariance matrix, w the weights, σ a volatility, ρ a correlation, ᵀ a transpose.'
+  it:
+  - 'Questo è un progetto didattico: lo scopo è capire come si costruisce un''allocazione basata sul rischio, non solo leggere un risultato. Ogni passo ha l''idea a parole, le formule e, dove possibile, una verifica con i numeri del tuo risultato. Le formule sono scritte in testo semplice: Σ è la matrice di covarianza, w i pesi, σ una volatilità, ρ una correlazione, ᵀ la trasposta.'
+steps:
+- id: returns
+  title:
+    en: 1. Returns and the currency
+    it: 1. Rendimenti e valuta
+  words:
+    en:
+    - Your money is in PLN but the ETFs are priced in EUR, so a PLN return combines the fund return and the exchange-rate return. In logarithmic returns the two simply add, and this lets us split the variance exactly into a local part and a currency part.
+    it:
+    - I tuoi soldi sono in PLN ma gli ETF sono quotati in EUR, quindi un rendimento in PLN combina il rendimento del fondo e quello del cambio. Nei rendimenti logaritmici i due si sommano semplicemente, e questo permette di dividere esattamente la varianza in una parte locale e una parte di cambio.
+  formulas:
+  - r_pln = (1 + r_loc)(1 + s) − 1 = r_loc + s + r_loc·s
+  - ℓ_pln = ℓ_loc + ℓ_fx   ⇒   Var(ℓ_pln) = Cov(ℓ_pln, ℓ_loc) + Cov(ℓ_pln, ℓ_fx)
+  - FX share = Cov(ℓ_pln, ℓ_fx) / Var(ℓ_pln)
+  example:
+    en: In your result the FX share is {fx}.
+    it: Nel tuo risultato la quota FX è {fx}.
+- id: covariance
+  title:
+    en: '2. Estimating how assets move: the covariance matrix'
+    it: '2. Stimare come si muovono gli asset: la matrice di covarianza'
+  words:
+    en:
+    - 'From T days of returns on p ETFs we estimate a p x p table: variances on the diagonal, covariances elsewhere. With few years of data the sample table S is noisy (its extreme values are the least reliable), and an optimiser would amplify that noise. Ledoit-Wolf shrinkage mixes S with a simple target, the identity scaled by the average variance, with a weight delta chosen from the data.'
+    it:
+    - 'Da T giorni di rendimenti su p ETF stimiamo una tabella p x p: varianze sulla diagonale, covarianze altrove. Con pochi anni di dati la tabella campionaria S è rumorosa (i valori estremi sono i meno affidabili) e un ottimizzatore amplificherebbe quel rumore. Lo shrinkage di Ledoit-Wolf mescola S con un obiettivo semplice, la matrice identità scalata per la varianza media, con un peso delta scelto dai dati.'
+  formulas:
+  - S = 1/(T − 1) · Σ_t (x_t − x̄)(x_t − x̄)ᵀ
+  - Σ̂ = (1 − δ)·S + δ·μ·I ,   μ = tr(S) / p
+  - δ = min(b², d²) / d² ,   d² = ‖S − μI‖²_F ,   b² = (1/T²) · Σ_t ‖x_t x_tᵀ − S‖²_F
+  example: null
+- id: portfolio_risk
+  title:
+    en: 3. The risk of a portfolio
+    it: 3. Il rischio di un portafoglio
+  words:
+    en:
+    - 'With weights w, the variance of the portfolio is a quadratic form. The cross terms contain the correlations: when rho is below 1 the portfolio is calmer than the weighted average of the single volatilities. This is diversification in one line of algebra.'
+    it:
+    - 'Con pesi w, la varianza del portafoglio è una forma quadratica. I termini incrociati contengono le correlazioni: quando rho è sotto 1 il portafoglio è più calmo della media pesata delle volatilità singole. Questa è la diversificazione in una riga di algebra.'
+  formulas:
+  - σ_p = √(wᵀ Σ w)      (annual = daily × √252)
+  - σ_p² = Σ_i Σ_j w_i w_j Σ_ij
+  - 'two assets: σ_p² = w₁²σ₁² + w₂²σ₂² + 2·w₁w₂·ρ·σ₁σ₂  ≤  (w₁σ₁ + w₂σ₂)²  when ρ ≤ 1'
+  example:
+    en: 'Your portfolio: σ_p = {vol} a year.'
+    it: 'Il tuo portafoglio: σ_p = {vol} all''anno.'
+- id: euler
+  title:
+    en: '4. Who carries the risk: risk contributions'
+    it: '4. Chi porta il rischio: contributi al rischio'
+  words:
+    en:
+    - Volatility is homogeneous of degree 1 (doubling all weights doubles it), so Euler's theorem splits it exactly into one piece per ETF. The piece depends on the weight AND on how the ETF moves with the rest of the portfolio, so a small weight can carry a large share of the risk.
+    it:
+    - La volatilità è omogenea di grado 1 (raddoppiando tutti i pesi raddoppia), quindi il teorema di Eulero la divide esattamente in un pezzo per ETF. Il pezzo dipende dal peso E da come l'ETF si muove con il resto del portafoglio, quindi un peso piccolo può portare una grande quota di rischio.
+  formulas:
+  - σ_p = Σ_i w_i · ∂σ_p/∂w_i
+  - RC_i = w_i (Σw)_i / σ_p ,      Σ_i RC_i = σ_p
+  - risk share_i = RC_i / σ_p = w_i (Σw)_i / (wᵀΣw) ,      Σ_i risk share_i = 1
+  example:
+    en: 'In your result: {rc_example}.'
+    it: 'Nel tuo risultato: {rc_example}.'
+- id: risk_budget
+  title:
+    en: '5. The default method: risk budgeting'
+    it: '5. Il metodo predefinito: budget di rischio'
+  words:
+    en:
+    - 'We choose the risk shares b_i we want (they come from the class budgets) and look for weights that deliver exactly them. The trick (Spinu, 2013) is a convex problem: minimise half the variance minus a weighted sum of logarithms. The logarithm keeps every weight positive (long-only) and its derivative gives the condition we want.'
+    - 'Why the solution is the one we want: setting the gradient to zero gives w_i (Σw)_i = b_i, which is the risk contribution condition. Summing over i gives wᵀΣw = 1; rescaling the weights to sum to 1 leaves the risk shares unchanged. The Hessian is positive definite, so the solution is unique.'
+    it:
+    - 'Scegliamo le quote di rischio b_i che vogliamo (derivano dai budget di classe) e cerchiamo i pesi che le realizzano esattamente. Il trucco (Spinu, 2013) è un problema convesso: minimizzare metà della varianza meno una somma pesata di logaritmi. Il logaritmo mantiene ogni peso positivo (solo lungo) e la sua derivata dà la condizione che vogliamo.'
+    - 'Perché la soluzione è quella voluta: azzerando il gradiente si ottiene w_i (Σw)_i = b_i, cioè la condizione sul contributo al rischio. Sommando su i si ha wᵀΣw = 1; riscalando i pesi a somma 1 le quote di rischio non cambiano. L''Hessiana è definita positiva, quindi la soluzione è unica.'
+  formulas:
+  - 'min over w > 0 :   ½ wᵀΣw − Σ_i b_i ln(w_i)'
+  - 'gradient:   Σw − b/w = 0   ⇒   w_i (Σw)_i = b_i'
+  - 'multiply by w and sum:   wᵀΣw = Σ_i b_i = 1 ,   then   w ← w / Σ_i w_i'
+  - Hessian = Σ + diag(b_i / w_i²) is positive definite  ⇒  convex, one solution
+  - b_i = 1/n   ⇒   risk parity (equal risk contribution)
+  example:
+    en: 'Check with two uncorrelated assets, σ₁ = 10%, σ₂ = 5%, b = ½ each: the condition w_i²σ_i² equal gives w ∝ 1/σ, so w₁ = 1/3 and w₂ = 2/3. Test: (1/3)²·0.01 = 0.001111 and (2/3)²·0.0025 = 0.001111. Same risk, even though the calmer asset has twice the money.'
+    it: 'Verifica con due asset non correlati, σ₁ = 10%, σ₂ = 5%, b = ½ ciascuno: la condizione w_i²σ_i² uguale dà w ∝ 1/σ, quindi w₁ = 1/3 e w₂ = 2/3. Prova: (1/3)²·0,01 = 0,001111 e (2/3)²·0,0025 = 0,001111. Stesso rischio, anche se l''asset più calmo ha il doppio del denaro.'
+- id: class_budgets
+  title:
+    en: 6. Where the budgets come from
+    it: 6. Da dove vengono i budget
+  words:
+    en:
+    - 'In this study the risk shares are decided per class (equity, bonds, gold) and then split inside the class: the first ETF of a class gets most of it and the other ETFs share the rest equally. The budgets are fixed in advance, not tuned on results, which avoids fitting the past.'
+    it:
+    - 'In questo studio le quote di rischio sono decise per classe (azioni, obbligazioni, oro) e poi divise dentro la classe: il primo ETF di una classe ne prende la maggior parte e gli altri si dividono il resto in parti uguali. I budget sono fissati in anticipo, non regolati sui risultati, il che evita di adattarsi al passato.'
+  formulas:
+  - 'B_class: equity 0.60, bond 0.28, real 0.12   (shares of risk, not of money)'
+  - 'first ETF of a class: b = (1 − s)·B_class ;   each other ETF: b = s·B_class / (m − 1)'
+  - a class with no eligible ETF is dropped and the budgets are rescaled to sum to 1
+  example: null
+- id: other_methods
+  title:
+    en: 7. The other methods, in formulas
+    it: 7. Gli altri metodi, in formule
+  words:
+    en:
+    - Each method answers a different question. Equal weight ignores risk; inverse volatility equalises single volatilities but ignores correlations; minimum variance looks for the calmest mix (the closed form needs only the sum constraint, with caps it is solved numerically); hierarchical risk parity avoids inverting the matrix by clustering similar assets and splitting risk down a tree.
+    it:
+    - Ogni metodo risponde a una domanda diversa. Pesi uguali ignora il rischio; volatilità inversa uniforma le volatilità singole ma ignora le correlazioni; minima varianza cerca il mix più calmo (la forma chiusa richiede solo il vincolo di somma, con i tetti si risolve numericamente); l'hierarchical risk parity evita di invertire la matrice raggruppando gli asset simili e dividendo il rischio lungo un albero.
+  formulas:
+  - 'equal weight:   w_i = 1/n'
+  - 'inverse volatility:   w_i = (1/σ_i) / Σ_j (1/σ_j)'
+  - 'minimum variance (Σw = 1 only):   w = Σ⁻¹·1 / (1ᵀ Σ⁻¹ 1)   [with 0 ≤ w_i ≤ cap: numerical]'
+  - 'HRP:   d_ij = √(½(1 − ρ_ij)) ; order assets by clustering ; split a cluster into halves L, R :'
+  - '   α = 1 − V_L / (V_L + V_R) ,   V_L = w̃_Lᵀ Σ_LL w̃_L ,   w̃_L ∝ 1 / diag(Σ_LL) ;   w_L ← α·w_L ,  w_R ← (1 − α)·w_R'
+  example: null
+- id: vol_target
+  title:
+    en: 8. Matching the volatility target without borrowing
+    it: 8. Raggiungere la volatilità obiettivo senza indebitarsi
+  words:
+    en:
+    - 'The risky mix has its own volatility. To hit your target we blend it with the cash-like ETF: the share k kept in the risky mix scales the risk down. With no leverage k cannot exceed 1, so if even the full risky mix is calmer than the target, the target cannot be reached and the result says so.'
+    it:
+    - 'Il mix rischioso ha una propria volatilità. Per raggiungere il tuo obiettivo lo miscelamo con l''ETF monetario: la quota k tenuta nel mix rischioso riduce il rischio. Senza leva k non può superare 1, quindi se anche il mix rischioso intero è più calmo dell''obiettivo, l''obiettivo non è raggiungibile e il risultato lo dice.'
+  formulas:
+  - w(k) = k·w_risky + (1 − k)·e_c ,      0 ≤ k ≤ 1
+  - σ²(k) = k²σ_r² + 2k(1 − k)·c_rc + (1 − k)²σ_c²      σ_r² = w_riskyᵀΣw_risky ,  c_rc = w_riskyᵀΣe_c ,  σ_c² = Σ_cc
+  - 'k* = max { k ∈ [0,1] : σ(k) ≤ σ* }      (σ²(k) = σ*² is a quadratic in k; the code scans a grid of 1001 values)'
+  - if σ(1) < σ*  ⇒  target not reachable without leverage  (status below_target)
+  example:
+    en: 'Your result: σ* = {target_vol}, k = {k}, σ_p = {vol}. {target_note}'
+    it: 'Il tuo risultato: σ* = {target_vol}, k = {k}, σ_p = {vol}. {target_note}'
+- id: profile_math
+  title:
+    en: 9. From your answers to the numbers
+    it: 9. Dalle tue risposte ai numeri
+  words:
+    en:
+    - 'Each answer gives a rank (0 prudent, 1 balanced, 2 dynamic) and the minimum wins. Expert inputs are converted: a daily VaR becomes an annual volatility through the normal distribution, and a drawdown becomes a volatility through a rule of thumb. The final target is the smallest of the allowed values, never below the floor that EUR ETFs can reach in PLN.'
+    it:
+    - 'Ogni risposta dà un rango (0 prudente, 1 bilanciato, 2 dinamico) e vince il minimo. Gli input dell''esperto sono convertiti: un VaR giornaliero diventa una volatilità annua tramite la distribuzione normale, e un drawdown diventa una volatilità tramite una regola pratica. L''obiettivo finale è il più piccolo dei valori consentiti, mai sotto il minimo che gli ETF in EUR possono raggiungere in PLN.'
+  formulas:
+  - r = min_j r_j      (needs money within 3 years adds r_j = 0)
+  - σ_VaR = VaR_1d · √252 / z_α ,      z_0.99 = 2.326
+  - σ_DD = |D| / 1.8      (rule of thumb, not estimated)
+  - σ* = max( 6% , min( σ_VaR , σ_DD , 14% , σ_ceil(r) ) )      dd_alert = 0.6·D
+  example:
+    en: 'Your profile: σ* = {target_vol}, alert {dd_alert}, review {dd_review}.'
+    it: 'Il tuo profilo: σ* = {target_vol}, allerta {dd_alert}, revisione {dd_review}.'
+- id: risk_numbers_math
+  title:
+    en: 10. The risk numbers and the checks
+    it: 10. I numeri di rischio e le verifiche
+  words:
+    en:
+    - 'VaR is a quantile of past daily returns: the loss exceeded on 1% of days. Expected Shortfall is the average loss on those worst days. Drawdown is the fall from the highest value reached so far. The limit checks compare these past numbers with what your target volatility would imply.'
+    it:
+    - 'Il VaR è un quantile dei rendimenti giornalieri passati: la perdita superata nell''1% dei giorni. L''Expected Shortfall è la perdita media in quei giorni peggiori. Il drawdown è il calo dal massimo valore raggiunto finora. Le verifiche sui limiti confrontano questi numeri passati con ciò che implicherebbe la tua volatilità obiettivo.'
+  formulas:
+  - VaR_hist(99%) = − quantile_1%(r_p)      (1 day, in-sample)
+  - VaR_gauss = z · σ_p / √252      (normal, zero mean)
+  - ES(99%) = − mean( r_p | r_p ≤ −VaR_hist )
+  - DD_t = V_t / max_{s ≤ t} V_s − 1 ,      max drawdown = min_t DD_t
+  - 'checks:   VaR_hist ≤ z·σ*/√252 ,   max drawdown ≥ D_review ,   |σ_p − σ*| ≤ 1 point'
+  example:
+    en: 'Your result: VaR {var}, ES {es}, worst drawdown {max_dd}.'
+    it: 'Il tuo risultato: VaR {var}, ES {es}, peggior drawdown {max_dd}.'
+- id: why_outside
+  title:
+    en: 11. Why results are often outside the limits
+    it: 11. Perché spesso i risultati sono fuori limite
+  words:
+    en:
+    - 'Three structural reasons. (1) Currency: for a calm portfolio the EUR/PLN swings are a large part of the total, so the FX share is high almost by construction. (2) History: VaR and drawdown are measured on one short past, which usually contains a bad stretch, and returns have fatter tails than the bell curve used for the limit. (3) No leverage: a target above what the ETFs can deliver cannot be reached.'
+    - 'Outside does not mean the calculation failed or that the portfolio is dangerous: it means the check was not passed on this data, and it tells you which assumption to look at.'
+    it:
+    - 'Tre ragioni strutturali. (1) Valuta: per un portafoglio calmo le oscillazioni EUR/PLN sono gran parte del totale, quindi la quota FX è alta quasi per costruzione. (2) Storia: VaR e drawdown sono misurati su un solo passato breve, che di solito contiene un periodo cattivo, e i rendimenti hanno code più spesse della curva a campana usata per il limite. (3) Niente leva: un obiettivo superiore a ciò che gli ETF possono dare non si raggiunge.'
+    - 'Fuori limite non significa che il calcolo sia fallito o che il portafoglio sia pericoloso: significa che la verifica non è passata su questi dati, e indica quale ipotesi guardare.'
+  formulas:
+  - FX share = (σ_fx² + ρ·σ_fx·σ_loc) / σ_p² ,      σ_p² = σ_loc² + σ_fx² + 2ρ·σ_fx·σ_loc
+  - 'e.g. σ_fx = 5.5%, σ_p = 6.5%, ρ = 0 :   σ_loc = √(6.5² − 5.5²) = 3.5%   ⇒   FX share = 5.5² / 6.5² = 72%'
+  - a share below 30% needs σ_p well above σ_fx (about 10% or more with ρ = 0)
+  example:
+    en: Your FX share is {fx} with a limit of {fx_cap}.
+    it: La tua quota FX è {fx} con un limite di {fx_cap}.
+- id: limits_theory
+  title:
+    en: 12. What this theory does not cover
+    it: 12. Cosa questa teoria non copre
+  words:
+    en:
+    - 'No expected returns are used: the weights come from risk only, so nothing is claimed about which portfolio earns more. Everything is estimated in-sample on a short history. Costs, taxes and the cost of changing the weights are not modelled. Mean-variance optimisation (Markowitz), the CAPM and Black-Litterman are part of the same family of ideas but are deliberately not used here because their weights are very sensitive to the estimate of expected returns.'
+    - 'Where to read more: Spinu (2013) on risk budgeting; Ledoit and Wolf (2004) on shrinkage; Lopez de Prado (2016) on hierarchical risk parity; Maillard, Roncalli and Teiletche (2010) on equal risk contribution; Michaud (1989) on the estimation error of mean-variance.'
+    it:
+    - 'Non si usano rendimenti attesi: i pesi derivano solo dal rischio, quindi non si afferma nulla su quale portafoglio renda di più. Tutto è stimato in-sample su una storia breve. Costi, tasse e costo di cambiare i pesi non sono modellati. L''ottimizzazione media-varianza (Markowitz), il CAPM e Black-Litterman fanno parte della stessa famiglia di idee ma non sono usati volutamente qui perché i loro pesi sono molto sensibili alla stima dei rendimenti attesi.'
+    - 'Dove approfondire: Spinu (2013) sul budget di rischio; Ledoit e Wolf (2004) sullo shrinkage; Lopez de Prado (2016) sull''hierarchical risk parity; Maillard, Roncalli e Teiletche (2010) sull''equal risk contribution; Michaud (1989) sull''errore di stima della media-varianza.'
+  formulas: []
+  example: null

@@ -5,7 +5,7 @@ import unittest
 
 from prm.service.allocate import ServiceContext, allocate_request
 from prm.service.demo import make_demo_engine
-from prm.service.explain import LANGS, LEVELS, load_explanation, placeholders
+from prm.service.explain import LANGS, LEVELS, LIMIT_IDS, load_explanation, load_theory, placeholders, theory_placeholders
 from prm.service.mapping import map_answers
 from prm.service.questionnaire import describe, load_questionnaire
 from prm.service.schemas import AllocateRequest, Options
@@ -124,7 +124,77 @@ class TestExplanationInTheAnswer(unittest.TestCase):
         """If a placeholder were missing, str.format would raise: the loop above proves it; here the list is pinned."""
         self.assertEqual(placeholders(load_explanation()) - {"m_idea", "m_formula", "m_detail", "target_note"},
                          {"dd_alert", "dd_review", "equity_cap", "equity_w", "es", "fx", "fx_cap", "k", "max_dd", "max_weight", "method",
-                          "n_assets", "overall", "profile", "target_vol", "top_weight", "var", "vol"})
+                          "n_assets", "outside_note", "overall", "profile", "target_vol", "top_weight", "var", "vol"})
+
+
+class TestTheory(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ctx = ServiceContext.from_config(make_demo_engine())
+
+    def test_theory_is_only_returned_when_asked(self):
+        self.assertIsNone(allocate_request(self.ctx, req("beginner", BEGINNER)).theory)
+        self.assertIsNotNone(allocate_request(self.ctx, req("beginner", BEGINNER, theory=True)).theory)
+
+    def test_every_step_has_words_and_formulas_and_renders_in_both_languages_for_every_method(self):
+        for method in METHODS:
+            for lang in LANGS:
+                th = allocate_request(self.ctx, req("beginner", BEGINNER, lang, method=method, theory=True)).theory
+                self.assertEqual(len(th.steps), 12)
+                self.assertIn("didattico" if lang == "it" else "teaching", th.intro)       # the didactic purpose is stated
+                for s in th.steps:
+                    self.assertTrue(s.words, s.id)
+                    text = " ".join(s.words) + (s.example or "")
+                    self.assertNotRegex(text, r"\{[a-z_]+\}", s.id)
+                if method == "risk_budget":
+                    self.assertGreaterEqual(sum(1 for s in th.steps if s.formulas), 11)
+
+    def test_the_key_formulas_are_present(self):
+        th = allocate_request(self.ctx, req("beginner", BEGINNER, theory=True)).theory
+        by = {s.id: " ".join(s.formulas) for s in th.steps}
+        self.assertIn("ln(w_i)", by["risk_budget"])
+        self.assertIn("w_i (Σw)_i = b_i", by["risk_budget"])
+        self.assertIn("RC_i", by["euler"])
+        self.assertIn("Σ̂", by["covariance"])
+        self.assertIn("σ_VaR", by["profile_math"])
+        self.assertIn("quantile", by["risk_numbers_math"])
+
+    def test_the_worked_example_of_risk_budgeting_is_numerically_true(self):
+        """w = (1/3, 2/3), sigma = (10%, 5%), no correlation: both risk contributions are 0.001111."""
+        import numpy as np
+        w, s = np.array([1 / 3, 2 / 3]), np.array([0.10, 0.05])
+        rc = w * (np.diag(s ** 2) @ w)
+        self.assertAlmostEqual(rc[0], rc[1])
+        self.assertAlmostEqual(rc[0], 0.001111, places=6)
+        self.assertAlmostEqual((5.5 ** 2) / (6.5 ** 2), 0.716, places=2)          # the FX-share example of step 11: about 72%
+
+    def test_all_theory_placeholders_are_supplied(self):
+        self.assertLessEqual(theory_placeholders(load_theory()),
+                             {"dd_alert", "dd_review", "fx", "fx_cap", "k", "max_dd", "es", "var", "target_vol", "vol", "rc_example", "target_note"})
+
+
+class TestWhyOutside(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.ctx = ServiceContext.from_config(make_demo_engine())
+
+    def test_every_limit_that_is_not_green_explains_why_and_green_ones_do_not(self):
+        for lang in LANGS:
+            r = allocate_request(self.ctx, req("beginner", BEGINNER, lang))
+            for x in r.limits:
+                if x.status in ("RED", "AMBER"):
+                    self.assertGreater(len(x.note or ""), 50, x.id)
+                else:
+                    self.assertIsNone(x.note, x.id)
+        self.assertEqual(set(load_explanation()["limit_causes"]), set(LIMIT_IDS))
+
+    def test_the_explanation_names_the_limits_that_are_outside(self):
+        r = allocate_request(self.ctx, req("beginner", BEGINNER))
+        limits_step = next(s for s in r.explanation.steps if s.id == "limits")
+        text = " ".join(limits_step.body)
+        for x in r.limits:
+            if x.status != "GREEN":
+                self.assertIn(x.label, text)
 
 
 if __name__ == "__main__":

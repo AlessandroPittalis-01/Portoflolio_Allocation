@@ -1292,8 +1292,8 @@ topics:
       en: Status (OK / Watch / Outside)
       it: Stato (OK / Attenzione / Fuori)
     what:
-      en: A colour and a word telling whether a value is inside its bound (OK), close to it (Watch) or beyond it (Outside).
-      it: Un colore e una parola che dicono se un valore è dentro la soglia (OK), vicino (Attenzione) o oltre (Fuori limite).
+      en: 'A colour and a word telling whether a value is inside its bound (OK), close to it (Watch) or beyond it (Outside). Outside does not mean an error or a danger: it means the check was not passed on this data.'
+      it: 'Un colore e una parola che dicono se un valore è dentro la soglia (OK), vicino (Attenzione) o oltre (Fuori limite). Fuori limite non significa errore o pericolo: significa che la verifica non è passata su questi dati.'
     read:
       en:
       - 'OK: nothing to do'
@@ -1306,8 +1306,10 @@ topics:
     watch:
       en:
       - '''n/a'' means the rule cannot be evaluated'
+      - 'Read the ''why'' notes under the table: they say what causes each Outside'
       it:
       - '''n/d'' significa che la regola non si può valutare'
+      - 'Leggi le note ''perché'' sotto la tabella: dicono cosa causa ogni Fuori limite'
   overall_status:
     category: limits
     kind: definition
@@ -1661,3 +1663,26 @@ topics:
       it:
       - Un livello più alto mostra più dettaglio, non numeri diversi
       - Le formule sono scritte in testo semplice
+  theory_math:
+    category: concepts
+    kind: definition
+    title:
+      en: The mathematics step by step
+      it: La matematica passo per passo
+    what:
+      en: 'The full derivation behind the allocation: returns and currency, covariance, risk contributions, the risk-budget optimisation, other methods, volatility targeting and the risk checks, with the numbers of your result.'
+      it: 'La derivazione completa dietro l''allocazione: rendimenti e valuta, covarianza, contributi al rischio, ottimizzazione a budget di rischio, altri metodi, volatilità obiettivo e verifiche di rischio, con i numeri del tuo risultato.'
+    read:
+      en:
+      - 'Read the steps in order: each one uses the previous'
+      - Formulas are plain text; the words above each formula give the idea
+      it:
+      - 'Leggi i passi in ordine: ciascuno usa il precedente'
+      - Le formule sono testo semplice; le parole sopra ogni formula danno l'idea
+    watch:
+      en:
+      - It explains the method, it does not prove that the portfolio is good
+      - 'Estimates come from a short past: the mathematics is exact, the data are not'
+      it:
+      - Spiega il metodo, non dimostra che il portafoglio sia buono
+      - 'Le stime vengono da un passato breve: la matematica è esatta, i dati no'

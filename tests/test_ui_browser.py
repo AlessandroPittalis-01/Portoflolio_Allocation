@@ -285,6 +285,42 @@ class TestBrowser(unittest.TestCase):
         self.assertIn("100.0%", page.inner_text("#weights-total"))                  # same result, only the text changed
         self.assertEqual(self.errors, [])
 
+    def test_mathematics_can_be_shown_step_by_step_and_hidden(self):
+        page = self.open()
+        self._result_for_beginner(page)
+        self.assertEqual(page.locator("#theory").count(), 0)                        # closed by default
+        page.click("#theory-toggle")
+        page.wait_for_selector("#theory .tstep")
+        self.assertEqual(page.locator("#theory .tstep").count(), 12)
+        self.assertGreaterEqual(page.locator("#theory pre.formula").count(), 11)
+        self.assertIn("teaching project", page.inner_text("#theory"))
+        self.assertIn("w_i (Σw)_i = b_i", page.inner_text("[data-tstep=risk_budget]"))
+        self.assertIn("σ_p = ", page.inner_text("[data-tstep=portfolio_risk] .example"))       # the numbers of the result
+        self.assertGreaterEqual(page.locator("#theory button.info").count(), 1)
+        page.click("#theory-toggle")
+        page.wait_for_selector("#theory", state="detached")
+        self.assertEqual(self.errors, [])
+
+    def test_mathematics_is_in_italian_when_the_language_is_switched(self):
+        page = self.open("it")
+        self._result_for_beginner(page)
+        page.click("#theory-toggle")
+        page.wait_for_selector("#theory .tstep")
+        self.assertIn("progetto didattico", page.inner_text("#theory"))
+        self.assertIn("Rendimenti e valuta", page.inner_text("[data-tstep=returns] h4"))
+
+    def test_outside_limits_come_with_a_reason(self):
+        page = self.open()
+        self._result_for_beginner(page)
+        outside = page.locator("table.limits .badge.out").count() + page.locator("table.limits .badge.watch").count()
+        notes = page.locator("#limit-notes li").count()
+        self.assertGreaterEqual(outside, 1)                                          # the demo data always leave something outside
+        self.assertEqual(notes, outside)                                             # one reason per limit that is not OK
+        for li in page.locator("#limit-notes li").all():
+            self.assertGreater(len(li.inner_text()), 80)
+        self.assertGreaterEqual(page.locator("#limit-notes button.info").count(), 1)
+        self.assertEqual(self.errors, [])
+
     def test_explanation_says_best_is_relative_and_switches_language(self):
         page = self.open()
         self._result_for_beginner(page)

@@ -145,23 +145,29 @@ steps:
       en:
       - 'The result is checked against the limits of your profile and each line gets a colour: OK, Watch or Outside. Volatility is {vol}, shares are {equity_w}, the biggest ETF is {top_weight}. Overall status: {overall}.'
       - 'Two risk numbers are measured on the past: the worst daily loss that happened about 1 day in 100 (VaR 99%: {var}) and the worst fall from a peak ({max_dd}). They describe what happened, not what will happen.'
+      - '{outside_note}'
       it:
       - 'Il risultato è confrontato con i limiti del tuo profilo e ogni riga ha un colore: OK, Attenzione o Fuori limite. La volatilità è {vol}, le azioni sono {equity_w}, l''ETF più grande è {top_weight}. Stato complessivo: {overall}.'
       - 'Due numeri di rischio sono misurati sul passato: la peggior perdita giornaliera avvenuta circa 1 giorno su 100 (VaR 99%: {var}) e il peggior calo da un massimo ({max_dd}). Descrivono cosa è successo, non cosa succederà.'
+      - '{outside_note}'
     intermediate:
       en:
       - 'Limits: volatility within about 1 point of the target, equity <= {equity_cap}, largest ETF <= {max_weight}, EUR/PLN share <= {fx_cap}, gap between the risk share of each class and its budget <= 10 points, historical VaR 99% not above the VaR of a normal portfolio at the target volatility, and the worst historical drawdown not worse than the review level {dd_review}. Overall status: {overall}.'
       - VaR 99% 1-day (historical, in-sample) = {var}; Expected Shortfall 99% (average loss beyond the VaR) = {es}; worst drawdown = {max_dd}.
+      - '{outside_note}'
       it:
       - 'Limiti: volatilità entro circa 1 punto dall''obiettivo, azioni <= {equity_cap}, ETF maggiore <= {max_weight}, quota EUR/PLN <= {fx_cap}, scarto tra quota di rischio di ogni classe e suo budget <= 10 punti, VaR storico 99% non sopra il VaR di un portafoglio normale alla volatilità obiettivo, e peggior drawdown storico non peggiore del livello di revisione {dd_review}. Stato complessivo: {overall}.'
       - VaR 99% a 1 giorno (storico, in-sample) = {var}; Expected Shortfall 99% (perdita media oltre il VaR) = {es}; peggior drawdown = {max_dd}.
+      - '{outside_note}'
     expert:
       en:
       - 'Limit values: sigma_p in [sigma* - 1pt, sigma* + 1pt]; equity weight <= {equity_cap}; max w_i <= {max_weight}; FX share <= {fx_cap}; class risk gap <= 10pt; VaR_hist(99%) <= z_0.99 sigma* / sqrt(252) with z = 2.326 (Gaussian VaR at the target); drawdown >= {dd_review}. Status OK / Watch (inside an amber margin of the bound) / Outside. Overall: {overall}.'
       - 'VaR_hist = {var} (empirical 1% quantile of daily PLN returns), ES = {es} (mean of the returns below it), max drawdown = {max_dd}. All in-sample: a worse path than the sample can occur and the Gaussian VaR understates tail risk (fat tails, volatility clustering).'
+      - '{outside_note}'
       it:
       - 'Valori dei limiti: sigma_p in [sigma* - 1pt, sigma* + 1pt]; peso azionario <= {equity_cap}; max w_i <= {max_weight}; quota FX <= {fx_cap}; scarto di rischio per classe <= 10pt; VaR_storico(99%) <= z_0,99 sigma* / radice(252) con z = 2,326 (VaR gaussiano all''obiettivo); drawdown >= {dd_review}. Stato OK / Attenzione (dentro un margine ambra dalla soglia) / Fuori limite. Complessivo: {overall}.'
       - 'VaR_storico = {var} (quantile empirico 1% dei rendimenti giornalieri in PLN), ES = {es} (media dei rendimenti sotto di esso), drawdown massimo = {max_dd}. Tutto in-sample: può verificarsi un percorso peggiore del campione e il VaR gaussiano sottostima il rischio di coda (code spesse, volatilità a grappoli).'
+      - '{outside_note}'
 - id: best
   title:
     en: 7. Is this the best portfolio? Best for what?
@@ -279,3 +285,31 @@ target_notes:
   above_floor:
     en: 'These ETFs cannot be made calmer than the target: the result swings more than the target.'
     it: 'Questi ETF non possono essere resi più calmi dell''obiettivo: il risultato oscilla più dell''obiettivo.'
+limit_causes:
+  portfolio_vol:
+    en: The portfolio cannot reach the volatility target without borrowing (it is calmer than planned), or it cannot be made calmer than the target with these ETFs. It is a mismatch with the target, not a danger.
+    it: Il portafoglio non può raggiungere la volatilità obiettivo senza indebitarsi (è più calmo del previsto), oppure non può essere reso più calmo dell'obiettivo con questi ETF. È uno scarto rispetto all'obiettivo, non un pericolo.
+  fx_share:
+    en: ETFs are priced in EUR and you measure in PLN. For a calm portfolio the EUR/PLN swings are a large part of the total, so this share is high almost by construction; it cannot be removed with unhedged EUR ETFs.
+    it: Gli ETF sono quotati in EUR e tu misuri in PLN. Per un portafoglio calmo le oscillazioni EUR/PLN sono gran parte del totale, quindi questa quota è alta quasi per costruzione; non si elimina con ETF in EUR non coperti.
+  equity_cap:
+    en: 'Shares are above the cap. The cap is applied after the weights are computed, so this should not happen: it signals a conflict between the cap and another limit.'
+    it: 'Le azioni superano il tetto. Il tetto è applicato dopo il calcolo dei pesi, quindi non dovrebbe succedere: segnala un conflitto tra il tetto e un altro limite.'
+  max_weight:
+    en: 'One ETF is above the allowed weight. The cap is applied after the weights are computed, so this should not happen: it signals a conflict with another limit.'
+    it: 'Un ETF supera il peso consentito. Il tetto è applicato dopo il calcolo dei pesi, quindi non dovrebbe succedere: segnala un conflitto con un altro limite.'
+  class_risk_share:
+    en: The risk carried by each class differs from its planned budget by more than 10 points, usually because caps moved weight away from what the method chose.
+    it: Il rischio portato da ogni classe differisce dal suo budget pianificato di più di 10 punti, di solito perché i tetti hanno spostato peso rispetto alla scelta del metodo.
+  var99_1d:
+    en: On the worst 1% of days in the past data the loss was bigger than a bell-shaped (normal) portfolio at your target volatility would have. Real returns have fatter tails than the bell curve, so this is common even when the volatility is right.
+    it: Nel peggior 1% dei giorni nei dati passati la perdita è stata maggiore di quella di un portafoglio a campana (normale) alla tua volatilità obiettivo. I rendimenti reali hanno code più spesse della campana, quindi è frequente anche quando la volatilità è giusta.
+  max_dd:
+    en: 'In the past data the portfolio would have fallen from a peak by more than your review level at least once. It is a check on history, not a forecast: it tells you when you would have had to review the plan.'
+    it: 'Nei dati passati il portafoglio sarebbe sceso da un massimo più del tuo livello di revisione almeno una volta. È una verifica sulla storia, non una previsione: dice quando avresti dovuto rivedere il piano.'
+outside_intro:
+  en: 'Outside or Watch in this result:'
+  it: 'Fuori limite o Attenzione in questo risultato:'
+all_inside:
+  en: All limits are inside their bounds.
+  it: Tutti i limiti sono dentro le soglie.

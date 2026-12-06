@@ -20,6 +20,7 @@ Level = Literal["beginner", "intermediate", "expert"]
 
 class Options(_Strict):
     method: Method = "risk_budget"
+    theory: bool = False                        # also return the mathematics step by step
     explain_level: Level | None = None          # level of the final explanation; default = the level of the questionnaire
 
 
@@ -68,6 +69,7 @@ class LimitOut(BaseModel):
     lower: float | None
     upper: float | None
     status: Status
+    note: str | None = None    # why the limit can be outside (only when it is not GREEN)
 
 
 class ExplanationStep(BaseModel):
@@ -80,6 +82,20 @@ class ExplanationOut(BaseModel):
     level: Level
     title: str
     steps: list[ExplanationStep]
+
+
+class TheoryStep(BaseModel):
+    id: str
+    title: str
+    words: list[str]
+    formulas: list[str]
+    example: str | None
+
+
+class TheoryOut(BaseModel):
+    title: str
+    intro: str
+    steps: list[TheoryStep]
 
 
 class AllocateResponse(BaseModel):
@@ -97,6 +113,7 @@ class AllocateResponse(BaseModel):
     warnings: list[str]
     how_to: list[str]
     explanation: ExplanationOut
+    theory: TheoryOut | None = None
     is_demo: bool
     disclaimer_id: str
     disclaimer: str

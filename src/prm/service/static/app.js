@@ -221,7 +221,9 @@
       h("div", { class: "card" }, hd(t("limits"), "limits_def"),
         table([t("limit"), t("value"), [t("bound"), "limit_bound"], [t("status"), "limit_status"], ""], r.limits.map((x) => h("tr", {}, h("td", {}, x.label),
           h("td", { class: "num" }, L.pct(x.value, x.id === "var99_1d" ? 2 : 1)), h("td", {}, L.boundsText(x)), h("td", {}, statusBadge(x.status)),
-          h("td", {}, info(x.id === "equity_cap" ? "equity_weight" : x.id, x.label)))), "limits")),
+          h("td", {}, info(x.id === "equity_cap" ? "equity_weight" : x.id, x.label)))), "limits"),
+        r.limits.some((x) => x.note) ? h("div", { class: "limit-notes", id: "limit-notes" }, h("h3", {}, t("why_outside"), " ", info("limit_status", t("why_outside"))),
+          h("ul", {}, r.limits.filter((x) => x.note).map((x) => h("li", { "data-limit": x.id }, h("strong", {}, x.label + ": "), statusBadge(x.status), " ", x.note)))) : null),
       h("div", { class: "card" }, hd(t("howto"), "how_to_build"), h("ol", { id: "howto" }, r.how_to.map((x) => h("li", {}, x)))),
       renderExplanation(r),
       h("div", { class: "card concepts", id: "concepts" }, h("h2", { class: "plain" }, t("concepts_title")),
@@ -243,7 +245,26 @@
       h("div", { class: "row levels-switch", role: "group", "aria-label": t("explain_level") },
         h("span", { class: "muted" }, t("explain_level") + ":"), infoButton("explain_levels", t("explain_level")),
         ...levels.map((lv) => h("button", { type: "button", class: "button secondary small", "data-explain-level": lv, "aria-pressed": String(lv === ex.level) }, t("lvl_" + lv)))),
-      ...ex.steps.map((s) => h("section", { class: "step", "data-step": s.id }, h("h3", {}, s.title), s.body.map((p) => h("p", {}, p)))));
+      ...ex.steps.map((s) => h("section", { class: "step", "data-step": s.id }, h("h3", {}, s.title), s.body.map((p) => h("p", {}, p)))),
+      h("div", { class: "row" }, h("button", { type: "button", class: "button secondary", id: "theory-toggle", "aria-expanded": String(!!r.theory) }, r.theory ? t("theory_hide") : t("theory_show")),
+        infoButton("theory_math", t("theory_show"))),
+      r.theory ? renderTheory(r.theory) : null);
+  }
+  function renderTheory(th) {
+    return h("div", { class: "theory", id: "theory" }, h("h3", {}, th.title, " ", infoButton("theory_math", th.title)), h("p", { class: "lead" }, th.intro),
+      ...th.steps.map((s) => h("section", { class: "tstep", "data-tstep": s.id }, h("h4", {}, s.title), s.words.map((w) => h("p", {}, w)),
+        s.formulas.length ? h("pre", { class: "formula" }, s.formulas.join("\n")) : null,
+        s.example ? h("p", { class: "example" }, h("strong", {}, t("in_your_result") + " "), s.example) : null)));
+  }
+  async function setTheory(on) {
+    if (!state.lastRequest) return;
+    const req = Object.assign({}, state.lastRequest, { options: Object.assign({}, state.lastRequest.options, { theory: on }) });
+    try {
+      const r = await api.allocate(req);
+      state.lastRequest = req;
+      renderResult(r);
+      const target = on ? $("theory") : $("explain"); if (target) target.scrollIntoView(); const b = $("theory-toggle"); if (b) b.focus();
+    } catch (e) { /* keep the page as it is */ }
   }
   async function setExplainLevel(level) {
     if (!state.lastRequest) return;
@@ -355,7 +376,8 @@
     document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => setLanguage(b.dataset.lang)));
     document.addEventListener("click", (ev) => {
       const b = ev.target.closest("button.info"); if (b) return openInfo(b.dataset.topic);
-      const l = ev.target.closest("button[data-explain-level]"); if (l) setExplainLevel(l.dataset.explainLevel);
+      const l = ev.target.closest("button[data-explain-level]"); if (l) return setExplainLevel(l.dataset.explainLevel);
+      const th = ev.target.closest("#theory-toggle"); if (th) setTheory(th.getAttribute("aria-expanded") !== "true");
     });
     $("form").addEventListener("submit", submit);
     $("btn-glossary").addEventListener("click", () => show("glossary"));

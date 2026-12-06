@@ -156,3 +156,8 @@ Playwright (landing, three levels, validation, info buttons, language switch, to
 - Questions: beginner 6, intermediate 8, expert 11. Every question has `explain` (and optionally `explain_expert`) shown under it.
 - `POST /v1/allocate` returns `explanation` (8 steps, level = `options.explain_level` or the questionnaire level) and `profile.fx_cap`.
 - Texts: `config/explanation.yaml`; rendering and placeholders: `prm.service.explain`; tests render every method x level x language.
+
+## v0.6 - theory view and reasons for limits
+
+- `options.theory = true` adds `theory` (12 steps: words, formulas, example) to the answer; texts in `config/theory.yaml`.
+- `limits[].note` explains why a limit is RED / AMBER. Open question: with the demo data every combination ends outside some limit (FX share, VaR, drawdown); to be decided whether limits or demo data change.

@@ -22,12 +22,14 @@ from prm.risk.limits import DEFAULT_LIMITS_PATH, Limit, evaluate, load_limits, w
 from prm.risk.metrics import hist_var_es, max_drawdown
 from prm.risk.monitor import class_risk_gap
 from prm.service.errors import ServiceError
-from prm.service.explain import load_explanation, render as render_explanation
+from prm.service.explain import (
+    load_explanation, load_theory, limit_note, outside_note, render as render_explanation, render_theory,
+)
 from prm.service.info import load_info
 from prm.service.mapping import Mapped, Note, map_answers
 from prm.service.questionnaire import Questionnaire, describe, load_questionnaire, validate_answers
 from prm.service.schemas import (
-    SCHEMA_VERSION, AllocateRequest, AllocateResponse, ExplanationOut, LimitOut, ProfileOut, QuestionnaireOut, RiskOut, WeightOut,
+    SCHEMA_VERSION, AllocateRequest, AllocateResponse, ExplanationOut, LimitOut, TheoryOut, ProfileOut, QuestionnaireOut, RiskOut, WeightOut,
 )
 
 NOTICE_ID = "edu-v1"
@@ -127,9 +129,9 @@ def _topics() -> dict:
     return _TOPICS
 
 
-def _explanation(profile: Profile, fx_cap: float, *, level: str, lang: str, method: str, vol: float, fx: float, var99: float,
-                 es99: float, max_dd: float, equity_w: float, max_w: float, k: float, target_status: str, overall: str,
-                 n_assets: int) -> dict:
+def _params(profile: Profile, fx_cap: float, *, lang: str, method: str, vol: float, fx: float, var99: float,
+            es99: float, max_dd: float, equity_w: float, max_w: float, k: float, overall: str, n_assets: int,
+            outside: str, rc_example: str) -> dict:
     p = lambda x, d=1: f"{x * 100:.{d}f}%"
     overall_word = {"GREEN": "OK", "AMBER": "Watch" if lang == "en" else "Attenzione", "RED": "Outside" if lang == "en" else "Fuori limite"}.get(overall, "n/a")
     params = {
@@ -139,9 +141,9 @@ def _explanation(profile: Profile, fx_cap: float, *, level: str, lang: str, meth
         "dd_alert": p(abs(profile.dd_alert), 0), "dd_review": p(abs(profile.dd_review), 0), "fx_cap": p(fx_cap, 0),
         "method": _method_title(method, lang), "n_assets": str(n_assets), "k": p(k, 0), "vol": p(vol), "fx": p(fx, 0),
         "var": p(var99, 2), "es": p(es99, 2), "max_dd": p(max_dd, 0), "equity_w": p(equity_w, 0), "top_weight": p(max_w, 0),
-        "overall": overall_word,
+        "overall": overall_word, "outside_note": outside, "rc_example": rc_example,
     }
-    return render_explanation(load_explanation(), level, lang, method, params, target_status)
+    return params
 
 
 def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateResponse:
@@ -179,7 +181,9 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
 
     rows = _limit_rows(ctx, profile, vol=vol, fx=fx, equity_w=equity_w, max_w=max_w,
                        gap=None if gap.empty else float(gap.max()), var99=var99, max_dd=max_dd, fx_cap=mapped.fx_cap)
-    limits = [LimitOut(label=q.message(f"limit_{r['id']}", lang), **r) for r in rows]
+    expl_raw = load_explanation()
+    limits = [LimitOut(label=q.message(f"limit_{r['id']}", lang), note=limit_note(expl_raw, r["id"], lang) if r["status"] in ("RED", "AMBER") else None, **r)
+              for r in rows]
 
     warn: list[Note] = [("warn_demo", {})] if data.is_demo else []
     warn += mapped.warnings
@@ -197,9 +201,15 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
 
     overall = worst_status([r["status"] for r in rows])
     fx_limit = mapped.fx_cap if mapped.fx_cap is not None else ctx.limits["fx_share"].upper
-    explanation = _explanation(profile, fx_limit, level=request.options.explain_level or request.level, lang=lang, method=method,
-                               vol=vol, fx=fx, var99=var99, es99=es99, max_dd=max_dd, equity_w=equity_w, max_w=max_w, k=float(k),
-                               target_status=target_status, overall=overall, n_assets=len(rounded))
+    share = {a: float(rc.loc[a, "risk_share"]) for a in rounded.index}
+    top = sorted(rounded.index, key=lambda a: -share[a])[:3]
+    word = ("weight", "risk share") if lang == "en" else ("peso", "quota di rischio")
+    rc_example = "; ".join(f"{data.catalog.get(a, {}).get('name', a)}: {word[0]} {rounded[a] * 100:.0f}% → {word[1]} {share[a] * 100:.0f}%" for a in top)
+    outside = outside_note(expl_raw, [(r["id"], l.label, r["status"]) for r, l in zip(rows, limits)], lang)
+    params = _params(profile, fx_limit, lang=lang, method=method, vol=vol, fx=fx, var99=var99, es99=es99, max_dd=max_dd,
+                     equity_w=equity_w, max_w=max_w, k=float(k), overall=overall, n_assets=len(rounded), outside=outside, rc_example=rc_example)
+    explanation = render_explanation(expl_raw, request.options.explain_level or request.level, lang, method, params, target_status)
+    theory = TheoryOut(**render_theory(load_theory(), lang, params, target_status, expl_raw)) if request.options.theory else None
     return AllocateResponse(
         schema_version=SCHEMA_VERSION, request_id=uuid.uuid4().hex,
         data_as_of=data.as_of or str(pln.index.max().date()), language=lang, level=request.level, method=method,
@@ -210,6 +220,6 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
         risk=RiskOut(vol_model=vol, fx_share=fx, var99_1d=var99, es99_1d=es99, max_dd_insample=max_dd,
                      risk_shares={a: float(rc.loc[a, "risk_share"]) for a in rounded.index}, risky_share=float(k),
                      target_status=target_status),
-        limits=limits, overall_status=overall, explanation=ExplanationOut(**explanation),
+        limits=limits, overall_status=overall, explanation=ExplanationOut(**explanation), theory=theory,
         warnings=_render(q, warn, lang), how_to=_how_to(q, profile, lang), is_demo=data.is_demo, disclaimer_id=NOTICE_ID, disclaimer=q.notice(NOTICE_ID, lang),
     )
