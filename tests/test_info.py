@@ -4,7 +4,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from prm.service.info import DEFAULT_INFO_PATH, FIELDS, LIMIT_TOPIC, info_for, load_info
+from prm.service.info import CATEGORIES, DEFAULT_INFO_PATH, KIND_FIELDS, LIMIT_TOPIC, info_for, load_info
 from prm.service.questionnaire import load_questionnaire
 from prm.allocation.build import METHODS
 from prm.config import load_profiles
@@ -31,16 +31,35 @@ class TestInfo(unittest.TestCase):
             self.assertIn(f"{abs(p.dd_review):.0%}", text)
             self.assertIn(f"{abs(p.dd_alert):.0%}", text)
 
-    def test_every_topic_has_pros_assumptions_and_cons_in_both_languages(self):
+    def test_every_topic_has_the_fields_of_its_kind_in_both_languages(self):
         for lang in ("en", "it"):
             info = info_for(TOPICS, lang)
             for tid, t in info.items():
                 self.assertTrue(t["title"] and t["what"], tid)
-                for f in FIELDS:
+                self.assertIn(t["category"], CATEGORIES, tid)
+                for f in KIND_FIELDS[t["kind"]]:
                     self.assertGreaterEqual(len(t[f]), 1, f"{tid}.{f}.{lang}")
+
+    def test_every_category_is_used_and_definitions_exist_for_the_modules(self):
+        self.assertEqual({t["category"] for t in TOPICS.values()}, set(CATEGORIES))
+        for m in ("module_allocation", "module_risk_metrics", "module_equity_research"):
+            self.assertEqual(TOPICS[m]["kind"], "definition")
+            self.assertEqual(TOPICS[m]["category"], "modules")
+
+    def test_unknown_kind_or_category_is_rejected(self):
+        import yaml
+        for key, val in (("kind", "poem"), ("category", "nonsense")):
+            bad = Path(tempfile.mkdtemp()) / "i.yaml"
+            d = yaml.safe_load(DEFAULT_INFO_PATH.read_text(encoding="utf-8"))
+            d["topics"]["hrp"][key] = val
+            bad.write_text(yaml.safe_dump(d, allow_unicode=True), encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_info(bad)
 
     def test_cons_are_never_empty_placeholders(self):
         for tid, t in TOPICS.items():
+            if t.get("kind", "decision") != "decision":
+                continue
             for lang in ("en", "it"):
                 for item in t["cons"][lang]:
                     self.assertGreater(len(item), 15, f"{tid}: cons too short to be informative")

@@ -47,3 +47,10 @@ dialog::backdrop { background:rgba(0,0,0,.45); }
 #info-body { display:grid; gap:4px; } .info-pros h3 { color:var(--ok); } .info-assumptions h3 { color:var(--accent); } .info-cons h3 { color:var(--out); }
 @media print { .top, .banner.edu, #back, #print, .info { display:none !important; } body { background:#fff; color:#000; } }
 @media (max-width:600px) { main { padding:12px; } th, td { padding:6px 4px; font-size:.88rem; } .bar { width:40px; } }
+.button.small { padding:4px 10px; font-size:.9rem; }
+.chips { list-style:none; display:flex; flex-wrap:wrap; gap:8px 14px; padding:0; margin:0; }
+.gloss dl { margin:0; }
+.gloss-item { padding:8px 0; border-top:1px solid var(--line); }
+.gloss-item:first-child { border-top:0; }
+.gloss dt { font-weight:600; }
+.gloss dd { margin:2px 0 0; color:var(--muted); }

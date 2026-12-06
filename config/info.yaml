@@ -1,9 +1,11 @@
-# config/info.yaml - texts of the info buttons: what it is, pros, assumptions, cons. English and Italian.
-# Honest about weaknesses. A test checks that every question, method, profile, limit and level has an entry in both languages.
-# Limit ids are topic ids, except equity_cap (limit) -> equity_weight (the question keeps equity_cap).
+# config/info.yaml - texts of the info buttons, English and Italian. Honest about weaknesses.
+# Two kinds of topic: 'decision' (default): what, pros, assumptions, cons;  'definition': what, read (how to read it), watch (watch out).
+# Every topic has a category (modules, risk_measures, strategies, profiles, limits, questionnaire, concepts): used by the glossary page.
+# Tests check that every topic the page uses exists in both languages. Limit ids are topic ids, except equity_cap (limit) -> equity_weight.
 version: '1'
 topics:
   level_beginner:
+    category: questionnaire
     title:
       en: Beginner level
       it: Livello principiante
@@ -32,6 +34,7 @@ topics:
       - 'Grossolano: poche risposte decidono tutto il profilo'
       - Spesso si sopravvaluta la tolleranza alle perdite finché una perdita non arriva davvero
   level_intermediate:
+    category: questionnaire
     title:
       en: Intermediate level
       it: Livello intermedio
@@ -60,6 +63,7 @@ topics:
       - 'Un limite di perdita dichiarato non è misurato: le reazioni reali sono spesso più forti'
       - Le perdite passate del modello non garantiscono quelle future
   level_expert:
+    category: questionnaire
     title:
       en: Expert level
       it: Livello esperto
@@ -88,6 +92,7 @@ topics:
       - La conversione da VaR a volatilità assume rendimenti normali e sottostima il rischio di coda
       - Il rapporto drawdown/volatilità (1,8) è una regola pratica, non una stima
   horizon_years:
+    category: questionnaire
     title:
       en: Investment horizon
       it: Orizzonte di investimento
@@ -116,6 +121,7 @@ topics:
       - Un recupero può durare più di qualsiasi orizzonte (esistono drawdown di molti anni)
       - Le fasce sono illustrative, non validate
   loss_reaction:
+    category: questionnaire
     title:
       en: Reaction to a 20% loss
       it: Reazione a una perdita del 20%
@@ -144,6 +150,7 @@ topics:
       - Le risposte ipotetiche differiscono dal comportamento reale sotto stress
       - Una sola domanda non misura la tolleranza al rischio
   max_loss:
+    category: questionnaire
     title:
       en: Acceptable temporary loss
       it: Perdita temporanea accettabile
@@ -172,6 +179,7 @@ topics:
       - I modelli possono scendere più del livello scelto in eventi estremi
       - La scelta imposta solo il profilo; non garantisce che la perdita resti sotto
   needs_money_within_3y:
+    category: questionnaire
     title:
       en: Money needed within 3 years
       it: Soldi necessari entro 3 anni
@@ -200,6 +208,7 @@ topics:
       - Anche il profilo prudente può perdere in 3 anni
       - Non sostituisce un fondo di emergenza, da tenere fuori dal portafoglio
   var99_1d_tolerance:
+    category: questionnaire
     title:
       en: 1-day VaR 99% tolerance
       it: Tolleranza di VaR a 1 giorno 99%
@@ -228,6 +237,7 @@ topics:
       - Il VaR non dice nulla sull'entità delle perdite oltre la soglia (vedi Expected Shortfall)
       - Le perdite reali hanno code più spesse del modello normale, quindi il VaR reale è spesso più alto
   max_drawdown_tolerance:
+    category: questionnaire
     title:
       en: Review drawdown
       it: Drawdown di revisione
@@ -256,6 +266,7 @@ topics:
       - 'Una revisione non è un segnale di vendita: impone solo una decisione'
       - La regola pratica deriva da tre profili standard, non da uno studio
   equity_cap:
+    category: questionnaire
     title:
       en: Equity cap
       it: Tetto azionario
@@ -284,6 +295,7 @@ topics:
       - Un tetto basso può rendere irraggiungibile l'obiettivo di volatilità
       - Meno azioni significa un rendimento atteso più basso su orizzonti lunghi (non garantito)
   equity_weight:
+    category: limits
     title:
       en: Equity weight vs cap
       it: Peso azionario rispetto al tetto
@@ -312,6 +324,7 @@ topics:
       - Un peso vicino al tetto è segnalato AMBRA
       - Il rischio azionario può superare la sua quota di peso
   max_weight_per_etf:
+    category: questionnaire
     title:
       en: Maximum weight per ETF
       it: Peso massimo per ETF
@@ -340,6 +353,7 @@ topics:
       - Un tetto stretto può imporre pesi meno efficienti
       - Con pochi ETF un tetto basso può essere impossibile da rispettare
   equal_weight:
+    category: strategies
     title:
       en: Equal weight
       it: Pesi uguali
@@ -368,6 +382,7 @@ topics:
       - 'Ignora il rischio: un ETF volatile pesa come uno calmo'
       - Le quote di rischio possono essere molto sbilanciate
   inverse_vol:
+    category: strategies
     title:
       en: Inverse volatility
       it: Volatilità inversa
@@ -396,6 +411,7 @@ topics:
       - Ignora la correlazione, quindi la diversificazione non è ottimizzata
       - Sovrappesa le obbligazioni quando la volatilità è bassa, e può cambiare in fretta
   risk_parity:
+    category: strategies
     title:
       en: Risk parity
       it: Risk parity
@@ -424,6 +440,7 @@ topics:
       - Per un obiettivo di rendimento servirebbe leva; qui la leva non è ammessa
       - 'Rischio uguale non significa uguale opportunità: può pesare molto sulle obbligazioni'
   risk_budget:
+    category: strategies
     title:
       en: Risk budget (default)
       it: Budget di rischio (predefinito)
@@ -452,6 +469,7 @@ topics:
       - I budget sono un giudizio, non un ottimo
       - I risultati dipendono dalla finestra di stima e dallo shrinkage
   min_variance:
+    category: strategies
     title:
       en: Minimum variance
       it: Minima varianza
@@ -480,6 +498,7 @@ topics:
       - Si concentra in pochi asset, spesso obbligazioni o ETF monetari
       - Molto sensibile agli errori di stima; può avere poche azioni
   hrp:
+    category: strategies
     title:
       en: Hierarchical Risk Parity
       it: Hierarchical Risk Parity
@@ -508,6 +527,7 @@ topics:
       - Meno trasparente degli altri
       - Con pochissimi ETF l'albero aggiunge poco
   prudent:
+    category: profiles
     title:
       en: Prudent profile
       it: Profilo prudente
@@ -536,6 +556,7 @@ topics:
       - 'Non è privo di rischio: obbligazioni e cambio EUR/PLN possono scendere insieme'
       - I rendimenti reali possono essere vicini a zero dopo l'inflazione
   balanced:
+    category: profiles
     title:
       en: Balanced profile
       it: Profilo bilanciato
@@ -564,6 +585,7 @@ topics:
       - Cali del 15-20% sono avvenuti nei dati di questo strumento
       - Azioni e obbligazioni sono scese insieme nel 2022
   dynamic:
+    category: profiles
     title:
       en: Dynamic profile
       it: Profilo dinamico
@@ -592,6 +614,7 @@ topics:
       - Sono possibili cali del 30% o più, anche di anni
       - La crescita maggiore non è garantita
   custom:
+    category: profiles
     title:
       en: Custom profile (expert)
       it: Profilo personalizzato (esperto)
@@ -620,6 +643,7 @@ topics:
       - Non validato come i profili standard
       - 'I tuoi dati possono essere incoerenti: vince la volatilità implicita più bassa'
   portfolio_vol:
+    category: risk_measures
     title:
       en: Annual volatility (PLN)
       it: Volatilità annua (PLN)
@@ -648,6 +672,7 @@ topics:
       - Tratta allo stesso modo guadagni e perdite
       - 'Sottostima le crisi: la volatilità sale quando i mercati scendono'
   fx_share:
+    category: risk_measures
     title:
       en: Share of variance from EUR/PLN
       it: Quota di varianza dovuta a EUR/PLN
@@ -676,6 +701,7 @@ topics:
       - 'Sopra il 30% è segnalata ROSSA: esistono ETF coperti ma costosi e non sempre disponibili'
       - Se la tua valuta di spesa è l'EUR, questo rischio non ti riguarda
   max_weight:
+    category: limits
     title:
       en: Largest ETF weight
       it: Peso maggiore di un ETF
@@ -698,6 +724,7 @@ topics:
       it:
       - 'Il peso non è il rischio: un peso piccolo può portare molto rischio'
   class_risk_share:
+    category: limits
     title:
       en: Risk share gap by class
       it: Scarto delle quote di rischio per classe
@@ -722,6 +749,7 @@ topics:
       it:
       - Uno scarto ampio significa che i tetti sono vincolanti, non che qualcosa non va
   var99_1d:
+    category: risk_measures
     title:
       en: Historical VaR 99% (1 day)
       it: VaR storico 99% (1 giorno)
@@ -750,6 +778,7 @@ topics:
       - 'In-sample: un modello verificato sugli stessi dati su cui è costruito'
       - Non dice quanto siano gravi i giorni peggiori
   es99_1d:
+    category: risk_measures
     title:
       en: Expected Shortfall 99% (1 day)
       it: Expected Shortfall 99% (1 giorno)
@@ -776,6 +805,7 @@ topics:
       - 'Poche osservazioni nella coda (circa l''1% dei giorni): rumoroso'
       - In-sample come il VaR
   max_dd:
+    category: risk_measures
     title:
       en: Worst historical drawdown
       it: Peggior drawdown storico
@@ -802,6 +832,7 @@ topics:
       - 'Storia breve (circa 6-10 anni): può non includere una crisi profonda'
       - In-sample, calcolato con i pesi finali come se tenuti da sempre
   risk_shares:
+    category: risk_measures
     title:
       en: Risk share per ETF
       it: Quota di rischio per ETF
@@ -826,6 +857,7 @@ topics:
       it:
       - Le quote cambiano quando cambiano le correlazioni, soprattutto nelle crisi
   in_sample:
+    category: concepts
     title:
       en: Past data only (in-sample)
       it: Solo dati passati (in-sample)
@@ -850,6 +882,7 @@ topics:
       - 'Non è una previsione né un test: i risultati possono sembrare migliori della realtà'
       - Storia comune breve degli ETF; alcune classi hanno pochi anni di dati
   target_status:
+    category: risk_measures
     title:
       en: Target volatility status
       it: Stato dell'obiettivo di volatilità
@@ -872,6 +905,7 @@ topics:
       it:
       - 'Sotto l''obiettivo: i tetti tengono la volatilità più bassa. Sopra il minimo: anche il mix più calmo supera l''obiettivo'
   general_data:
+    category: concepts
     title:
       en: About the data
       it: Informazioni sui dati
@@ -895,3 +929,544 @@ topics:
       it:
       - I dati gratuiti non hanno garanzia di qualità
       - Alcuni ETF hanno solo pochi anni di storia
+  module_allocation:
+    category: modules
+    kind: definition
+    title:
+      en: Portfolio allocation
+      it: Allocazione di portafoglio
+    what:
+      en: 'Turns a few answers about you into a model portfolio of UCITS ETFs: how much of each, which risk limits it respects, and how to build it.'
+      it: 'Trasforma poche risposte su di te in un portafoglio modello di ETF UCITS: quanto di ciascuno, quali limiti di rischio rispetta e come realizzarlo.'
+    read:
+      en:
+      - 'Start from the questionnaire: the most cautious answer wins'
+      - Read the weights, then the risk numbers and the limits
+      it:
+      - 'Parti dal questionario: vince la risposta più prudente'
+      - Leggi i pesi, poi i numeri di rischio e i limiti
+    watch:
+      en:
+      - It is a study on past data, not a recommendation
+      - The numbers on this demo site are synthetic
+      it:
+      - È uno studio su dati passati, non una raccomandazione
+      - I numeri di questo sito dimostrativo sono sintetici
+  module_risk_metrics:
+    category: modules
+    kind: definition
+    title:
+      en: Instrument risk metrics (coming soon)
+      it: Metriche di rischio di uno strumento (in arrivo)
+    what:
+      en: 'Planned module: choose one instrument (an ETF or a share) and see its risk numbers: volatility, VaR, Expected Shortfall, drawdown, beta and stress tests.'
+      it: 'Modulo previsto: scegli uno strumento (un ETF o un''azione) e vedi i suoi numeri di rischio: volatilità, VaR, Expected Shortfall, drawdown, beta e stress test.'
+    read:
+      en:
+      - Not available yet
+      - It will use the same risk definitions explained on this site
+      it:
+      - Non ancora disponibile
+      - Userà le stesse definizioni di rischio spiegate in questo sito
+    watch:
+      en:
+      - Its design and data sources are not final
+      - The description may change before it is built
+      it:
+      - Progetto e fonti dei dati non sono definitivi
+      - La descrizione può cambiare prima della realizzazione
+  module_equity_research:
+    category: modules
+    kind: definition
+    title:
+      en: Equity research (coming soon)
+      it: Equity research (in arrivo)
+    what:
+      en: 'Planned module: a short study of a single company (business, financial statements, valuation, main risks), written as an educational note.'
+      it: 'Modulo previsto: un breve studio su una singola azienda (attività, bilancio, valutazione, rischi principali), scritto come nota didattica.'
+    read:
+      en:
+      - Not available yet
+      - It will be a study, never a buy or sell signal
+      it:
+      - Non ancora disponibile
+      - Sarà uno studio, mai un segnale di acquisto o vendita
+    watch:
+      en:
+      - Company data are often late, restated or incomplete
+      - Its design and data sources are not final
+      it:
+      - I dati delle aziende arrivano spesso in ritardo, rettificati o incompleti
+      - Progetto e fonti dei dati non sono definitivi
+  levels_def:
+    category: questionnaire
+    kind: definition
+    title:
+      en: Experience level
+      it: Livello di esperienza
+    what:
+      en: How technical the questionnaire is. Beginners answer plain-language questions; experts state numbers such as VaR and maximum drawdown.
+      it: Quanto è tecnico il questionario. I principianti rispondono a domande in parole comuni; gli esperti indicano numeri come VaR e drawdown massimo.
+    read:
+      en:
+      - Pick the level where you understand every question
+      - You can change level at any time
+      it:
+      - Scegli il livello in cui capisci ogni domanda
+      - Puoi cambiare livello in qualsiasi momento
+    watch:
+      en:
+      - A higher level does not give a better portfolio, only a more precise profile
+      - 'Do not claim expertise you do not have: the numbers you state drive the result'
+      it:
+      - Un livello più alto non dà un portafoglio migliore, solo un profilo più preciso
+      - 'Non dichiarare competenze che non hai: i numeri che indichi guidano il risultato'
+  asset_classes:
+    category: concepts
+    kind: definition
+    title:
+      en: Asset classes
+      it: Classi di attivo
+    what:
+      en: 'Groups of investments that behave in a similar way: equity (shares), bonds, real assets (for example gold) and cash-like instruments.'
+      it: 'Gruppi di investimenti che si comportano in modo simile: azioni, obbligazioni, beni reali (per esempio l''oro) e strumenti monetari.'
+    read:
+      en:
+      - 'Equity: higher expected growth, deeper falls'
+      - 'Bonds and cash-like: calmer, but not risk-free'
+      - 'Real assets: often move differently from shares and bonds'
+      it:
+      - 'Azioni: crescita attesa maggiore, cali più profondi'
+      - 'Obbligazioni e monetario: più calmi, ma non senza rischio'
+      - 'Beni reali: spesso si muovono in modo diverso da azioni e obbligazioni'
+    watch:
+      en:
+      - In a crisis different classes can fall together
+      - The class of an ETF is a simplification of what it really holds
+      it:
+      - In una crisi classi diverse possono scendere insieme
+      - La classe di un ETF semplifica ciò che contiene davvero
+  etf_ucits:
+    category: concepts
+    kind: definition
+    title:
+      en: ETF and UCITS
+      it: ETF e UCITS
+    what:
+      en: An ETF is a fund traded on an exchange like a share; it follows an index. UCITS is the European regulation that makes funds sellable to ordinary investors in the EU.
+      it: Un ETF è un fondo negoziato in borsa come un'azione; replica un indice. UCITS è la regolamentazione europea che rende i fondi vendibili ai piccoli investitori nell'UE.
+    read:
+      en:
+      - Each row of the table is one ETF
+      - Check the full name and the ISIN before any real decision
+      it:
+      - Ogni riga della tabella è un ETF
+      - Controlla nome completo e ISIN prima di qualsiasi decisione reale
+    watch:
+      en:
+      - ETFs have costs (annual fee, spread) that this study only partly includes
+      - The fund can be in a different currency from the one you spend
+      it:
+      - Gli ETF hanno costi (commissione annua, spread) che questo studio include solo in parte
+      - Il fondo può essere in una valuta diversa da quella che spendi
+  isin:
+    category: concepts
+    kind: definition
+    title:
+      en: ISIN
+      it: ISIN
+    what:
+      en: The international code (12 characters) that identifies one security without ambiguity. It is how you find the exact ETF on your broker.
+      it: Il codice internazionale (12 caratteri) che identifica un titolo senza ambiguità. Serve per trovare l'ETF esatto sul tuo broker.
+    read:
+      en:
+      - Copy it into the broker search
+      - Funds with the same name can have different ISINs (accumulating or distributing, different currency)
+      it:
+      - Copialo nella ricerca del broker
+      - Fondi con lo stesso nome possono avere ISIN diversi (ad accumulazione o distribuzione, valuta diversa)
+    watch:
+      en:
+      - A missing ISIN (–) means it has not been verified yet
+      - Always verify the ISIN on the official fund page
+      it:
+      - Un ISIN mancante (–) significa che non è ancora stato verificato
+      - Verifica sempre l'ISIN sulla pagina ufficiale del fondo
+  weight:
+    category: concepts
+    kind: definition
+    title:
+      en: Weight
+      it: Peso
+    what:
+      en: The share of the total amount put in one ETF. All weights add up to 100%.
+      it: La quota dell'importo totale messa in un ETF. Tutti i pesi sommano al 100%.
+    read:
+      en:
+      - A weight of 20% means 20 out of every 100 invested
+      - The total row must be 100%
+      it:
+      - Un peso del 20% significa 20 ogni 100 investiti
+      - La riga del totale deve essere 100%
+    watch:
+      en:
+      - 'Weight is not risk: a small weight in a volatile ETF can carry a large share of risk'
+      - Weights drift as prices move, so they need rebalancing
+      it:
+      - 'Il peso non è il rischio: un peso piccolo in un ETF volatile può portare una quota grande di rischio'
+      - I pesi si spostano quando i prezzi si muovono, quindi vanno ribilanciati
+  long_only:
+    category: strategies
+    kind: definition
+    title:
+      en: Long-only, no leverage
+      it: Solo acquisto, senza leva
+    what:
+      en: All weights are zero or positive (no short selling) and they add up to 100% (no borrowed money).
+      it: Tutti i pesi sono zero o positivi (niente vendite allo scoperto) e sommano al 100% (niente denaro preso a prestito).
+    read:
+      en:
+      - Everything you see can be bought with your own money, in a normal account
+      it:
+      - Tutto ciò che vedi si può comprare con denaro proprio, in un conto normale
+    watch:
+      en:
+      - It removes some very risky tools, and also some ways to reduce risk
+      it:
+      - Elimina alcuni strumenti molto rischiosi, e anche alcuni modi di ridurre il rischio
+  rebalancing:
+    category: strategies
+    kind: definition
+    title:
+      en: Rebalancing
+      it: Ribilanciamento
+    what:
+      en: Periodically bringing the weights back to the target ones, selling what grew more and buying what grew less.
+      it: Riportare periodicamente i pesi a quelli obiettivo, vendendo ciò che è cresciuto di più e comprando ciò che è cresciuto di meno.
+    read:
+      en:
+      - Look at the 'How to build it' steps for the suggested rule
+      - Typically done on a calendar (for example once a year) or when a weight drifts too far
+      it:
+      - Guarda i passi di 'Come realizzarlo' per la regola suggerita
+      - Di solito si fa a calendario (per esempio una volta l'anno) o quando un peso si allontana troppo
+    watch:
+      en:
+      - Every trade has costs and may have taxes
+      - Rebalancing too often costs more than it helps
+      it:
+      - Ogni operazione ha costi e può avere tasse
+      - Ribilanciare troppo spesso costa più di quanto aiuti
+  correlation:
+    category: risk_measures
+    kind: definition
+    title:
+      en: Correlation
+      it: Correlazione
+    what:
+      en: A number between -1 and +1 saying whether two investments tend to move together (+1), independently (0) or in opposite directions (-1).
+      it: Un numero tra -1 e +1 che dice se due investimenti tendono a muoversi insieme (+1), in modo indipendente (0) o in direzioni opposte (-1).
+    read:
+      en:
+      - Low correlation between ETFs lowers the risk of the whole portfolio
+      it:
+      - Una correlazione bassa tra ETF riduce il rischio dell'intero portafoglio
+    watch:
+      en:
+      - Correlations change, and rise towards 1 in crises, exactly when you need diversification
+      - They are estimated from past data with error
+      it:
+      - Le correlazioni cambiano e salgono verso 1 nelle crisi, proprio quando serve la diversificazione
+      - Sono stimate da dati passati, con errore
+  diversification:
+    category: risk_measures
+    kind: definition
+    title:
+      en: Diversification
+      it: Diversificazione
+    what:
+      en: Spreading money over investments that do not move exactly together, so that one bad result is partly offset by others.
+      it: Distribuire il denaro su investimenti che non si muovono esattamente insieme, così che un risultato negativo sia in parte compensato dagli altri.
+    read:
+      en:
+      - 'Look at the risk shares: a diversified portfolio does not have one ETF carrying most of the risk'
+      it:
+      - 'Guarda le quote di rischio: un portafoglio diversificato non ha un ETF che porta quasi tutto il rischio'
+    watch:
+      en:
+      - Many ETFs are not automatically diversified (they may hold the same shares)
+      - It lowers risk but cannot remove market-wide falls
+      it:
+      - Molti ETF non significano diversificazione automatica (possono contenere le stesse azioni)
+      - Riduce il rischio ma non elimina i cali di tutto il mercato
+  covariance_shrinkage:
+    category: risk_measures
+    kind: definition
+    title:
+      en: Covariance estimate (shrinkage)
+      it: Stima della covarianza (shrinkage)
+    what:
+      en: The table of how much each ETF varies and how pairs move together. It is estimated from data and then made more stable by pulling extreme values towards a simple average (Ledoit-Wolf shrinkage).
+      it: La tabella di quanto varia ogni ETF e di come si muovono le coppie. Si stima dai dati e poi si rende più stabile avvicinando i valori estremi a una media semplice (shrinkage di Ledoit-Wolf).
+    read:
+      en:
+      - It is the base of volatility, risk shares and most methods
+      it:
+      - È la base di volatilità, quote di rischio e della maggior parte dei metodi
+    watch:
+      en:
+      - With a short history the estimate is noisy; shrinkage reduces the noise but adds a small bias
+      - It assumes the future resembles the past
+      it:
+      - Con poca storia la stima è rumorosa; lo shrinkage riduce il rumore ma aggiunge un piccolo errore sistematico
+      - Assume che il futuro somigli al passato
+  risk_numbers:
+    category: risk_measures
+    kind: definition
+    title:
+      en: Risk numbers
+      it: Numeri di rischio
+    what:
+      en: 'A summary of how bumpy the portfolio has been and could be: annual volatility, currency share, daily loss measures (VaR, Expected Shortfall) and worst drawdown.'
+      it: 'Un riassunto di quanto il portafoglio è stato e potrebbe essere agitato: volatilità annua, quota valutaria, misure di perdita giornaliera (VaR, Expected Shortfall) e peggior drawdown.'
+    read:
+      en:
+      - Each row has its own info button
+      - Compare them with the limits below
+      it:
+      - Ogni riga ha il suo pulsante info
+      - Confrontali con i limiti qui sotto
+    watch:
+      en:
+      - 'Most are measured on past data: a worse period can come'
+      - No single number describes risk fully
+      it:
+      - 'Quasi tutti sono misurati su dati passati: può arrivare un periodo peggiore'
+      - Nessun numero descrive il rischio per intero
+  limits_def:
+    category: limits
+    kind: definition
+    title:
+      en: Limits
+      it: Limiti
+    what:
+      en: 'Rules the portfolio must respect: maximum equity, maximum weight of one ETF, maximum share of currency risk, and so on. Each shows the value, the bound and a status.'
+      it: 'Regole che il portafoglio deve rispettare: massimo di azioni, peso massimo di un ETF, quota massima di rischio valutario e così via. Ognuna mostra valore, soglia e stato.'
+    read:
+      en:
+      - Green (OK) means inside the bound
+      - Read the bound as 'not above' or 'between' as written
+      it:
+      - Verde (OK) significa dentro la soglia
+      - Leggi la soglia come 'non sopra' o 'tra' come scritto
+    watch:
+      en:
+      - 'Limits are chosen by the author and by your answers: they are not laws of nature'
+      - Being inside a limit does not mean being safe
+      it:
+      - 'I limiti sono scelti dall''autore e dalle tue risposte: non sono leggi di natura'
+      - Stare dentro un limite non significa essere al sicuro
+  limit_bound:
+    category: limits
+    kind: definition
+    title:
+      en: Bound
+      it: Soglia
+    what:
+      en: The allowed value or range for a limit, for example 'not above 40%' or 'between 7% and 9%'.
+      it: Il valore o l'intervallo consentito per un limite, per esempio 'non sopra il 40%' o 'tra il 7% e il 9%'.
+    read:
+      en:
+      - Compare the value column with this one
+      it:
+      - Confronta la colonna del valore con questa
+    watch:
+      en:
+      - Some bounds come from your answers, others are fixed by the study
+      it:
+      - Alcune soglie derivano dalle tue risposte, altre sono fisse nello studio
+  limit_status:
+    category: limits
+    kind: definition
+    title:
+      en: Status (OK / Watch / Outside)
+      it: Stato (OK / Attenzione / Fuori)
+    what:
+      en: A colour and a word telling whether a value is inside its bound (OK), close to it (Watch) or beyond it (Outside).
+      it: Un colore e una parola che dicono se un valore è dentro la soglia (OK), vicino (Attenzione) o oltre (Fuori limite).
+    read:
+      en:
+      - 'OK: nothing to do'
+      - 'Watch: near the edge, check it over time'
+      - 'Outside: the portfolio does not meet this rule'
+      it:
+      - 'OK: niente da fare'
+      - 'Attenzione: vicino al bordo, controllalo nel tempo'
+      - 'Fuori limite: il portafoglio non rispetta questa regola'
+    watch:
+      en:
+      - '''n/a'' means the rule cannot be evaluated'
+      it:
+      - '''n/d'' significa che la regola non si può valutare'
+  overall_status:
+    category: limits
+    kind: definition
+    title:
+      en: Overall status
+      it: Stato complessivo
+    what:
+      en: 'One summary of all limits: OK if all are inside, Watch if some are near, Outside if at least one is beyond.'
+      it: 'Un riassunto di tutti i limiti: OK se tutti sono dentro, Attenzione se alcuni sono vicini, Fuori limite se almeno uno è oltre.'
+    read:
+      en:
+      - Use it as a first look, then read the table of limits
+      it:
+      - Usalo come primo colpo d'occhio, poi leggi la tabella dei limiti
+    watch:
+      en:
+      - A good overall status does not mean a good investment
+      it:
+      - Un buon stato complessivo non significa un buon investimento
+  profile_params:
+    category: profiles
+    kind: definition
+    title:
+      en: Profile numbers
+      it: Numeri del profilo
+    what:
+      en: 'The numbers behind your profile: target volatility, maximum equity share, maximum weight of one ETF, and the two drawdown levels (alert and review).'
+      it: 'I numeri dietro il tuo profilo: volatilità obiettivo, quota massima di azioni, peso massimo di un ETF e i due livelli di drawdown (allerta e revisione).'
+    read:
+      en:
+      - 'Target vol: how bumpy the portfolio should be over a year'
+      - 'Alert / review: losses from the peak at which you look at it / reconsider it'
+      it:
+      - 'Vol obiettivo: quanto deve essere agitato il portafoglio in un anno'
+      - 'Allerta / revisione: perdite dal massimo a cui lo osservi / lo riconsideri'
+    watch:
+      en:
+      - They are proposed values that the author still has to confirm
+      - They come from your answers, so inconsistent answers give a cautious result
+      it:
+      - Sono valori proposti che l'autore deve ancora confermare
+      - Derivano dalle tue risposte, quindi risposte incoerenti danno un risultato prudente
+  dd_levels:
+    category: profiles
+    kind: definition
+    title:
+      en: Drawdown alert and review levels
+      it: 'Livelli di drawdown: allerta e revisione'
+    what:
+      en: Two losses measured from the last peak. At the alert level you pay attention; at the review level you stop and reconsider the plan.
+      it: Due perdite misurate dall'ultimo massimo. Al livello di allerta presti attenzione; al livello di revisione ti fermi e riconsideri il piano.
+    read:
+      en:
+      - Decide in advance what you will do at each level
+      - Writing the rule beforehand avoids panic decisions
+      it:
+      - Decidi in anticipo cosa farai a ciascun livello
+      - Scrivere la regola prima evita decisioni dettate dal panico
+    watch:
+      en:
+      - The review level is not a promise that losses stop there
+      it:
+      - Il livello di revisione non è una promessa che le perdite si fermino lì
+  why_profile:
+    category: profiles
+    kind: definition
+    title:
+      en: Why this profile
+      it: Perché questo profilo
+    what:
+      en: The reasons your answers led to this profile. The most cautious answer wins, so one cautious answer can lower the whole profile.
+      it: I motivi per cui le tue risposte hanno portato a questo profilo. Vince la risposta più prudente, quindi una sola risposta prudente può abbassare tutto il profilo.
+    read:
+      en:
+      - If it feels too cautious, check which answer caused it
+      it:
+      - Se ti sembra troppo prudente, controlla quale risposta lo ha causato
+    watch:
+      en:
+      - The rules that map answers to profiles are a simplification
+      it:
+      - Le regole che trasformano risposte in profili sono una semplificazione
+  cautions:
+    category: concepts
+    kind: definition
+    title:
+      en: Cautions
+      it: Avvertenze
+    what:
+      en: Notes that the calculator adds when something in your answers or in the data deserves attention.
+      it: Note che il calcolatore aggiunge quando qualcosa nelle tue risposte o nei dati merita attenzione.
+    read:
+      en:
+      - Read them before the numbers
+      it:
+      - Leggile prima dei numeri
+    watch:
+      en:
+      - Their absence does not mean there are no risks
+      it:
+      - La loro assenza non significa che non ci siano rischi
+  how_to_build:
+    category: concepts
+    kind: definition
+    title:
+      en: How to build it
+      it: Come realizzarlo
+    what:
+      en: Practical steps to put the model portfolio together with a broker, and when to check or rebalance it.
+      it: Passi pratici per mettere insieme il portafoglio modello con un broker e quando controllarlo o ribilanciarlo.
+    read:
+      en:
+      - Follow the steps in order
+      - Check each ISIN and the costs on the official pages
+      it:
+      - Segui i passi in ordine
+      - Controlla ogni ISIN e i costi sulle pagine ufficiali
+    watch:
+      en:
+      - It is general information, not a personal recommendation
+      - Taxes and costs depend on your country and broker
+      it:
+      - Sono informazioni generali, non una raccomandazione personale
+      - Tasse e costi dipendono dal tuo paese e dal broker
+  data_as_of:
+    category: concepts
+    kind: definition
+    title:
+      en: Data up to
+      it: Dati fino al
+    what:
+      en: The date of the most recent price used. Everything on the page describes the past up to that day.
+      it: La data dell'ultimo prezzo usato. Tutto ciò che vedi descrive il passato fino a quel giorno.
+    read:
+      en:
+      - If the date is old, the numbers may no longer describe the market
+      it:
+      - Se la data è vecchia, i numeri potrebbero non descrivere più il mercato
+    watch:
+      en:
+      - On this demo site the data are synthetic
+      it:
+      - Su questo sito dimostrativo i dati sono sintetici
+  access_token:
+    category: concepts
+    kind: definition
+    title:
+      en: Access token
+      it: Token di accesso
+    what:
+      en: A secret code, like a key, that the author gives you to use the real-data version. It also limits how many requests can be made.
+      it: Un codice segreto, come una chiave, che l'autore ti dà per usare la versione con dati reali. Limita anche il numero di richieste.
+    read:
+      en:
+      - Paste it in the field; it is kept only while this tab is open
+      it:
+      - Incollalo nel campo; viene tenuto solo finché questa scheda è aperta
+    watch:
+      en:
+      - 'Do not share it: it identifies you'
+      it:
+      - 'Non condividerlo: ti identifica'

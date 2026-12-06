@@ -102,8 +102,14 @@ class TestBrowser(unittest.TestCase):
         page = self.open()
         self.assertIn("Educational project", page.inner_text("#edu-banner"))
         self.assertIn("DEMO DATA", page.inner_text("#demo-banner"))
-        self.assertGreaterEqual(page.locator("#modules li").count(), 6)
-        self.assertEqual(page.locator("#modules li.soon").count(), 5)
+        self.assertEqual(page.locator("#modules li").count(), 3)
+        self.assertEqual(page.locator("#modules li.soon").count(), 2)
+        self.assertEqual(page.locator("#modules li button.primary").count(), 1)       # only the allocation can be opened
+        for i in range(3):                                                           # every module explains itself
+            page.locator("#modules li button.info").nth(i).click()
+            self.assertTrue(page.is_visible("#info-dialog"))
+            self.assertGreaterEqual(page.locator("#info-body li").count(), 2)
+            page.keyboard.press("Escape")
         page.click("#btn-notice")
         self.assertTrue(page.is_visible("#info-dialog"))
         self.assertIn("not investment advice", page.inner_text("#info-what"))
@@ -159,12 +165,49 @@ class TestBrowser(unittest.TestCase):
         page.click("#submit")
         page.wait_for_selector("#weights-total")
         n = page.locator("#view-result button.info").count()
-        self.assertGreaterEqual(n, 14)
+        self.assertGreaterEqual(n, 30)
         for i in range(n):
             page.locator("#view-result button.info").nth(i).click()
             self.assertTrue(page.is_visible("#info-dialog"), f"button {i} opened nothing")
-            self.assertGreaterEqual(page.locator("#info-body li").count(), 3)
+            self.assertTrue(page.inner_text("#info-what").strip(), f"button {i}: empty text")
+            self.assertGreaterEqual(page.locator("#info-body li").count(), 2)
             page.keyboard.press("Escape")
+
+    def test_every_heading_and_column_of_the_result_has_an_info_button(self):
+        page = self.open()
+        self.answer_beginner(page)
+        page.click("#submit")
+        page.wait_for_selector("#weights-total")
+        for h2 in page.locator("#view-result h2:not(.plain)").all():
+            self.assertGreaterEqual(h2.locator("button.info").count(), 1, h2.inner_text())
+        self.assertGreaterEqual(page.locator("#view-result h2").count(), 6)
+        plain_columns = {"Number", "Value", "Limit", ""}
+        for th in page.locator("#view-result th").all():
+            if th.locator("button.info").count() == 0:
+                self.assertIn(th.inner_text().strip(), plain_columns)
+        for name in ("ISIN", "Class", "Bound", "Status"):
+            self.assertEqual(page.locator(f"#view-result th:has-text('{name}') button.info").count(), 1, name)
+        self.assertEqual(self.errors, [])
+
+    def test_glossary_lists_every_topic_and_opens_from_every_page(self):
+        page = self.open()
+        topics = load_info()
+        for where in ("landing", "form"):
+            if where == "form":
+                page.click("#start")
+            page.click("#btn-glossary")
+            page.wait_for_selector("#view-glossary:not([hidden]) .gloss-item")
+            self.assertEqual(page.locator(".gloss-item").count(), len(topics))
+            self.assertEqual(page.locator("#view-glossary .gloss").count(), 7)
+            self.assertEqual(page.locator(".gloss-item").count(), page.locator(".gloss-item button.info").count())
+            page.locator(".gloss-item[data-topic-id=var99_1d] button.info").click()
+            self.assertIn("VaR", page.inner_text("#info-title"))
+            page.keyboard.press("Escape")
+            page.click("#gloss-home")
+        page.click("#btn-glossary")
+        page.click(".lang button[data-lang=it]")
+        page.wait_for_selector("#h-glossary:has-text('Glossario')")
+        self.assertEqual(self.errors, [])
 
     def test_language_switch_keeps_the_result_and_translates_it(self):
         page = self.open()

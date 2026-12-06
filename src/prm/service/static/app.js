@@ -3,7 +3,9 @@
   "use strict";
   const L = window.PRM, I18N = window.I18N;
   const state = { lang: "en", level: null, questionnaire: null, health: null, info: {}, lastRequest: null, view: "landing", method: "risk_budget" };
+  const CONCEPTS = ["long_only", "rebalancing", "diversification", "correlation", "covariance_shrinkage", "asset_classes", "etf_ucits"];
   const METHODS = ["risk_budget", "equal_weight", "inverse_vol", "risk_parity", "min_variance", "hrp"];
+  const VIEWS = ["landing", "form", "result", "glossary"];
   const $ = (id) => document.getElementById(id);
   const t = (k) => (I18N[state.lang][k] !== undefined ? I18N[state.lang][k] : k);
 
@@ -19,6 +21,8 @@
   function infoButton(topic, label) {
     return h("button", { type: "button", class: "info", "data-topic": topic, "aria-label": (t("more_info") + ": " + (label || topic)) }, "i");
   }
+  /* a heading with its info button: the text is set as text, the button re-created on every draw */
+  function heading(el, text, topic) { el.replaceChildren(text, " ", infoButton(topic, text)); }
   function store(key, value) { try { if (value === undefined) return sessionStorage.getItem(key); sessionStorage.setItem(key, value); } catch (e) { return null; } return null; }
 
   /* ---------------- API ---------------- */
@@ -49,6 +53,7 @@
     $("t-tagline").textContent = " " + t("tagline");
     $("edu-banner").textContent = t("edu_banner");
     $("btn-notice").setAttribute("aria-label", t("info_button"));
+    $("btn-glossary").textContent = t("glossary");
     document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
     $("info-close").textContent = t("close");
     const d = $("demo-banner");
@@ -62,12 +67,13 @@
     $("h-modules").textContent = t("modules");
     const ul = $("modules");
     ul.replaceChildren(
-      h("li", { class: "card module" }, h("h3", {}, t("m_alloc")), h("p", {}, t("m_alloc_d")),
-        h("button", { type: "button", class: "button primary", id: "start" }, t("open"))),
-      ...["risk", "dd", "fx", "cmp", "how"].map((k) =>
-        h("li", { class: "card module soon" }, h("h3", {}, t("m_" + k)), h("p", {}, t("m_" + k + "_d")), h("span", { class: "tag" }, t("coming")))));
+      h("li", { class: "card module", "data-module": "allocation" }, h("div", { class: "row between" }, h("h3", {}, t("m_alloc")), infoButton("module_allocation", t("m_alloc"))),
+        h("p", {}, t("m_alloc_d")), h("button", { type: "button", class: "button primary", id: "start" }, t("open"))),
+      ...[["risk", "module_risk_metrics"], ["eq", "module_equity_research"]].map(([k, topic]) =>
+        h("li", { class: "card module soon", "data-module": k }, h("div", { class: "row between" }, h("h3", {}, t("m_" + k)), infoButton(topic, t("m_" + k))),
+          h("p", {}, t("m_" + k + "_d")), h("span", { class: "tag" }, t("coming")))));
     $("start").addEventListener("click", () => show("form"));
-    $("h-access").textContent = t("access");
+    heading($("h-access"), t("access"), "access_token");
     const h_ = state.health || {};
     $("access-token-row").hidden = !h_.requires_token;
     $("l-token").textContent = t("token");
@@ -158,7 +164,7 @@
 
   async function renderForm() {
     $("h-form").textContent = t("m_alloc");
-    $("l-level").textContent = t("choose_level");
+    heading($("l-level"), t("choose_level"), "levels_def");
     $("level-note").textContent = t("level_note");
     $("l-method").textContent = t("method");
     $("l-method-help").textContent = t("method_help");
@@ -176,7 +182,9 @@
 
   /* ---------------- result ---------------- */
   function table(headers, rows, cls) {
-    return h("table", { class: cls || "" }, h("thead", {}, h("tr", {}, headers.map((x) => h("th", { scope: "col" }, x)))), h("tbody", {}, rows));
+    /* a header is a text, or [text, topic] when the column name is a definition with an info button */
+    return h("table", { class: cls || "" }, h("thead", {}, h("tr", {}, headers.map((x) =>
+      Array.isArray(x) ? h("th", { scope: "col" }, x[0], " ", infoButton(x[1], x[0])) : h("th", { scope: "col" }, x)))), h("tbody", {}, rows));
   }
   function statusBadge(s) { const k = L.statusKey(s); return h("span", { class: "badge " + k }, t(k)); }
 
@@ -189,30 +197,33 @@
       ["max_dd", t("dd"), L.pct(r.risk.max_dd_insample)], ["target_status", t("tstatus"), t("t_" + r.risk.target_status)],
     ];
     const label = (id) => (state.info[id] ? state.info[id].title : id);
+    const hd = (text, topic) => h("h2", {}, text, " ", info(topic, text));
     sec.replaceChildren(
       h("h1", { id: "h-result" }, t("result_title")),
       h("div", { class: "card summary" },
         h("div", { class: "row between" }, h("h2", {}, t("profile") + ": ", h("span", { id: "profile-name" }, label(r.profile.name)), " ", info(r.profile.name, r.profile.name)),
-          h("span", { class: "muted" }, t("data_as_of") + " " + r.data_as_of)),
+          h("span", { class: "muted" }, t("data_as_of") + " " + r.data_as_of, " ", info("data_as_of", t("data_as_of")))),
         h("p", {}, "Target vol " + L.pct(r.profile.target_vol) + " | equity ≤ " + L.pct(r.profile.equity_cap, 0) + " | ETF ≤ " + L.pct(r.profile.max_weight_per_etf, 0) +
-          " | " + L.pct(r.profile.dd_alert, 0) + " / " + L.pct(r.profile.dd_review, 0)),
-        h("h3", {}, t("why")), h("ul", {}, r.profile.why.map((x) => h("li", {}, x))),
-        h("p", {}, t("overall") + ": ", statusBadge(r.overall_status), " ", h("span", { class: "muted" }, label(r.method)), " ", info(r.method, r.method))),
-      r.warnings.length ? h("div", { class: "card warn" }, h("h2", {}, t("warnings")), h("ul", { id: "warnings" }, r.warnings.map((x) => h("li", {}, x)))) : null,
-      h("div", { class: "card" }, h("h2", {}, t("weights")),
-        table([t("etf"), t("isin"), t("class"), t("weight")],
+          " | " + L.pct(r.profile.dd_alert, 0) + " / " + L.pct(r.profile.dd_review, 0) + " ", info("profile_params", t("profile_params")), info("dd_levels", t("dd_levels"))),
+        h("h3", {}, t("why"), " ", info("why_profile", t("why"))), h("ul", {}, r.profile.why.map((x) => h("li", {}, x))),
+        h("p", {}, t("overall") + ": ", statusBadge(r.overall_status), " ", info("overall_status", t("overall")), " ", h("span", { class: "muted" }, label(r.method)), " ", info(r.method, r.method))),
+      r.warnings.length ? h("div", { class: "card warn" }, hd(t("warnings"), "cautions"), h("ul", { id: "warnings" }, r.warnings.map((x) => h("li", {}, x)))) : null,
+      h("div", { class: "card" }, hd(t("weights"), "weight"),
+        table([[t("etf"), "etf_ucits"], [t("isin"), "isin"], [t("class"), "asset_classes"], [t("weight"), "weight"]],
           [...r.weights.map((w) => h("tr", {}, h("td", {}, w.name), h("td", {}, w.isin || "–"), h("td", {}, t("class_" + w.asset_class)),
             h("td", { class: "num" }, h("span", { class: "bar", style: null }, h("i", { "data-w": String(w.weight) })), " ", L.pct(w.weight)))),
            h("tr", { class: "total" }, h("td", { colspan: "3" }, t("total")), h("td", { class: "num", id: "weights-total" }, L.pct(L.weightsTotal(r.weights))))], "weights")),
-      h("div", { class: "card" }, h("h2", {}, t("risk")),
+      h("div", { class: "card" }, hd(t("risk"), "risk_numbers"),
         table([t("metric"), t("value"), ""], metrics.map(([id, name, val]) => h("tr", {}, h("td", {}, name), h("td", { class: "num" }, val), h("td", {}, info(id, name)))), "risk"),
         h("p", {}, h("span", {}, t("rshare") + ": "), info("risk_shares", t("rshare")), " ",
           Object.entries(r.risk.risk_shares).sort((a, b) => b[1] - a[1]).map(([k, v]) => (r.weights.find((w) => w.asset_id === k) || { name: k }).name + " " + L.pct(v, 0)).join(" | "))),
-      h("div", { class: "card" }, h("h2", {}, t("limits")),
-        table([t("limit"), t("value"), t("bound"), t("status"), ""], r.limits.map((x) => h("tr", {}, h("td", {}, x.label),
+      h("div", { class: "card" }, hd(t("limits"), "limits_def"),
+        table([t("limit"), t("value"), [t("bound"), "limit_bound"], [t("status"), "limit_status"], ""], r.limits.map((x) => h("tr", {}, h("td", {}, x.label),
           h("td", { class: "num" }, L.pct(x.value, x.id === "var99_1d" ? 2 : 1)), h("td", {}, L.boundsText(x)), h("td", {}, statusBadge(x.status)),
           h("td", {}, info(x.id === "equity_cap" ? "equity_weight" : x.id, x.label)))), "limits")),
-      h("div", { class: "card" }, h("h2", {}, t("howto")), h("ol", { id: "howto" }, r.how_to.map((x) => h("li", {}, x)))),
+      h("div", { class: "card" }, hd(t("howto"), "how_to_build"), h("ol", { id: "howto" }, r.how_to.map((x) => h("li", {}, x)))),
+      h("div", { class: "card concepts", id: "concepts" }, h("h2", { class: "plain" }, t("concepts_title")),
+        h("ul", { class: "chips" }, CONCEPTS.map((c) => h("li", {}, h("span", {}, state.info[c] ? state.info[c].title : c), " ", info(c, state.info[c] ? state.info[c].title : c))))),
       h("div", { class: "card notice", id: "result-notice" }, h("p", {}, r.disclaimer), h("p", { class: "muted" }, info("in_sample", t("info_insample")), " " + t("info_insample") + "  ", info("general_data", t("info_data")), " " + t("info_data"))),
       h("div", { class: "row" }, h("button", { type: "button", class: "button secondary", id: "back" }, t("back")),
         h("button", { type: "button", class: "button secondary", id: "print" }, t("print"))));
@@ -233,16 +244,33 @@
       if (!x) return;
       $("info-title").textContent = x.title;
       $("info-what").textContent = x.what;
-      $("info-body").replaceChildren(...[["pros", "pros"], ["assumptions", "assumptions"], ["cons", "cons"]].map(([k, key]) =>
-        h("section", { class: "info-" + k }, h("h3", {}, t(key)), h("ul", {}, x[k].map((s) => h("li", {}, s))))));
+      const fields = x.kind === "definition" ? ["read", "watch"] : ["pros", "assumptions", "cons"];
+      $("info-body").replaceChildren(...fields.map((k) =>
+        h("section", { class: "info-" + k }, h("h3", {}, t(k)), h("ul", {}, x[k].map((s) => h("li", {}, s))))));
     }
     if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+
+  /* ---------------- glossary ---------------- */
+  const CATEGORY_ORDER = ["modules", "risk_measures", "strategies", "profiles", "limits", "questionnaire", "concepts"];
+  function renderGlossary() {
+    const sec = $("view-glossary");
+    const groups = CATEGORY_ORDER.map((c) => [c, Object.entries(state.info).filter(([, x]) => x.category === c).sort((p, q) => p[1].title.localeCompare(q[1].title, state.lang))]);
+    sec.replaceChildren(
+      h("h1", { id: "h-glossary" }, t("glossary")), h("p", { class: "lead" }, t("glossary_intro")),
+      ...groups.filter(([, items]) => items.length).map(([c, items]) =>
+        h("section", { class: "card gloss", "data-cat": c }, h("h2", { class: "plain" }, t("cat_" + c)),
+          h("dl", {}, items.map(([id, x]) => h("div", { class: "gloss-item", "data-topic-id": id },
+            h("dt", {}, x.title, " ", infoButton(id, x.title)), h("dd", {}, x.what)))))),
+      h("button", { type: "button", class: "button secondary", id: "gloss-home" }, t("home")));
+    $("gloss-home").addEventListener("click", () => show("landing"));
   }
 
   /* ---------------- navigation ---------------- */
   async function show(view) {
     state.view = view;
-    for (const v of ["landing", "form", "result"]) $("view-" + v).hidden = v !== view;
+    for (const v of VIEWS) $("view-" + v).hidden = v !== view;
+    if (view === "glossary") renderGlossary();
     if (view === "landing") renderLanding();
     if (view === "form") await renderForm();
     window.scrollTo(0, 0);
@@ -275,7 +303,7 @@
   }
   function show_result_only() {
     state.view = "result";
-    for (const v of ["landing", "form", "result"]) $("view-" + v).hidden = v !== "result";
+    for (const v of VIEWS) $("view-" + v).hidden = v !== "result";
     window.scrollTo(0, 0);
     const hd = $("h-result"); hd.setAttribute("tabindex", "-1"); hd.focus();
   }
@@ -303,6 +331,7 @@
     document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => setLanguage(b.dataset.lang)));
     document.addEventListener("click", (ev) => { const b = ev.target.closest("button.info"); if (b) openInfo(b.dataset.topic); });
     $("form").addEventListener("submit", submit);
+    $("btn-glossary").addEventListener("click", () => show("glossary"));
     $("method").addEventListener("change", () => { $("method-info").dataset.topic = $("method").value; });
     await show("landing");
     document.body.dataset.ready = "1";

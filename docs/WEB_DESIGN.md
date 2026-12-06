@@ -144,3 +144,9 @@ Playwright (landing, three levels, validation, info buttons, language switch, to
 - The FX share limit is RED for the owner's own portfolio and accepted (IPS 45): for other profiles the same limit
   would apply as a warning, not as a block. To decide whether the site shows the owner's limits or its own.
 - Security: tokens, rate limits, input validation, no secrets in the repo, dependencies pinned.
+
+## v0.4 - modules and definitions
+
+- Landing: three modules (allocation open; instrument risk metrics and equity research 'coming soon'), each with an info button.
+- `config/info.yaml` topics have `kind` (decision | definition) and `category`; `GET /v1/info` returns both. A Glossary view (header button) lists every topic by category.
+- Rule: any new heading or column that names a concept gets an info topic; `tests/test_site_guard.py` and the browser tests enforce it.
