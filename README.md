@@ -58,6 +58,7 @@ The project is a numbered pipeline. Each stage reads the files written by the pr
 | 07 | `pipeline/07_bootstrap.py` | stationary block bootstrap of the backtest returns: drawdown and under-water distribution, threshold probabilities, size of gaps between strategies | built, not yet run on real data |
 | 14 | `pipeline/14_report.py` | monitoring report: numbers of the earlier stages against the risk limits (GREEN / AMBER / RED) | built, not yet run on real data |
 | 15 | `pipeline/15_robustness.py` | the walk-forward re-run with one assumption changed at a time (cost, switch margin, secondary share), 7 pre-declared variants | built, not yet run on real data |
+| web 1 | `src/prm/service/` | service layer of the planned web version: adaptive bilingual questionnaire (`config/questionnaire.yaml`), answers -> profile, `allocate_request()` returning weights, risk numbers, limits, warnings; design in `docs/WEB_DESIGN.md` | built, tested on synthetic data |
 
 Selection funnel: many candidates per category (stage 01) -> one ETF per category (stage 02) -> a small subset with weights (stage 05).
 

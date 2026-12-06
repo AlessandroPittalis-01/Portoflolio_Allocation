@@ -1,6 +1,6 @@
 # Web version of the calculator: design (draft v0.1, for review before any code)
 
-Status: **proposal**. Nothing here is implemented yet. It follows the owner's request of 2026-12-06 and three answers:
+Status: **v0.2**. Step 1 (service layer: questionnaire, mapping, `allocate_request`, tests) is implemented in `src/prm/service/` and `config/questionnaire.yaml`; the API and the UI are not. It follows the owner's request of 2026-12-06 and three answers:
 audience = educational, invitation only; the site returns RESULTS, never the underlying market data; a visible notice
 that everything is for study. Four points were not answered and are ASSUMED (change them if wrong):
 1. stack = **FastAPI (Python) for the calculator + React for the UI**;
@@ -30,50 +30,73 @@ React UI  --JSON request-->  FastAPI  -->  prm.service.allocate_request()  -->  
 - Revoking = deleting the token. No passwords, no accounts, no personal data beyond the email in the owner's inbox.
 
 ## 3. JSON contract (v1)
+Questionnaire `GET /v1/questionnaire?level=beginner|intermediate|expert&language=en|it` returns the questions of that level
+already translated (id, type, text, help, bounds, options) plus the notice text. The UI only draws what it receives.
+
 Request `POST /v1/allocate`
 ```json
 {
   "schema_version": "1",
-  "questionnaire": {
-    "experience": "none | some | experienced",
-    "horizon_years": 10,
-    "loss_tolerance": "stop_at_minus_10 | stop_at_minus_20 | stop_at_minus_30",
-    "monthly_contribution_pln": 2000,
-    "needs_money_within_3y": false
-  },
+  "level": "beginner | intermediate | expert",
+  "language": "en | it",
+  "answers": {"horizon_years": 12, "loss_reaction": "wait", "needs_money_within_3y": false},
   "options": {"method": "risk_budget"}
 }
 ```
-Response
+Expert answers use numbers (fractions): `{"horizon_years": 15, "var99_1d_tolerance": 0.015, "max_drawdown_tolerance": -0.25,
+"equity_cap": 0.6, "max_weight_per_etf": 0.4, "needs_money_within_3y": false}` (the last two are optional).
+Unknown, missing, mistyped or out-of-bounds answers are rejected, never ignored.
+
+Response (all texts in the requested language)
 ```json
 {
-  "schema_version": "1",
-  "request_id": "...",
-  "data_as_of": "2026-12-04",
+  "schema_version": "1", "request_id": "...", "data_as_of": "2026-12-04", "language": "en", "level": "beginner",
+  "method": "risk_budget",
   "profile": {"name": "balanced", "target_vol": 0.09, "equity_cap": 0.60, "max_weight_per_etf": 0.40,
-              "dd_alert": -0.12, "dd_review": -0.20, "why": ["horizon 10 years", "stop at -20%"]},
-  "weights": [{"asset_id": "allworld_vanguard", "name": "...", "isin": "...", "class": "equity", "weight": 0.354}],
+              "dd_alert": -0.12, "dd_review": -0.20, "why": ["Your answer on \"investment horizon\" points to the balanced profile."]},
+  "weights": [{"asset_id": "allworld_vanguard", "name": "...", "isin": "...", "asset_class": "equity", "weight": 0.354}],
   "risk": {"vol_model": 0.09, "fx_share": 0.32, "var99_1d": 0.0206, "es99_1d": 0.0254, "max_dd_insample": -0.179,
-           "risk_shares": {"allworld_vanguard": 0.479}},
-  "limits": [{"id": "fx_share", "value": 0.323, "limit": 0.30, "status": "RED"}],
-  "warnings": ["in-sample numbers, not a forecast", "volatility target not reachable without leverage"],
-  "disclaimer_id": "edu-v1"
+           "risk_shares": {"allworld_vanguard": 0.479}, "risky_share": 0.97, "target_status": "on_target"},
+  "limits": [{"id": "fx_share", "label": "...", "value": 0.323, "lower": null, "upper": 0.30, "status": "RED"}],
+  "overall_status": "RED",
+  "warnings": ["..."],
+  "disclaimer_id": "edu-v1", "disclaimer": "Educational project. ..."
 }
 ```
 Errors: HTTP 400 with `{"error": "invalid_field", "field": "...", "message": "..."}` for bad input, 401 for a missing
 or expired token, 429 for rate limits, 503 if the snapshot is older than a set age. Schemas are written with pydantic,
 so the same file generates the OpenAPI documentation that the UI uses.
 
-## 4. Questionnaire -> limits (PROPOSAL, to be decided by the owner)
-Principle: **the most prudent answer wins**. Each answer gives a profile; the final profile is the most cautious of them.
-| Answer | prudent | balanced | dynamic |
-|---|---|---|---|
-| experience | none | some | experienced |
-| horizon | under 5 years | 5-10 years | over 10 years |
-| loss tolerance (stop contributing at) | -10% | -20% | -30% |
-| money needed within 3 years | yes -> forces prudent | | |
-The profile parameters are those already in `config/profiles.yaml` (illustrative, `[CALIBRATE]`). Missing from the
-contract on purpose: income, wealth, tax data. The tool does not assess suitability.
+## 4. Questionnaire -> limits (IMPLEMENTED in step 1; numbers `[PROPOSED]`, to be confirmed by the owner)
+The questionnaire **adapts to the experience level** (the level is the first choice of the user) and exists in English and
+Italian (`config/questionnaire.yaml`, every text in both languages, checked by a test).
+
+| Level | Questions | What the person states |
+|---|---|---|
+| beginner | horizon (years), reaction to a 20% loss (sell / wait / buy more), money needed within 3 years | no risk numbers: words only |
+| intermediate | horizon, acceptable temporary loss (about 10 / 20 / 30%), money needed within 3 years | a loss level, no statistics |
+| expert | horizon, 1-day VaR 99% tolerance, drawdown that triggers a review, optional equity cap and max weight per ETF, money needed within 3 years | the risk numbers themselves, inside hard bounds |
+
+**Beginner / intermediate: the most prudent answer wins.** Each answer gives a rank (0 prudent, 1 balanced, 2 dynamic); the
+final profile is the lowest rank. Horizon bands: under 5 years -> prudent, 5 to 10 -> balanced, over 10 -> dynamic.
+Money needed within 3 years forces prudent. The parameters are those of `config/profiles.yaml`.
+
+**Expert: numbers translated and bounded.**
+- VaR -> volatility, normal approximation: vol = VaR x sqrt(252) / 2.326 (VaR 1.47% -> vol 10%, as in `config/limits.yaml`).
+- Drawdown -> volatility, rule of thumb: vol <= |drawdown| / 1.8 (the three standard profiles have 1.85 to 2.5). Heuristic, not a theorem.
+- target vol = the lower of the two, then bounded by: the ceiling of the horizon / liquidity rank (an expert with a 4-year horizon
+  cannot exceed the prudent profile), a hard cap of 14% for any user, and a floor of 6% (EUR ETFs measured in PLN cannot go lower;
+  the user is told). Equity cap: the lower of the stated one, the ceiling of the rank and 85%.
+- Every cut is returned as a warning in the user's language: nothing is changed silently.
+
+Why bounds for experts too: a stated number is not a suitability check, and an educational site must not output a portfolio
+more aggressive than horizon and liquidity allow. This is a design choice the owner can relax (drawback: an expert who really
+can take more risk gets a capped answer).
+
+**Limits shown in the answer** (computed on the returned portfolio): volatility within target +/- 1 point, FX share <= 30%, equity
+weight <= cap, largest ETF <= cap, class risk-share gap <= 10 points, in-sample historical VaR 99% <= Gaussian VaR at the target
+volatility, worst historical drawdown not below the review level. The owner's accepted exception on the FX share (decision 45) is
+personal: site users see a plain RED and the warning. Missing from the contract on purpose: income, wealth, tax data.
 
 ## 5. Notices and legal framing (draft; to check with a lawyer before any public opening)
 I am not a lawyer. A disclaimer does not by itself keep a tool outside financial regulation: what counts is what the site
@@ -101,10 +124,10 @@ Draft text (edu-v1), shown in the info button and on every result:
 3. Always visible: info button (notice), "request access", link to the methodology, and the date of the data.
 
 ## 7. Build order (each step small, tested, reviewed before the next)
-1. `prm.service`: pydantic schemas + `allocate_request()` + tests with synthetic data (no web yet).
+1. **DONE** `prm.service`: pydantic schemas, adaptive bilingual questionnaire, answers -> profile, `allocate_request()`, tests with synthetic data (no web yet).
 2. Snapshot export from stages 01-03 and a loader; staleness check.
 3. FastAPI app: `/v1/allocate`, `/v1/health`, token check, rate limit, error format; API tests.
-4. Questionnaire mapping (section 4) after the owner decides the numbers.
+4. (merged into step 1) the owner still has to confirm the numbers of section 4.
 5. React UI: landing page, access request, questionnaire, result page, info button.
 6. Deployment (small container, HTTPS, secrets outside the repo) only after the legal check of section 5.
 

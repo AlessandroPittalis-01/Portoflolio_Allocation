@@ -28,3 +28,12 @@ def risk_contributions(weights: pd.Series, cov: pd.DataFrame) -> pd.DataFrame:
     marginal = cov.to_numpy() @ w / sigma
     rc = w * marginal
     return pd.DataFrame({"weight": w, "risk_contribution": rc, "risk_share": rc / sigma}, index=cov.index)
+
+
+def fx_variance_share(w: pd.Series, pln: pd.DataFrame, local: pd.DataFrame) -> float:
+    """Share of the portfolio's PLN variance due to the currency (fixed weights, rebalanced daily)."""
+    ids = list(w.index)
+    pln_p = pln[ids] @ w
+    fx_p = pln_p - local[ids] @ w
+    var = pln_p.var()
+    return float(pln_p.cov(fx_p) / var) if var > 0 else float("nan")

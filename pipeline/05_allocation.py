@@ -41,16 +41,11 @@ from prm.allocation.spec import DEFAULT_PORTFOLIO_PATH, load_portfolio  # noqa: 
 from prm.allocation.targeting import portfolio_vol  # noqa: E402
 from prm.config import DEFAULT_PROFILES_PATH, DEFAULT_SETTINGS_PATH, load_data_settings, load_profiles  # noqa: E402
 from prm.data.universe import DEFAULT_UNIVERSE_PATH, load_universe  # noqa: E402
-from prm.risk.contributions import risk_contributions  # noqa: E402
+from prm.risk.contributions import fx_variance_share, risk_contributions  # noqa: E402
 from prm.risk.metrics import hist_var_es, max_drawdown  # noqa: E402
 
 def _fx_share(w: pd.Series, pln: pd.DataFrame, local: pd.DataFrame) -> float:
-    """Share of the portfolio's PLN variance due to the currency (fixed weights, rebalanced daily)."""
-    ids = list(w.index)
-    pln_p = pln[ids] @ w
-    fx_p = pln_p - local[ids] @ w
-    var = pln_p.var()
-    return float(pln_p.cov(fx_p) / var) if var > 0 else float("nan")
+    return fx_variance_share(w, pln, local)      # moved to prm.risk.contributions (also used by the web service)
 
 
 def main(argv: list[str] | None = None) -> int:

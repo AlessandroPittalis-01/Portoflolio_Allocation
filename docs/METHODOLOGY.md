@@ -598,6 +598,27 @@ How to read it: if the spread of volatility and drawdown is small and $\text{gap
 conclusion does not depend on the assumption. A large spread means the base result was fragile. **The best variant is
 never selected**: that would be data snooping. With one history the checks test the assumptions, not the future.
 
+## 15b. Questionnaire -> profile (web version, `prm.service.mapping`)
+
+The web calculator does not change the engine; it only builds a `Profile`. Definitions: `config/questionnaire.yaml`.
+
+**Ranks and the prudence rule.** Let $r_j \in \{0,1,2\}$ be the rank (prudent, balanced, dynamic) given by answer $j$ (a choice, or a
+band of the horizon: $<5$ years $\to 0$, $5$ to $10 \to 1$, $>10 \to 2$). The profile is the one with rank $r = \min_j r_j$; if money is
+needed within 3 years, $r_j=0$ is added. Taking the minimum means that one cautious answer cannot be outvoted by the others.
+
+**Expert inputs.** The investor states a one-day VaR at level $\alpha=0.99$, $v$, and a drawdown $D<0$ that triggers a review. With zero
+mean and normal returns, $\mathrm{VaR}_\alpha^{1d} = z_\alpha \sigma_{ann}/\sqrt{252}$, hence
+$$\sigma_{VaR} = \frac{v\sqrt{252}}{z_\alpha}, \qquad z_{0.99}=2.326 .$$
+Drawdown and volatility are linked by the rule of thumb $\sigma_{DD} = |D| / \kappa$ with $\kappa = 1.8$ (the three standard profiles have
+$\kappa$ from 1.85 to 2.5: 12/6.5, 20/9, 30/12). The target is
+$$\sigma^* = \max\Big(\sigma_{floor},\ \min\big(\sigma_{VaR},\ \sigma_{DD},\ \sigma_{cap},\ \sigma_{ceil}(r)\big)\Big),$$
+with $\sigma_{floor}=6\%$ (EUR ETFs in PLN), $\sigma_{cap}=14\%$ and $\sigma_{ceil}(r)$ the target of the profile of rank $r$. The equity cap is
+$\min(\text{stated},\ \text{cap of rank } r,\ 85\%)$; $dd_{alert}=0.6\,D$, $dd_{review}=D$.
+
+**Weak points.** (1) The normal VaR understates tail risk (fat tails, volatility clustering: sections 9-10), so the real VaR of a
+portfolio at $\sigma^*$ can exceed $v$; the answer shows the in-sample historical VaR next to the limit. (2) $\kappa$ is a heuristic, not
+estimated. (3) A questionnaire is not a suitability assessment. (4) All thresholds are illustrative and were fixed before looking at results.
+
 ## 16. Where the methods are weak (summary)
 
 * **One history.** Backtest, bootstrap and VaR backtest all use the same sample; no hold-out; one 2022, one COVID.
