@@ -625,6 +625,11 @@ $r_j=0$: an untested reaction is treated as cautious. The currency question give
 of the FX share of variance (section 1). This bound is checked on the result, not imposed in the optimiser, so it can be breached; the answer
 then carries a warning. Texts of the final explanation: `config/explanation.yaml`.
 
+## 15c. Rebalancing an existing portfolio and comparing methods (web version, `prm.service.check`)
+
+Current weights w_i = x_i / V (V = sum of the holdings), target t_i from the chosen method. Trade Δ_i = t_i(V + X) − x_i (X = new money, possibly 0); with X = 0 this is (t_i − w_i)V and ΣΔ_i = 0. Turnover = ½ Σ|t_i − w_i|. Rule: rebalance only if max|t_i − w_i| exceeds the profile band; trades smaller than 0.5% of the portfolio are ignored. Buy-only with X: s_i = max(0, t_i(V + X) − x_i), scaled down if Σs_i > X; never sells, and may close only part of the gap.
+Comparison: all methods use the same ETFs, window (common history of the universe and the user's ETFs) and volatility target; statistics are historical with fixed weights rebalanced daily, no costs or taxes. Noise band for the return gap vs the model: 2 · TE / sqrt(years), TE = annualised volatility of the daily return difference; "distinguishable" only if the gap exceeds it. Risk bets = 1 / Σ(RC_i/σ_p)². Limits: all in-sample; the user's portfolio is not tested on the class-risk-gap limit (model-specific).
+
 ## 16. Where the methods are weak (summary)
 
 * **One history.** Backtest, bootstrap and VaR backtest all use the same sample; no hold-out; one 2022, one COVID.

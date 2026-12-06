@@ -331,6 +331,36 @@ class TestBrowser(unittest.TestCase):
         self.assertEqual(page.locator("#explain h2 button.info").count(), 1)
         self.assertEqual(self.errors, [])
 
+    def test_portfolio_check_and_method_comparison(self):
+        page = self.open()
+        self.answer_beginner(page)
+        page.check("#pmode-have")
+        page.wait_for_selector("#holding-rows select")
+        page.click("#submit")                                                        # empty holdings: error, nothing sent
+        self.assertFalse(page.is_hidden("#holdings-error"))
+        values = page.eval_on_selector_all("#holding-rows select option", "o => o.map(x => x.value).filter(Boolean)")
+        for i, amount in enumerate(("60000", "30000", "10000")):
+            if i:
+                page.click("#add-holding")
+            page.locator("#holding-rows select").nth(i).select_option(values[i])
+            page.locator("#holding-rows .h-amount").nth(i).fill(amount)
+        page.fill("#new-cash", "5000")
+        page.click("#submit")
+        page.wait_for_selector("#check")
+        self.assertGreaterEqual(page.locator("#check table tr").count(), 8)
+        self.assertGreaterEqual(page.locator("#check [data-action]").count(), 3)
+        self.assertIn("100 000", page.inner_text("#check"))
+        self.assertEqual(page.locator("table.compare-table").count(), 0)
+        page.click("#compare-toggle")
+        page.wait_for_selector("table.compare-table")
+        self.assertEqual(page.locator("table.compare-table tbody tr").count(), 7)
+        self.assertEqual(page.locator("[data-method]").count(), 6)
+        self.assertIn("in-sample", page.inner_text("#compare").lower())
+        self.assertIn("#check", page.evaluate("() => '#' + document.getElementById('check').id"))   # the check survived the toggle
+        page.click("#compare-toggle")
+        page.wait_for_selector("table.compare-table", state="detached")
+        self.assertEqual(self.errors, [])
+
     def test_service_down_shows_a_message(self):
         page = self.open()
         self.answer_beginner(page)

@@ -161,3 +161,9 @@ Playwright (landing, three levels, validation, info buttons, language switch, to
 
 - `options.theory = true` adds `theory` (12 steps: words, formulas, example) to the answer; texts in `config/theory.yaml`.
 - `limits[].note` explains why a limit is RED / AMBER. Open question: with the demo data every combination ends outside some limit (FX share, VaR, drawdown); to be decided whether limits or demo data change.
+
+## v0.7 - portfolio check and comparison of methods
+
+- `holdings` (max 20, ETFs of `GET /v1/universe`) and `new_cash_pln` in the request add `check` to the answer; `options.compare = true` adds `comparison` (user's portfolio + 6 methods). Stateless: holdings are never stored.
+- Page: radio "start from scratch / I already have a portfolio", rows ETF + amount, check card (metrics, limits, trades, steps, formulas), compare card with toggle `#compare-toggle`. Texts: `config/portfolio_check.yaml`; 11 new definition topics.
+- Honest limits: in-sample numbers, demo data synthetic, no taxes or costs, only the universe ETFs.

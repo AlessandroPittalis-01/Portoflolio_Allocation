@@ -66,3 +66,17 @@ pre.formula { background:color-mix(in srgb, var(--fg) 6%, var(--card)); border:1
 .example { color:var(--muted); }
 .limit-notes ul { padding-left:18px; }
 .limit-notes li { margin:6px 0; }
+.multiline { white-space:pre-line; }
+.holding-row { gap:8px; margin:6px 0; flex-wrap:wrap; }
+.holding-row select { flex:1 1 280px; min-width:0; }
+.holding-row input { width:150px; }
+.newcash { margin:10px 0; display:flex; flex-direction:column; gap:4px; max-width:320px; }
+.scroll { overflow-x:auto; }
+table.compare-table th, table.compare-table td { white-space:nowrap; font-size:.88rem; }
+table.compare-table tr.model td { background:color-mix(in srgb, var(--accent) 10%, var(--card)); font-weight:600; }
+table.compare-table tr.yours td { background:color-mix(in srgb, #d98e04 12%, var(--card)); }
+.mathline { font-family:ui-monospace,Menlo,Consolas,monospace; font-size:.9rem; }
+.act.buy { color:#0a7a3d; font-weight:600; } .act.sell { color:#b3261e; font-weight:600; } .act.hold { color:var(--muted); }
+.warn-inline { border-left:3px solid #d98e04; padding:6px 10px; background:color-mix(in srgb, #d98e04 10%, var(--card)); }
+.formulas summary { cursor:pointer; margin:10px 0 4px; }
+.reading li { margin:6px 0; }

@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const L = window.PRM, I18N = window.I18N;
-  const state = { lang: "en", level: null, questionnaire: null, health: null, info: {}, lastRequest: null, view: "landing", method: "risk_budget" };
+  const state = { universe: null, hmode: "new", holdings: [{ asset_id: "", amount: "" }], newCash: "", lang: "en", level: null, questionnaire: null, health: null, info: {}, lastRequest: null, view: "landing", method: "risk_budget" };
   const CONCEPTS = ["long_only", "rebalancing", "diversification", "correlation", "covariance_shrinkage", "asset_classes", "etf_ucits"];
   const METHODS = ["risk_budget", "equal_weight", "inverse_vol", "risk_parity", "min_variance", "hrp"];
   const VIEWS = ["landing", "form", "result", "glossary"];
@@ -36,6 +36,7 @@
   }
   const api = {
     health: () => call("/v1/health"),
+    universe: () => call("/v1/universe"),
     questionnaire: () => call("/v1/questionnaire?level=" + state.level + "&language=" + state.lang),
     info: () => call("/v1/info?language=" + state.lang),
     allocate: (req) => {
@@ -163,7 +164,44 @@
   }
   function formError(msg) { const e = $("form-error"); e.hidden = !msg; e.textContent = msg || ""; }
 
+  /* ---------------- "I already have a portfolio" ---------------- */
+  function holdingsError(code) {
+    const e = $("holdings-error"); e.hidden = !code; e.textContent = code ? t("herr_" + code) : "";
+  }
+  function renderHoldings() {
+    $("t-pmode-new").textContent = t("pmode_new");
+    $("t-pmode-have").textContent = t("pmode_have");
+    $("pmode-new").checked = state.hmode === "new";
+    $("pmode-have").checked = state.hmode === "have";
+    heading($("l-pf"), t("pf_legend"), "check_portfolio");
+    $("pf-info-slot").replaceChildren();
+    $("holdings").hidden = state.hmode !== "have";
+    $("holdings-help").textContent = t("holdings_help");
+    $("holdings-privacy").textContent = t("holdings_privacy");
+    $("add-holding").textContent = t("add_holding");
+    $("l-newcash").textContent = t("l_newcash");
+    $("new-cash").value = state.newCash;
+    const opts = [h("option", { value: "" }, t("pick_etf")), ...(state.universe || []).map((u) => h("option", { value: u.asset_id }, u.name + (u.isin ? " (" + u.isin + ")" : "")))];
+    $("holding-rows").replaceChildren(...state.holdings.map((row, i) => {
+      const sel = h("select", { class: "h-asset", "aria-label": t("h_asset") + " " + (i + 1) }, opts.map((o) => o.cloneNode(true)));
+      sel.value = row.asset_id;
+      sel.addEventListener("change", () => { state.holdings[i].asset_id = sel.value; });
+      const amt = h("input", { class: "h-amount", inputmode: "decimal", autocomplete: "off", placeholder: t("h_amount"), "aria-label": t("h_amount") + " " + (i + 1), value: row.amount });
+      amt.addEventListener("input", () => { state.holdings[i].amount = amt.value; });
+      const rm = h("button", { type: "button", class: "button secondary small", "aria-label": t("h_remove") + " " + (i + 1) }, "×");
+      rm.addEventListener("click", () => { state.holdings.splice(i, 1); if (!state.holdings.length) state.holdings.push({ asset_id: "", amount: "" }); renderHoldings(); });
+      return h("div", { class: "row holding-row", "data-holding": String(i) }, sel, amt, rm);
+    }));
+  }
+  function bindHoldings() {
+    for (const v of ["new", "have"]) $("pmode-" + v).addEventListener("change", () => { state.hmode = v; renderHoldings(); });
+    $("add-holding").addEventListener("click", () => { state.holdings.push({ asset_id: "", amount: "" }); renderHoldings(); });
+    $("new-cash").addEventListener("input", () => { state.newCash = $("new-cash").value; });
+  }
+
   async function renderForm() {
+    if (!state.universe) { try { state.universe = (await api.universe()).etfs; } catch (e) { state.universe = []; } }
+    renderHoldings();
     $("h-form").textContent = t("m_alloc");
     heading($("l-level"), t("choose_level"), "levels_def");
     $("level-note").textContent = t("level_note");
@@ -225,6 +263,8 @@
         r.limits.some((x) => x.note) ? h("div", { class: "limit-notes", id: "limit-notes" }, h("h3", {}, t("why_outside"), " ", info("limit_status", t("why_outside"))),
           h("ul", {}, r.limits.filter((x) => x.note).map((x) => h("li", { "data-limit": x.id }, h("strong", {}, x.label + ": "), statusBadge(x.status), " ", x.note)))) : null),
       h("div", { class: "card" }, hd(t("howto"), "how_to_build"), h("ol", { id: "howto" }, r.how_to.map((x) => h("li", {}, x)))),
+      r.check ? renderCheck(r.check) : null,
+      renderCompare(r),
       renderExplanation(r),
       h("div", { class: "card concepts", id: "concepts" }, h("h2", { class: "plain" }, t("concepts_title")),
         h("ul", { class: "chips" }, CONCEPTS.map((c) => h("li", {}, h("span", {}, state.info[c] ? state.info[c].title : c), " ", info(c, state.info[c] ? state.info[c].title : c))))),
@@ -234,6 +274,70 @@
     sec.querySelectorAll("i[data-w]").forEach((i) => { i.style.width = Math.round(Number(i.dataset.w) * 100) + "%"; });
     $("back").addEventListener("click", () => show("form"));
     $("print").addEventListener("click", () => window.print());
+  }
+
+  /* ---------------- check of an existing portfolio ---------------- */
+  function pctOrDash(x, d) { return x === null || x === undefined ? "–" : L.pct(x, d); }
+  function renderCheck(c) {
+    const act = (a) => t("act_" + a);
+    const newCash = c.new_cash_pln > 0;
+    const metricRows = [
+      ["portfolio_vol", t("vol"), (m) => L.pct(m.vol)], ["cagr_insample", t("cagr"), (m) => L.pct(m.cagr)], ["fx_share", t("fx"), (m) => L.pct(m.fx_share, 0)],
+      ["equity_weight", t("equity_w"), (m) => L.pct(m.equity_weight, 0)], ["max_weight", t("max_w"), (m) => L.pct(m.max_weight, 0)],
+      ["var99_1d", t("var"), (m) => L.pct(m.var99_1d, 2)], ["es99_1d", t("es"), (m) => L.pct(m.es99_1d, 2)], ["max_dd", t("dd"), (m) => L.pct(m.max_dd)],
+      ["risk_bets", t("risk_bets"), (m) => m.risk_bets.toFixed(1)],
+    ];
+    return h("div", { class: "card check", id: "check" },
+      h("h2", {}, c.title, " ", infoButton("check_portfolio", c.title)),
+      h("p", {}, t("c_total") + ": " + L.money(c.total_pln) + (newCash ? " + " + L.money(c.new_cash_pln) + " " + t("c_new") : "") + " | " + t("c_window") + " " + c.window_start + " → " + c.window_end),
+      h("p", { id: "check-verdict" }, h("strong", {}, c.needs_rebalance ? t("c_needs") : t("c_ok")), " ", t("overall") + ": ", statusBadge(c.overall_status), " ", infoButton("overall_status", t("overall"))),
+      h("h3", {}, t("c_compare_title"), " ", infoButton("check_portfolio", t("c_compare_title"))),
+      table([t("metric"), t("c_yours"), t("c_model"), ""], metricRows.map(([id, name, f]) => h("tr", {}, h("td", {}, name), h("td", { class: "num" }, f(c.current)), h("td", { class: "num" }, f(c.target)), h("td", {}, infoButton(id, name)))), "metrics"),
+      h("h3", {}, t("limits"), " ", infoButton("limits_def", t("limits"))),
+      table([t("limit"), t("value"), [t("bound"), "limit_bound"], [t("status"), "limit_status"]], c.limits.map((x) => h("tr", {}, h("td", {}, x.label), h("td", { class: "num" }, pctOrDash(x.value, x.id === "var99_1d" ? 2 : 1)), h("td", {}, L.boundsText(x)), h("td", {}, statusBadge(x.status)))), "limits"),
+      c.limits.some((x) => x.note) ? h("ul", { class: "limit-notes", id: "check-notes" }, c.limits.filter((x) => x.note).map((x) => h("li", {}, h("strong", {}, x.label + ": "), x.note))) : null,
+      h("h3", {}, t("c_trades_title"), " ", infoButton("trade_plan", t("c_trades_title"))),
+      table([[t("etf"), "etf_ucits"], [t("isin"), "isin"], t("c_now"), t("c_target"), [t("c_action"), "trade_plan"], t("c_amount"), ...(newCash ? [[t("c_buy_only"), "buy_only"]] : [])],
+        c.rows.map((r) => h("tr", { "data-action": r.action }, h("td", {}, r.name), h("td", {}, r.isin || "–"), h("td", { class: "num" }, L.pct(r.current_weight)), h("td", { class: "num" }, L.pct(r.target_weight)),
+          h("td", {}, h("span", { class: "act " + r.action }, act(r.action))), h("td", { class: "num" }, r.action === "hold" ? "–" : L.money(Math.abs(r.trade_pln))),
+          ...(newCash ? [h("td", { class: "num" }, r.buy_only_pln > 0.5 ? L.money(r.buy_only_pln) : "–")] : []))), "trades"),
+      h("p", { class: "muted" }, t("c_turnover") + ": " + L.pct(c.turnover, 0) + " (" + L.money(c.turnover_pln) + ") ", infoButton("turnover", t("c_turnover")), " | " + t("c_band") + ": " + (c.band * 100).toFixed(0) + " " + t("c_pp") + " ", infoButton("rebalance_band", t("c_band")),
+        " | " + t("c_drift") + ": " + (c.max_drift * 100).toFixed(1) + " " + t("c_pp")),
+      ...c.steps.map((s) => h("section", { class: "step", "data-step": s.id }, h("h3", {}, s.title), s.body.map((p) => h("p", { class: "multiline" }, p)))),
+      h("details", { class: "formulas" }, h("summary", {}, t("c_math")), h("pre", { class: "formula" }, c.formulas.join("\n"))));
+  }
+
+  /* ---------------- comparison of the methods ---------------- */
+  function renderCompare(r) {
+    const c = r.comparison;
+    const toggle = h("button", { type: "button", class: "button secondary", id: "compare-toggle", "aria-expanded": String(!!c) }, c ? t("compare_hide") : t("compare_show"));
+    if (!c) return h("div", { class: "card compare", id: "compare" }, h("h2", {}, t("compare_title"), " ", infoButton("method_compare", t("compare_title"))), h("p", { class: "muted" }, t("compare_intro")), toggle);
+    const cols = [["portfolio_vol", t("vol"), (m) => L.pct(m.vol)], ["cagr_insample", t("cagr"), (m) => L.pct(m.cagr)], ["return_per_vol", t("rpv"), (m) => (m.return_per_vol === null ? "–" : m.return_per_vol.toFixed(2))],
+      ["var99_1d", t("var"), (m) => L.pct(m.var99_1d, 2)], ["es99_1d", t("es"), (m) => L.pct(m.es99_1d, 2)], ["max_dd", t("dd"), (m) => L.pct(m.max_dd)], ["fx_share", t("fx"), (m) => L.pct(m.fx_share, 0)],
+      ["top_risk_share", t("top_risk"), (m) => L.pct(m.top_risk_share, 0)], ["risk_bets", t("risk_bets"), (m) => m.risk_bets.toFixed(1)]];
+    const head = [t("method_col"), ...cols.map(([id, name]) => [name, id]), t("limits"), t("gap_col"), [t("dist_col"), "noise_band"], [t("turnover_col"), "turnover"]];
+    const rows = c.rows.map((x) => h("tr", { "data-row": x.id, class: x.is_model ? "model" : x.is_yours ? "yours" : "" },
+      h("td", {}, x.label + (x.is_model ? " ★" : "")), ...cols.map(([, , f]) => h("td", { class: "num" }, f(x.metrics))), h("td", {}, statusBadge(x.overall_status)),
+      h("td", { class: "num" }, x.cagr_gap_vs_model === null ? "–" : (x.cagr_gap_vs_model >= 0 ? "+" : "") + L.pct(x.cagr_gap_vs_model) + " ±" + L.pct(x.gap_noise)),
+      h("td", {}, x.distinguishable === null ? "–" : x.distinguishable ? t("yes") : t("no")), h("td", { class: "num" }, x.is_model ? "–" : L.pct(x.turnover_vs_model, 0))));
+    return h("div", { class: "card compare", id: "compare" }, h("h2", {}, c.title, " ", infoButton("method_compare", c.title)),
+      h("p", { class: "warn-inline" }, t("compare_warn") + " " + c.window_start + " → " + c.window_end + " (" + c.years.toFixed(1) + " " + t("years") + ")."),
+      h("div", { class: "scroll" }, table(head, rows, "compare-table")),
+      h("p", { class: "muted" }, "★ = " + t("compare_star")),
+      h("h3", {}, t("math_diff_title"), " ", infoButton("method_compare", t("math_diff_title"))),
+      ...c.methods.map((m) => h("section", { class: "mstep", "data-method": m.id }, h("h4", {}, m.title, " ", infoButton(m.id, m.title)), h("p", {}, m.plain), h("p", { class: "mathline" }, m.math),
+        h("p", { class: "muted" }, h("strong", {}, t("assumes") + ": "), m.assumes, " ", h("strong", {}, t("weak_point") + ": "), m.weakness))),
+      h("h3", {}, t("perf_read_title"), " ", infoButton("noise_band", t("perf_read_title"))), h("ul", { class: "reading" }, c.reading.map((x) => h("li", {}, x))), toggle);
+  }
+  async function setCompare(on) {
+    if (!state.lastRequest) return;
+    const req = Object.assign({}, state.lastRequest, { options: Object.assign({}, state.lastRequest.options, { compare: on }) });
+    try {
+      const r = await api.allocate(req);
+      state.lastRequest = req;
+      renderResult(r);
+      const box = $("compare"); if (box) box.scrollIntoView(); const b = $("compare-toggle"); if (b) b.focus();
+    } catch (e) { /* keep the page as it is */ }
   }
 
   /* ---------------- final explanation (three levels) ---------------- */
@@ -337,6 +441,13 @@
     if (Object.keys(errors).length) return;
     state.method = $("method").value;
     const req = L.buildRequest(state.level, state.lang, L.collectAnswers(state.questionnaire.questions, values), state.method);
+    holdingsError(null);
+    if (state.hmode === "have") {
+      const c = L.collectHoldings(state.holdings, state.newCash);
+      if (c.error) { holdingsError(c.error); $("holdings").scrollIntoView(); return; }
+      req.holdings = c.holdings;
+      if (c.newCash > 0) req.new_cash_pln = c.newCash;
+    }
     const btn = $("submit"); btn.disabled = true; btn.textContent = t("computing"); formError(null);
     try {
       const token = ($("token").value || "").trim(); if (token) store("prm_token", token);
@@ -377,9 +488,11 @@
     document.addEventListener("click", (ev) => {
       const b = ev.target.closest("button.info"); if (b) return openInfo(b.dataset.topic);
       const l = ev.target.closest("button[data-explain-level]"); if (l) return setExplainLevel(l.dataset.explainLevel);
-      const th = ev.target.closest("#theory-toggle"); if (th) setTheory(th.getAttribute("aria-expanded") !== "true");
+      const th = ev.target.closest("#theory-toggle"); if (th) return setTheory(th.getAttribute("aria-expanded") !== "true");
+      const cm = ev.target.closest("#compare-toggle"); if (cm) setCompare(cm.getAttribute("aria-expanded") !== "true");
     });
     $("form").addEventListener("submit", submit);
+    bindHoldings();
     $("btn-glossary").addEventListener("click", () => show("glossary"));
     $("method").addEventListener("change", () => { $("method-info").dataset.topic = $("method").value; });
     await show("landing");

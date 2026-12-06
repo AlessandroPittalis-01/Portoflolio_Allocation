@@ -27,6 +27,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from prm.service.allocate import ServiceContext, allocate_request, questionnaire_for
+from prm.service.check import universe
 from prm.service.errors import ServiceError
 from prm.service.info import info_for
 from prm.service.schemas import SCHEMA_VERSION, AllocateRequest
@@ -87,6 +88,9 @@ def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None =
             return JSONResponse(ServiceError("invalid_field", f"language must be one of {q.languages}", "language").to_dict(), status_code=400)
         return JSONResponse({"language": lang, "topics": info_for(topics, lang)})
 
+    async def universe_route(request: Request):
+        return JSONResponse({"etfs": universe(ctx.data), "is_demo": ctx.data.is_demo})
+
     async def allocate(request: Request):
         lang = lang_of(request.query_params.get("language"))
         raw = await request.body()
@@ -126,7 +130,7 @@ def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None =
         return FileResponse(static_dir / "index.html", headers={"Cache-Control": "no-cache"})
 
     routes = [Route("/v1/health", health), Route("/v1/questionnaire", questionnaire), Route("/v1/info", info),
-              Route("/v1/allocate", allocate, methods=["POST"]), Route("/", index), Mount("/static", StaticFiles(directory=static_dir), name="static")]
+              Route("/v1/universe", universe_route), Route("/v1/allocate", allocate, methods=["POST"]), Route("/", index), Mount("/static", StaticFiles(directory=static_dir), name="static")]
     app = Starlette(routes=routes)
     app.add_middleware(_Headers)
     return app

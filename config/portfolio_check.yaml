@@ -1,0 +1,181 @@
+# config/portfolio_check.yaml - texts for 'check my portfolio' (how to rebalance) and for the comparison of the allocation methods, English and Italian.
+# Placeholders {name} are filled by prm.service.check. Honest about performance: in-sample, noise band, data snooping.
+version: '1'
+check_steps:
+- id: compare
+  title:
+    en: 1. How your portfolio compares with the model
+    it: 1. Come si confronta il tuo portafoglio con il modello
+  body:
+    en:
+    - Your portfolio swings about {cur_vol} a year; the model swings {tgt_vol}. The EUR/PLN share of your swings is {cur_fx} (model {tgt_fx}) and your biggest ETF is {cur_max_w} (limit {max_weight}). Shares are {cur_equity} of your portfolio against {tgt_equity} in the model.
+    - '{cur_outside}'
+    it:
+    - Il tuo portafoglio oscilla circa {cur_vol} all'anno; il modello {tgt_vol}. La quota EUR/PLN delle tue oscillazioni è {cur_fx} (modello {tgt_fx}) e il tuo ETF più grande è {cur_max_w} (limite {max_weight}). Le azioni sono il {cur_equity} del tuo portafoglio contro il {tgt_equity} del modello.
+    - '{cur_outside}'
+- id: decide
+  title:
+    en: 2. Do you need to rebalance?
+    it: 2. Hai bisogno di ribilanciare?
+  body:
+    en:
+    - 'The rule is simple: rebalance only if some position is more than {band} points away from its target, because every trade has costs and may have taxes. Your largest distance is {max_drift} points.'
+    - '{decision}'
+    it:
+    - 'La regola è semplice: ribilancia solo se una posizione è a più di {band} punti dal suo obiettivo, perché ogni operazione ha costi e può avere tasse. La tua distanza maggiore è {max_drift} punti.'
+    - '{decision}'
+- id: trade
+  title:
+    en: 3. How to rebalance, step by step
+    it: 3. Come ribilanciare, passo per passo
+  body:
+    en:
+    - 'Sell first, then buy, so that the money for the purchases is already available. Total to move: {turnover} of the portfolio ({turnover_pln}).'
+    - '{trade_lines}'
+    it:
+    - 'Prima vendi, poi compra, così il denaro per gli acquisti è già disponibile. Totale da muovere: {turnover} del portafoglio ({turnover_pln}).'
+    - '{trade_lines}'
+- id: cashflow
+  title:
+    en: '4. A cheaper way: use new money'
+    it: '4. Un modo più economico: usare denaro nuovo'
+  body:
+    en:
+    - '{cash_text}'
+    it:
+    - '{cash_text}'
+- id: practice
+  title:
+    en: 5. Practical points
+    it: 5. Punti pratici
+  body:
+    en:
+    - 'Round to whole ETF units and check the ISIN, the fund fees and the spread on the broker before ordering. Selling can create taxable gains depending on your country: this tool does not model taxes or trading costs, so a small drift is often not worth a trade.'
+    - After rebalancing, check again on a calendar (for example once a year) or when a position drifts beyond the band, and run this check again with the new amounts.
+    it:
+    - 'Arrotonda a quote intere di ETF e controlla ISIN, commissioni del fondo e spread sul broker prima di ordinare. Vendere può generare plusvalenze tassabili a seconda del tuo paese: questo strumento non modella tasse né costi di negoziazione, quindi un piccolo scostamento spesso non vale un''operazione.'
+    - Dopo il ribilanciamento, ricontrolla a calendario (per esempio una volta l'anno) o quando una posizione supera la banda, e rifai questo controllo con i nuovi importi.
+decision:
+  needs:
+    en: 'Some positions are outside the band: a rebalance is justified.'
+    it: 'Alcune posizioni sono fuori banda: un ribilanciamento è giustificato.'
+  within:
+    en: 'Every position is inside the band: no trade is needed now. The table below still shows the distance from the model.'
+    it: 'Ogni posizione è dentro la banda: non serve operare ora. La tabella sotto mostra comunque la distanza dal modello.'
+  different:
+    en: 'Your portfolio is far from the model (it holds ETFs the model does not, or lacks some it uses): this is a change of composition, not a small adjustment.'
+    it: 'Il tuo portafoglio è lontano dal modello (contiene ETF che il modello non usa, o ne manca qualcuno): è un cambio di composizione, non un piccolo aggiustamento.'
+cash:
+  none:
+    en: If you add money later, buy first the ETFs that are most below their target. This moves you towards the target without selling anything, so there are no selling costs or taxes.
+    it: Se aggiungi denaro in futuro, compra per primi gli ETF più sotto il loro obiettivo. Ti avvicina all'obiettivo senza vendere nulla, quindi senza costi di vendita né tasse.
+  enough:
+    en: 'With {new_cash} of new money you can reach the target without selling: {buy_lines}'
+    it: 'Con {new_cash} di denaro nuovo puoi raggiungere l''obiettivo senza vendere: {buy_lines}'
+  partial:
+    en: 'With {new_cash} of new money you cannot reach the target without selling. Buying only the ETFs below target, in proportion to their shortfall, closes about {closed} of the gap: {buy_lines}'
+    it: 'Con {new_cash} di denaro nuovo non puoi raggiungere l''obiettivo senza vendere. Comprando solo gli ETF sotto obiettivo, in proporzione al loro scarto, chiudi circa il {closed} del divario: {buy_lines}'
+formulas:
+- w_i = x_i / Σ_j x_j          (x_i = amount in ETF i, V = Σ x_i)
+- Δ_i = (t_i − w_i) · V          (t_i = target weight; > 0 buy, < 0 sell; with new money X use V + X)
+- turnover = ½ · Σ_i |t_i − w_i|          (share of the portfolio that changes hands)
+- 'buy only: s_i = max(0, t_i·(V + X) − x_i) ;   if Σ s_i > X, scale: s_i ← s_i · X / Σ s_i'
+- 'rule: rebalance if max_i |t_i − w_i| > band'
+check_title:
+  en: Your portfolio check
+  it: Il controllo del tuo portafoglio
+compare_title:
+  en: Comparison with the other methods
+  it: Confronto con gli altri metodi
+methods:
+  equal_weight:
+    plain:
+      en: Every ETF gets the same money. It does not look at risk at all.
+      it: Ogni ETF riceve lo stesso denaro. Non guarda affatto il rischio.
+    math:
+      en: w_i = 1/n. Risk shares RC_i/σ_p vary with σ_i and ρ_ij, so the most volatile ETF dominates the risk. No estimation, so no estimation error.
+      it: w_i = 1/n. Le quote di rischio RC_i/σ_p variano con σ_i e ρ_ij, quindi l'ETF più volatile domina il rischio. Nessuna stima, quindi nessun errore di stima.
+    assumes:
+      en: Nothing about the future.
+      it: Nulla sul futuro.
+    weakness:
+      en: Risk is concentrated in the most volatile assets.
+      it: Il rischio si concentra negli asset più volatili.
+  inverse_vol:
+    plain:
+      en: Calmer ETFs get more money. It ignores how ETFs move together.
+      it: Gli ETF più calmi ricevono più denaro. Ignora come gli ETF si muovono insieme.
+    math:
+      en: w_i ∝ 1/σ_i. It equals equal risk contribution only when all correlations are the same constant (then w_iσ_i is equal for all i, so w_i(Σw)_i is equal). It uses only the diagonal of Σ.
+      it: w_i ∝ 1/σ_i. Coincide con il contributo al rischio uguale solo quando tutte le correlazioni sono la stessa costante (allora w_iσ_i è uguale per tutti, quindi w_i(Σw)_i è uguale). Usa solo la diagonale di Σ.
+    assumes:
+      en: Correlations are similar across pairs.
+      it: Le correlazioni sono simili tra le coppie.
+    weakness:
+      en: Two highly correlated calm ETFs count twice.
+      it: Due ETF calmi molto correlati contano il doppio.
+  risk_parity:
+    plain:
+      en: Every ETF carries the same share of total risk, taking correlations into account.
+      it: Ogni ETF porta la stessa quota di rischio totale, tenendo conto delle correlazioni.
+    math:
+      en: 'w_i(Σw)_i equal for all i: the solution of min ½wᵀΣw − (1/n)Σ ln w_i (convex), then rescaled. It is risk budgeting with b_i = 1/n.'
+      it: 'w_i(Σw)_i uguale per tutti gli i: la soluzione di min ½wᵀΣw − (1/n)Σ ln w_i (convesso), poi riscalata. È il budget di rischio con b_i = 1/n.'
+    assumes:
+      en: All assets deserve the same risk.
+      it: Tutti gli asset meritano lo stesso rischio.
+    weakness:
+      en: Gives as much risk to a minor asset as to the main one; relies on Σ.
+      it: Dà lo stesso rischio a un asset minore e a quello principale; dipende da Σ.
+  risk_budget:
+    plain:
+      en: Each group of ETFs gets a planned share of the total risk, fixed in advance.
+      it: Ogni gruppo di ETF riceve una quota pianificata del rischio totale, fissata in anticipo.
+    math:
+      en: min ½wᵀΣw − Σ b_i ln w_i, giving w_i(Σw)_i = b_i; convex, unique solution. The budgets b_i are the class budgets (for example equity 60%, bonds 28%, gold 12%) split inside each class.
+      it: min ½wᵀΣw − Σ b_i ln w_i, che dà w_i(Σw)_i = b_i; convesso, soluzione unica. I budget b_i sono i budget di classe (per esempio azioni 60%, obbligazioni 28%, oro 12%) divisi dentro ogni classe.
+    assumes:
+      en: The budgets are a sensible statement of how risk should be spread.
+      it: I budget sono una dichiarazione sensata di come distribuire il rischio.
+    weakness:
+      en: The budgets are a human choice (here fixed in advance, not tuned); relies on Σ.
+      it: I budget sono una scelta umana (qui fissati in anticipo, non regolati); dipende da Σ.
+  min_variance:
+    plain:
+      en: It looks for the mix that swings the least, with a cap on each ETF.
+      it: Cerca il mix che oscilla di meno, con un tetto per ogni ETF.
+    math:
+      en: 'min wᵀΣw s.t. Σw = 1, 0 ≤ w_i ≤ cap. Without constraints w = Σ⁻¹1/(1ᵀΣ⁻¹1). It uses only Σ, but it inverts it: small errors in Σ become large changes in w, and it sits at the caps on the calmest assets.'
+      it: 'min wᵀΣw con Σw = 1, 0 ≤ w_i ≤ tetto. Senza vincoli w = Σ⁻¹1/(1ᵀΣ⁻¹1). Usa solo Σ, ma la inverte: piccoli errori in Σ diventano grandi cambiamenti in w, e si ferma ai tetti sugli asset più calmi.'
+    assumes:
+      en: Σ is estimated well.
+      it: Σ è stimata bene.
+    weakness:
+      en: Concentrates in few calm assets; unstable weights.
+      it: Si concentra in pochi asset calmi; pesi instabili.
+  hrp:
+    plain:
+      en: It groups similar ETFs in a tree and splits the money from the top.
+      it: Raggruppa gli ETF simili in un albero e divide il denaro dall'alto.
+    math:
+      en: Distance d_ij = √(½(1−ρ_ij)), clustering order, recursive bisection with α = 1 − V_L/(V_L+V_R), V = w̃ᵀΣw̃ with w̃ ∝ 1/diag. No inversion of Σ, so it is more stable than minimum variance; the result depends on the clustering choices.
+      it: Distanza d_ij = √(½(1−ρ_ij)), ordine del clustering, bisezione ricorsiva con α = 1 − V_L/(V_L+V_R), V = w̃ᵀΣw̃ con w̃ ∝ 1/diag. Nessuna inversione di Σ, quindi più stabile della minima varianza; il risultato dipende dalle scelte di clustering.
+    assumes:
+      en: Similar assets should share a slice of the money.
+      it: Gli asset simili devono condividere una fetta del denaro.
+    weakness:
+      en: Does not control the risk of each class; depends on the clustering.
+      it: Non controlla il rischio di ogni classe; dipende dal clustering.
+reading:
+  en:
+  - 'All rows use the same period and the same weights every day (rebalanced daily, no costs, no taxes). The numbers are historical (in-sample): they describe the past, not the future.'
+  - When possible every method is scaled to the same volatility target, so the volatilities are similar by construction. Differences in return mostly come from the mix of assets; differences in drawdown and VaR mostly from concentration and from the assets chosen.
+  - 'Noise: the standard error of a yearly return is about volatility / √years. A gap vs the reference smaller than 2 standard errors of the difference (tracking error / √years) cannot be told from luck; the column ''Distinguishable?'' says yes only above that line. Even then it is one single past path, and choosing the winner of a past comparison is data snooping.'
+  - Return per unit of volatility uses the past average return, the least reliable estimate in finance. This project builds the weights without it and never ranks methods by it.
+  - 'The honest conclusion of a comparison like this is usually: the methods differ in how risk is spread (visible and mathematically explained), and much less in performance than the in-sample table suggests.'
+  it:
+  - 'Tutte le righe usano lo stesso periodo e gli stessi pesi ogni giorno (ribilanciati ogni giorno, senza costi né tasse). I numeri sono storici (in-sample): descrivono il passato, non il futuro.'
+  - Quando possibile ogni metodo è scalato alla stessa volatilità obiettivo, quindi le volatilità sono simili per costruzione. Le differenze di rendimento derivano soprattutto dal mix di asset; quelle di drawdown e VaR soprattutto dalla concentrazione e dagli asset scelti.
+  - 'Rumore: l''errore standard di un rendimento annuo è circa volatilità / √anni. Uno scarto rispetto al riferimento inferiore a 2 errori standard della differenza (tracking error / √anni) non si distingue dalla fortuna; la colonna ''Distinguibile?'' dice sì solo oltre quella soglia. Anche allora è un solo percorso passato, e scegliere il vincitore di un confronto passato è data snooping.'
+  - Il rendimento per unità di volatilità usa il rendimento medio passato, la stima meno affidabile della finanza. Questo progetto costruisce i pesi senza e non classifica mai i metodi con quello.
+  - 'La conclusione onesta di un confronto come questo di solito è: i metodi differiscono nel modo di distribuire il rischio (visibile e spiegato matematicamente), e molto meno nella performance di quanto suggerisca la tabella in-sample.'

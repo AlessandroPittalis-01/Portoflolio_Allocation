@@ -84,6 +84,32 @@
 
   function weightsTotal(weights) { return Math.round(weights.reduce((a, w) => a + w.weight, 0) * 1000) / 1000; }
 
-  const api = { parseNumber, toApiValue, collectAnswers, validate, displayBounds, buildRequest, pct, boundsText, statusKey, weightsTotal };
+  /* An amount in PLN with a space between thousands: 12 345 PLN */
+  function money(x) { return Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " PLN"; }
+
+  /* rows = [{asset_id, amount}] as typed (texts); cash = text. Returns {error, holdings, newCash}; error is a code or null.
+     A row left completely empty is ignored; a half-filled row is an error. */
+  function collectHoldings(rows, cash) {
+    const holdings = [], seen = new Set();
+    for (const r of rows) {
+      const hasAsset = !isEmpty(r.asset_id), hasAmount = !isEmpty(r.amount);
+      if (!hasAsset && !hasAmount) continue;
+      if (!hasAsset || !hasAmount) return { error: "incomplete", holdings: [], newCash: 0 };
+      const v = parseNumber(String(r.amount).replace(/\s+/g, ""));
+      if (!(v > 0) || !Number.isFinite(v) || v > 1e12) return { error: "amount", holdings: [], newCash: 0 };
+      if (seen.has(r.asset_id)) return { error: "duplicate", holdings: [], newCash: 0 };
+      seen.add(r.asset_id);
+      holdings.push({ asset_id: r.asset_id, amount_pln: Math.round(v * 100) / 100 });
+    }
+    if (!holdings.length) return { error: "empty", holdings: [], newCash: 0 };
+    let newCash = 0;
+    if (!isEmpty(cash)) {
+      newCash = parseNumber(String(cash).replace(/\s+/g, ""));
+      if (!(newCash >= 0) || !Number.isFinite(newCash) || newCash > 1e12) return { error: "cash", holdings: [], newCash: 0 };
+    }
+    return { error: null, holdings, newCash };
+  }
+
+  const api = { money, collectHoldings, parseNumber, toApiValue, collectAnswers, validate, displayBounds, buildRequest, pct, boundsText, statusKey, weightsTotal };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.PRM = api;
 })(typeof window !== "undefined" ? window : globalThis);

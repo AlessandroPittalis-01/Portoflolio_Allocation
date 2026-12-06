@@ -47,6 +47,25 @@
         <div id="levels" class="levels"></div>
       </fieldset>
       <form id="form" novalidate>
+        <fieldset class="card" id="pf-mode">
+          <legend id="l-pf"></legend>
+          <div class="row">
+            <label class="choice"><input type="radio" name="pmode" value="new" id="pmode-new"> <span id="t-pmode-new"></span></label>
+            <label class="choice"><input type="radio" name="pmode" value="have" id="pmode-have"> <span id="t-pmode-have"></span></label>
+            <span id="pf-info-slot"></span>
+          </div>
+          <div id="holdings" hidden>
+            <p class="muted" id="holdings-help"></p>
+            <div id="holding-rows"></div>
+            <button type="button" class="button secondary small" id="add-holding"></button>
+            <div class="newcash">
+              <label for="new-cash" id="l-newcash"></label>
+              <input id="new-cash" inputmode="decimal" autocomplete="off">
+            </div>
+            <p class="muted" id="holdings-privacy"></p>
+            <div id="holdings-error" class="error" role="alert" hidden></div>
+          </div>
+        </fieldset>
         <div id="questions"></div>
         <details class="card" id="advanced">
           <summary id="l-method"></summary>

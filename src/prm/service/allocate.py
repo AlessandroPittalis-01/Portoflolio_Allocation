@@ -21,6 +21,7 @@ from prm.risk.contributions import fx_variance_share, risk_contributions
 from prm.risk.limits import DEFAULT_LIMITS_PATH, Limit, evaluate, load_limits, worst_status
 from prm.risk.metrics import hist_var_es, max_drawdown
 from prm.risk.monitor import class_risk_gap
+from prm.service.check import build_check, build_compare, validate_holdings
 from prm.service.errors import ServiceError
 from prm.service.explain import (
     load_explanation, load_theory, limit_note, outside_note, render as render_explanation, render_theory,
@@ -29,7 +30,7 @@ from prm.service.info import load_info
 from prm.service.mapping import Mapped, Note, map_answers
 from prm.service.questionnaire import Questionnaire, describe, load_questionnaire, validate_answers
 from prm.service.schemas import (
-    SCHEMA_VERSION, AllocateRequest, AllocateResponse, ExplanationOut, LimitOut, TheoryOut, ProfileOut, QuestionnaireOut, RiskOut, WeightOut,
+    SCHEMA_VERSION, AllocateRequest, AllocateResponse, CheckOut, CompareOut, ExplanationOut, LimitOut, TheoryOut, ProfileOut, QuestionnaireOut, RiskOut, WeightOut,
 )
 
 NOTICE_ID = "edu-v1"
@@ -153,8 +154,10 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
     mapped: Mapped = map_answers(q, request.level, answers, ctx.anchors)
     profile = mapped.profile
 
+    amounts = validate_holdings(ctx, request.holdings, lang) if request.holdings else None
     try:
-        alloc: Allocation = allocate(data.pln, data.local, data.meta, data.spec, profile, data.spec.covariance, min_window=500)
+        alloc: Allocation = allocate(data.pln, data.local, data.meta, data.spec, profile, data.spec.covariance, min_window=500,
+                                     extra_ids=tuple(amounts.index) if amounts is not None else ())
     except AllocationError as exc:
         raise ServiceError("allocation_failed", q.message("error_allocation", lang, detail=str(exc))) from exc
 
@@ -210,6 +213,16 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
                      equity_w=equity_w, max_w=max_w, k=float(k), overall=overall, n_assets=len(rounded), outside=outside, rc_example=rc_example)
     explanation = render_explanation(expl_raw, request.options.explain_level or request.level, lang, method, params, target_status)
     theory = TheoryOut(**render_theory(load_theory(), lang, params, target_status, expl_raw)) if request.options.theory else None
+    limit_rows = lambda **kw: _limit_rows(ctx, profile, fx_cap=mapped.fx_cap, **kw)
+    check = comparison = None
+    if amounts is not None:
+        check = CheckOut(**build_check(ctx, alloc, alloc.weights[method], amounts, request.new_cash_pln, profile, lang, limit_rows,
+                                       lambda i: q.message(f"limit_{i}", lang), lambda i: limit_note(expl_raw, i, lang),
+                                       lambda rows_: outside_note(expl_raw, rows_, lang), data.catalog))
+    if request.options.compare:
+        yours = (amounts / amounts.sum()) if amounts is not None else None
+        comparison = CompareOut(**build_compare(ctx, alloc, method, yours, lang, limit_rows,
+                                                {m: _method_title(m, lang) for m in alloc.weights}))
     return AllocateResponse(
         schema_version=SCHEMA_VERSION, request_id=uuid.uuid4().hex,
         data_as_of=data.as_of or str(pln.index.max().date()), language=lang, level=request.level, method=method,
@@ -220,6 +233,6 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
         risk=RiskOut(vol_model=vol, fx_share=fx, var99_1d=var99, es99_1d=es99, max_dd_insample=max_dd,
                      risk_shares={a: float(rc.loc[a, "risk_share"]) for a in rounded.index}, risky_share=float(k),
                      target_status=target_status),
-        limits=limits, overall_status=overall, explanation=ExplanationOut(**explanation), theory=theory,
+        limits=limits, overall_status=overall, explanation=ExplanationOut(**explanation), theory=theory, check=check, comparison=comparison,
         warnings=_render(q, warn, lang), how_to=_how_to(q, profile, lang), is_demo=data.is_demo, disclaimer_id=NOTICE_ID, disclaimer=q.notice(NOTICE_ID, lang),
     )

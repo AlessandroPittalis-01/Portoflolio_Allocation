@@ -336,6 +336,18 @@ messages:
   warn_fx:
     en: "A large part of the risk comes from the EUR/PLN exchange rate, not from the assets: ETFs are quoted in EUR and risk is measured in PLN."
     it: "Gran parte del rischio deriva dal cambio EUR/PLN, non dagli asset: gli ETF sono quotati in EUR e il rischio è misurato in PLN."
+  error_holdings_unknown:
+    en: "'{asset}' is not an ETF this calculator has data for. Pick it from the list."
+    it: "'{asset}' non è un ETF di cui questo calcolatore ha i dati. Sceglilo dall'elenco."
+  error_holdings_duplicate:
+    en: "'{asset}' appears twice. Put the total amount in one line."
+    it: "'{asset}' compare due volte. Metti l'importo totale in una sola riga."
+  error_holdings_amount:
+    en: "The amount for '{asset}' must be a positive number."
+    it: "L'importo per '{asset}' deve essere un numero positivo."
+  error_holdings_empty:
+    en: "Add at least one ETF with its amount in PLN."
+    it: "Aggiungi almeno un ETF con il suo importo in PLN."
   warn_fx_limit:
     en: "The share of risk from EUR/PLN ({fx}) is above the limit you chose ({cap}). The limit is checked, not forced by the optimiser, so this result is outside it."
     it: "La quota di rischio dovuta a EUR/PLN ({fx}) supera il limite che hai scelto ({cap}). Il limite è verificato, non imposto dall'ottimizzatore, quindi questo risultato è fuori limite."

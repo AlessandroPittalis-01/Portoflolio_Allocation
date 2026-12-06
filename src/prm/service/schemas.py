@@ -20,8 +20,14 @@ Level = Literal["beginner", "intermediate", "expert"]
 
 class Options(_Strict):
     method: Method = "risk_budget"
+    compare: bool = False                       # also return the comparison of the allocation methods
     theory: bool = False                        # also return the mathematics step by step
     explain_level: Level | None = None          # level of the final explanation; default = the level of the questionnaire
+
+
+class Holding(_Strict):
+    asset_id: str = Field(min_length=1, max_length=64)
+    amount_pln: float = Field(gt=0, le=1e12)
 
 
 class AllocateRequest(_Strict):
@@ -30,6 +36,8 @@ class AllocateRequest(_Strict):
     language: Literal["en", "it"] = "en"
     answers: dict[str, bool | int | float | str] = Field(default_factory=dict)
     options: Options = Field(default_factory=Options)
+    holdings: list[Holding] | None = Field(default=None, max_length=20)     # a portfolio the user already has (stateless: not stored)
+    new_cash_pln: float = Field(default=0.0, ge=0, le=1e12)                 # new money available for rebalancing
 
 
 class ProfileOut(BaseModel):
@@ -84,6 +92,86 @@ class ExplanationOut(BaseModel):
     steps: list[ExplanationStep]
 
 
+class MetricsOut(BaseModel):
+    vol: float                  # historical annual volatility of the daily portfolio return
+    cagr: float                 # compound annual growth rate over the shared window (in-sample)
+    return_per_vol: float | None
+    var99_1d: float
+    es99_1d: float
+    max_dd: float
+    fx_share: float
+    equity_weight: float
+    max_weight: float           # largest ETF (cash-like excluded)
+    n_etfs: int
+    top_risk_share: float       # largest share of risk carried by one ETF
+    risk_bets: float            # effective number of risk bets, 1 / sum(share^2)
+
+
+class CheckRow(BaseModel):
+    asset_id: str
+    name: str
+    isin: str | None
+    asset_class: str
+    amount_pln: float
+    current_weight: float
+    target_weight: float
+    action: Literal["buy", "sell", "hold"]
+    trade_pln: float            # full rebalance: > 0 buy, < 0 sell
+    buy_only_pln: float         # only with new money
+
+
+class CheckOut(BaseModel):
+    title: str
+    total_pln: float
+    new_cash_pln: float
+    window_start: str
+    window_end: str
+    rows: list[CheckRow]
+    current: MetricsOut
+    target: MetricsOut
+    limits: list[LimitOut]
+    overall_status: Status
+    turnover: float
+    turnover_pln: float
+    band: float
+    max_drift: float
+    needs_rebalance: bool
+    steps: list[ExplanationStep]
+    formulas: list[str]
+
+
+class CompareRow(BaseModel):
+    id: str                     # a method id or "yours"
+    label: str
+    is_model: bool              # the method used for the model portfolio
+    is_yours: bool
+    metrics: MetricsOut
+    overall_status: Status
+    cagr_gap_vs_model: float | None
+    gap_noise: float | None     # two standard errors of the gap
+    distinguishable: bool | None
+    turnover_vs_model: float
+
+
+class MethodMath(BaseModel):
+    id: str
+    title: str
+    plain: str
+    math: str
+    assumes: str
+    weakness: str
+
+
+class CompareOut(BaseModel):
+    title: str
+    window_start: str
+    window_end: str
+    years: float
+    rows: list[CompareRow]
+    methods: list[MethodMath]
+    reading: list[str]
+
+
 class TheoryStep(BaseModel):
     id: str
     title: str
@@ -114,6 +202,8 @@ class AllocateResponse(BaseModel):
     how_to: list[str]
     explanation: ExplanationOut
     theory: TheoryOut | None = None
+    check: CheckOut | None = None
+    comparison: CompareOut | None = None
     is_demo: bool
     disclaimer_id: str
     disclaimer: str

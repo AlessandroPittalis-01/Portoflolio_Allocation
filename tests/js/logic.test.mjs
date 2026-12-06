@@ -76,3 +76,17 @@ test("every page text exists in both languages", () => {
   assert.deepEqual(Object.keys(I18N.en).sort(), Object.keys(I18N.it).sort());
   for (const lang of ["en", "it"]) for (const [k, v] of Object.entries(I18N[lang])) assert.ok(String(v).trim(), `${lang}.${k} is empty`);
 });
+
+test("collectHoldings: valid rows, empty rows ignored, errors by code", () => {
+  const ok = L.collectHoldings([{ asset_id: "A", amount: "1 000,5" }, { asset_id: "", amount: "" }, { asset_id: "B", amount: "200" }], "50");
+  assert.equal(ok.error, null);
+  assert.deepEqual(ok.holdings.map((h) => h.asset_id), ["A", "B"]);
+  assert.equal(ok.newCash, 50);
+  assert.equal(L.collectHoldings([{ asset_id: "A", amount: "" }], "").error, "incomplete");
+  assert.equal(L.collectHoldings([{ asset_id: "A", amount: "-3" }], "").error, "amount");
+  assert.equal(L.collectHoldings([{ asset_id: "A", amount: "1" }, { asset_id: "A", amount: "2" }], "").error, "duplicate");
+  assert.equal(L.collectHoldings([{ asset_id: "", amount: "" }], "").error, "empty");
+  assert.equal(L.collectHoldings([{ asset_id: "A", amount: "1" }], "x").error, "cash");
+});
+
+test("money groups thousands", () => assert.equal(L.money(1234567.4), "1 234 567 PLN"));
