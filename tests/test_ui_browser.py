@@ -1,0 +1,242 @@
+"""End-to-end test of the web page in a real browser (Playwright + Chromium) against the real API on demo data.
+
+Skipped automatically when Playwright or its browser is not installed:  pip install playwright && playwright install chromium
+"""
+
+import socket
+import tempfile
+import threading
+import time
+import unittest
+from pathlib import Path
+
+try:
+    from playwright.sync_api import sync_playwright
+except ImportError:                                            # pragma: no cover
+    sync_playwright = None
+
+import uvicorn
+
+from prm.service.allocate import ServiceContext
+from prm.service.api import create_app
+from prm.service.demo import make_demo_engine
+from prm.service.info import load_info
+from prm.service.tokens import TokenStore
+
+
+def free_port():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+class Server:
+    def __init__(self, app):
+        self.port = free_port()
+        self.server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=self.port, log_level="warning"))
+        self.thread = threading.Thread(target=self.server.run, daemon=True)
+
+    def __enter__(self):
+        self.thread.start()
+        for _ in range(100):
+            if self.server.started:
+                break
+            time.sleep(0.05)
+        return f"http://127.0.0.1:{self.port}"
+
+    def __exit__(self, *exc):
+        self.server.should_exit = True
+        self.thread.join(timeout=5)
+
+
+def make_app(**kw):
+    return create_app(ServiceContext.from_config(make_demo_engine()), topics=load_info(), **kw)
+
+
+def browser_available():
+    if sync_playwright is None:
+        return False
+    try:
+        with sync_playwright() as p:
+            p.chromium.launch().close()
+        return True
+    except Exception:                                          # pragma: no cover
+        return False
+
+
+@unittest.skipUnless(browser_available(), "Playwright / Chromium not installed")
+class TestBrowser(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pw = sync_playwright().start()
+        cls.browser = cls.pw.chromium.launch()
+        cls.srv = Server(make_app())
+        cls.url = cls.srv.__enter__()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.__exit__(None, None, None)
+        cls.browser.close()
+        cls.pw.stop()
+
+    def open(self, lang="en", url=None):
+        ctx = self.browser.new_context(locale=lang, viewport={"width": 1100, "height": 900})
+        page = ctx.new_page()
+        self.errors = []
+        page.on("pageerror", lambda e: self.errors.append(str(e)))
+        page.on("console", lambda m: self.errors.append(m.text) if m.type == "error" else None)
+        page.goto(url or self.url)
+        page.wait_for_selector("body[data-ready='1']")
+        self.addCleanup(ctx.close)
+        return page
+
+    def answer_beginner(self, page, horizon="12", reaction="wait"):
+        page.click("#start")
+        page.check("#level-beginner")
+        page.wait_for_selector("#q-horizon_years")
+        page.fill("#q-horizon_years", horizon)
+        page.check(f"input[name=loss_reaction][value={reaction}]")
+        page.check("input[name=needs_money_within_3y][value=false]")
+
+    def test_landing_banners_modules_and_notice(self):
+        page = self.open()
+        self.assertIn("Educational project", page.inner_text("#edu-banner"))
+        self.assertIn("DEMO DATA", page.inner_text("#demo-banner"))
+        self.assertGreaterEqual(page.locator("#modules li").count(), 6)
+        self.assertEqual(page.locator("#modules li.soon").count(), 5)
+        page.click("#btn-notice")
+        self.assertTrue(page.is_visible("#info-dialog"))
+        self.assertIn("not investment advice", page.inner_text("#info-what"))
+        page.click("#info-close")
+        self.assertFalse(page.is_visible("#info-dialog"))
+        self.assertEqual(self.errors, [])
+
+    def test_beginner_flow_gives_a_complete_result(self):
+        page = self.open()
+        self.answer_beginner(page)
+        page.click("#submit")
+        page.wait_for_selector("#view-result:not([hidden]) #weights-total")
+        self.assertEqual(page.inner_text("#weights-total"), "100.0%")
+        self.assertGreaterEqual(page.locator("table.weights tbody tr").count(), 4)
+        self.assertEqual(page.locator("#howto li").count(), 5)
+        self.assertEqual(page.locator("table.limits tbody tr").count(), 7)
+        self.assertIn("Educational project", page.inner_text("#result-notice"))
+        self.assertIn("DEMO DATA", page.inner_text("#warnings"))
+        self.assertIn("Balanced", page.inner_text("#profile-name"))
+        self.assertEqual(self.errors, [])
+
+    def test_empty_form_shows_errors_and_sends_nothing(self):
+        page = self.open()
+        sent = []
+        page.on("request", lambda r: sent.append(r.url) if "/v1/allocate" in r.url else None)
+        page.click("#start")
+        page.check("#level-beginner")
+        page.wait_for_selector("#q-horizon_years")
+        page.click("#submit")
+        self.assertEqual(page.locator(".q .error:not([hidden])").count(), 3)
+        page.fill("#q-horizon_years", "99")
+        page.click("#submit")
+        self.assertIn("outside", page.inner_text("[data-q=horizon_years] .error"))
+        self.assertEqual(sent, [])
+
+    def test_info_buttons_show_pros_assumptions_cons(self):
+        page = self.open()
+        page.click("#start")
+        page.check("#level-beginner")
+        page.wait_for_selector("#q-horizon_years")
+        page.click("[data-q=horizon_years] button.info")
+        self.assertTrue(page.is_visible("#info-dialog"))
+        for section in ("pros", "assumptions", "cons"):
+            self.assertGreaterEqual(page.locator(f"#info-body .info-{section} li").count(), 1)
+        page.keyboard.press("Escape")
+        self.assertFalse(page.is_visible("#info-dialog"))
+        page.click("#levels .level:first-child button.info")
+        self.assertIn("Beginner", page.inner_text("#info-title"))
+
+    def test_every_info_button_of_a_result_opens_a_topic(self):
+        page = self.open()
+        self.answer_beginner(page)
+        page.click("#submit")
+        page.wait_for_selector("#weights-total")
+        n = page.locator("#view-result button.info").count()
+        self.assertGreaterEqual(n, 14)
+        for i in range(n):
+            page.locator("#view-result button.info").nth(i).click()
+            self.assertTrue(page.is_visible("#info-dialog"), f"button {i} opened nothing")
+            self.assertGreaterEqual(page.locator("#info-body li").count(), 3)
+            page.keyboard.press("Escape")
+
+    def test_language_switch_keeps_the_result_and_translates_it(self):
+        page = self.open()
+        self.answer_beginner(page)
+        page.click("#submit")
+        page.wait_for_selector("#weights-total")
+        page.click(".lang button[data-lang=it]")
+        page.wait_for_selector("#result-notice:has-text('didattico')")
+        self.assertIn("bilanciato", page.inner_text("#profile-name"))
+        self.assertIn("Come realizzarlo", page.inner_text("#view-result"))
+        self.assertEqual(page.inner_text("#weights-total"), "100.0%")
+
+    def test_italian_questionnaire_from_italian_browser(self):
+        page = self.open("it")
+        self.assertIn("didattico", page.inner_text("#edu-banner"))
+        page.click("#start")
+        page.check("#level-intermediate")
+        page.wait_for_selector("#q-horizon_years")
+        self.assertIn("Tra quanti anni", page.inner_text("[data-q=horizon_years]"))
+        self.assertIn("perdita temporanea", page.inner_text("#questions"))
+
+    def test_expert_flow_with_percentages(self):
+        page = self.open()
+        page.click("#start")
+        page.check("#level-expert")
+        page.wait_for_selector("#q-var99_1d_tolerance")
+        page.fill("#q-horizon_years", "15")
+        page.fill("#q-var99_1d_tolerance", "1.5")
+        page.fill("#q-max_drawdown_tolerance", "25")
+        page.check("input[name=needs_money_within_3y][value=false]")
+        page.click("#submit")
+        page.wait_for_selector("#weights-total")
+        self.assertIn("Custom", page.inner_text("#profile-name"))
+        self.assertIn("VaR", page.inner_text("#view-result"))
+        self.assertEqual(self.errors, [])
+
+    def test_service_down_shows_a_message(self):
+        page = self.open()
+        self.answer_beginner(page)
+        page.route("**/v1/allocate", lambda route: route.abort())
+        page.click("#submit")
+        page.wait_for_selector("#form-error:not([hidden])")
+        self.assertIn("not reachable", page.inner_text("#form-error"))
+
+
+@unittest.skipUnless(browser_available(), "Playwright / Chromium not installed")
+class TestBrowserInvitationOnly(unittest.TestCase):
+    def test_token_is_required_and_works(self):
+        tmp = Path(tempfile.mkdtemp())
+        store = TokenStore(tmp / "t.json")
+        good = store.create("student@example.com", 30)
+        with Server(make_app(tokens=store, require_token=True, contact_email="author@example.com")) as url, sync_playwright() as p:
+            b = p.chromium.launch()
+            page = b.new_page()
+            page.goto(url)
+            page.wait_for_selector("body[data-ready='1']")
+            self.assertTrue(page.is_visible("#token"))
+            self.assertIn("mailto:author@example.com", page.get_attribute("#access-mail", "href"))
+            page.click("#start")
+            page.check("#level-beginner")
+            page.wait_for_selector("#q-horizon_years")
+            page.fill("#q-horizon_years", "12")
+            page.check("input[name=loss_reaction][value=wait]")
+            page.check("input[name=needs_money_within_3y][value=false]")
+            page.click("#submit")
+            page.wait_for_selector("#form-error:not([hidden])")
+            self.assertIn("invitation", page.inner_text("#form-error"))
+            page.evaluate(f"document.getElementById('token').value = '{good}'")
+            page.click("#submit")
+            page.wait_for_selector("#weights-total")
+            b.close()
+
+
+if __name__ == "__main__":
+    unittest.main()

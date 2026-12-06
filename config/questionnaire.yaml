@@ -85,11 +85,11 @@ questions:
     type: number
     min: 0.004
     max: 0.04
-    unit: fraction
+    unit: fraction            # API takes fractions (0.015); the web page shows percent
     short: {en: "1-day 99% VaR", it: "VaR a 1 giorno 99%"}
     text:
-      en: "Maximum 1-day VaR at 99% you accept, as a fraction of the portfolio (0.015 = 1.5%)."
-      it: "VaR a 1 giorno al 99% massimo che accetti, come frazione del portafoglio (0,015 = 1,5%)."
+      en: "Maximum 1-day VaR at 99% you accept, as a percentage of the portfolio."
+      it: "VaR a 1 giorno al 99% massimo che accetti, in percentuale del portafoglio."
     help:
       en: "It is converted to an annual volatility with a normal approximation: vol = VaR x sqrt(252) / 2.326."
       it: "Viene convertito in volatilità annua con un'approssimazione normale: vol = VaR x radice(252) / 2,326."
@@ -99,11 +99,11 @@ questions:
     type: number
     min: -0.40
     max: -0.05
-    unit: fraction
+    unit: fraction            # API takes fractions (0.015); the web page shows percent
     short: {en: "maximum drawdown", it: "drawdown massimo"}
     text:
-      en: "Drawdown that triggers a formal review of your plan (negative fraction, -0.20 = -20%)."
-      it: "Drawdown che fa scattare una revisione formale del piano (frazione negativa, -0,20 = -20%)."
+      en: "Fall from the highest value that triggers a formal review of your plan, in percent."
+      it: "Calo dal massimo che fa scattare una revisione formale del piano, in percentuale."
 
   equity_cap:
     levels: [expert]
@@ -111,11 +111,11 @@ questions:
     required: false
     min: 0.0
     max: 0.85
-    unit: fraction
+    unit: fraction            # API takes fractions (0.015); the web page shows percent
     short: {en: "equity cap", it: "tetto azionario"}
     text:
-      en: "Maximum weight of equity (optional, 0.60 = 60%)."
-      it: "Peso massimo delle azioni (facoltativo, 0,60 = 60%)."
+      en: "Maximum weight of equity, in percent (optional)."
+      it: "Peso massimo delle azioni, in percentuale (facoltativo)."
 
   max_weight_per_etf:
     levels: [expert]
@@ -123,11 +123,11 @@ questions:
     required: false
     min: 0.20
     max: 0.60
-    unit: fraction
+    unit: fraction            # API takes fractions (0.015); the web page shows percent
     short: {en: "maximum weight per ETF", it: "peso massimo per ETF"}
     text:
-      en: "Maximum weight of a single ETF (optional, 0.40 = 40%)."
-      it: "Peso massimo di un singolo ETF (facoltativo, 0,40 = 40%)."
+      en: "Maximum weight of a single ETF, in percent (optional)."
+      it: "Peso massimo di un singolo ETF, in percentuale (facoltativo)."
 
 levels:
   beginner:
@@ -153,6 +153,19 @@ notices:
       risultati sono calcolati su dati passati, non sono previsioni e possono essere molto diversi dai risultati reali.
       L'accesso avviene su invito dell'autore. Non inserire dati personali o sensibili: le risposte non vengono
       salvate. Non prendere decisioni finanziarie sulla base di questi risultati.
+
+# Steps shown under the result ("how to build it"). Placeholders: band (rebalance band, points), dd_alert, dd_review.
+how_to:
+  - en: "Open an account with a broker that offers UCITS ETFs listed in EUR (this tool does not recommend any broker)."
+    it: "Apri un conto presso un intermediario che offra ETF UCITS quotati in EUR (questo strumento non consiglia nessun intermediario)."
+  - en: "Buy each ETF in the proportion shown. If you invest every month, put each new contribution in the ETF that is furthest below its weight: no need to sell."
+    it: "Compra ogni ETF nella proporzione indicata. Se investi ogni mese, metti ogni nuovo versamento nell'ETF più sotto il suo peso: non serve vendere."
+  - en: "Check the weights once or twice a year. Rebalance only if a weight drifts more than {band} percentage points from its target, buying the underweight ETFs first."
+    it: "Controlla i pesi una o due volte l'anno. Ribilancia solo se un peso si scosta più di {band} punti percentuali dall'obiettivo, comprando prima gli ETF sotto peso."
+  - en: "If the portfolio falls {dd_alert} from its highest value, take a look; at {dd_review}, review the whole plan. These are checkpoints, not automatic sale signals."
+    it: "Se il portafoglio scende del {dd_alert} dal suo massimo, dai un'occhiata; al {dd_review}, rivedi l'intero piano. Sono punti di controllo, non segnali di vendita automatica."
+  - en: "Check costs, taxes and whether accumulating or distributing ETFs suit your country: this tool does not model taxes or fees."
+    it: "Verifica costi, tasse e se ETF ad accumulazione o a distribuzione sono adatti al tuo paese: questo strumento non modella tasse o commissioni."
 
 # Messages with {placeholders}. why_* explain the profile, warn_* are cautions, error_* are input errors.
 messages:
@@ -202,6 +215,9 @@ messages:
   warn_fx:
     en: "A large part of the risk comes from the EUR/PLN exchange rate, not from the assets: ETFs are quoted in EUR and risk is measured in PLN."
     it: "Gran parte del rischio deriva dal cambio EUR/PLN, non dagli asset: gli ETF sono quotati in EUR e il rischio è misurato in PLN."
+  warn_demo:
+    en: "DEMO DATA: these results come from synthetic data, not from real markets. They only show how the site works."
+    it: "DATI DIMOSTRATIVI: questi risultati vengono da dati sintetici, non da mercati reali. Servono solo a mostrare come funziona il sito."
   warn_insample:
     en: "All risk numbers are computed on past data of a short history: they are not forecasts."
     it: "Tutti i numeri di rischio sono calcolati su dati passati di una storia breve: non sono previsioni."
@@ -220,6 +236,21 @@ messages:
   error_option:
     en: "{field}: choose one of {options}."
     it: "{field}: scegli tra {options}."
+  error_invalid_request:
+    en: "The request is not valid: {detail}"
+    it: "La richiesta non è valida: {detail}"
+  error_unauthorized:
+    en: "Access is by invitation of the author. A valid, not expired token is required."
+    it: "L'accesso è su invito dell'autore. Serve un token valido e non scaduto."
+  error_rate_limited:
+    en: "Too many requests. Please wait a minute."
+    it: "Troppe richieste. Attendi un minuto."
+  error_stale_data:
+    en: "The data of the site are out of date and the calculator is paused until they are refreshed."
+    it: "I dati del sito non sono aggiornati e il calcolatore è in pausa finché non vengono aggiornati."
+  error_too_large:
+    en: "The request is too large."
+    it: "La richiesta è troppo grande."
   error_allocation:
     en: "The allocation is not possible with the current data: {detail}"
     it: "L'allocazione non è possibile con i dati attuali: {detail}"

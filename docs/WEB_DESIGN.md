@@ -1,6 +1,6 @@
 # Web version of the calculator: design (draft v0.1, for review before any code)
 
-Status: **v0.2**. Step 1 (service layer: questionnaire, mapping, `allocate_request`, tests) is implemented in `src/prm/service/` and `config/questionnaire.yaml`; the API and the UI are not. It follows the owner's request of 2026-12-06 and three answers:
+Status: **v0.3**. Steps 1-3 and a first working page exist (see section 7). Step 1 (service layer: questionnaire, mapping, `allocate_request`, tests) is implemented in `src/prm/service/` and `config/questionnaire.yaml`; the API and the UI are not. It follows the owner's request of 2026-12-06 and three answers:
 audience = educational, invitation only; the site returns RESULTS, never the underlying market data; a visible notice
 that everything is for study. Four points were not answered and are ASSUMED (change them if wrong):
 1. stack = **FastAPI (Python) for the calculator + React for the UI**;
@@ -124,12 +124,19 @@ Draft text (edu-v1), shown in the info button and on every result:
 3. Always visible: info button (notice), "request access", link to the methodology, and the date of the data.
 
 ## 7. Build order (each step small, tested, reviewed before the next)
-1. **DONE** `prm.service`: pydantic schemas, adaptive bilingual questionnaire, answers -> profile, `allocate_request()`, tests with synthetic data (no web yet).
-2. Snapshot export from stages 01-03 and a loader; staleness check.
-3. FastAPI app: `/v1/allocate`, `/v1/health`, token check, rate limit, error format; API tests.
-4. (merged into step 1) the owner still has to confirm the numbers of section 4.
-5. React UI: landing page, access request, questionnaire, result page, info button.
-6. Deployment (small container, HTTPS, secrets outside the repo) only after the legal check of section 5.
+1. **DONE** `prm.service`: pydantic schemas, adaptive bilingual questionnaire, answers -> profile, `allocate_request()`.
+2. **DONE** snapshot export (`pipeline/16_export_snapshot.py`) and loader, staleness check (`PRM_MAX_AGE_DAYS`, default 10 days: the API answers 503).
+3. **DONE** HTTP API on **Starlette** (the base of FastAPI; same pydantic contract): `/v1/health`, `/v1/questionnaire`, `/v1/info`, `/v1/allocate`;
+   invitation tokens (hashed, expiry, CLI), rate limit, security headers, JSON errors. FastAPI itself was not installable in the
+   build sandbox (PyPI blocked), so the thin HTTP layer uses Starlette; moving to FastAPI later changes only `api.py`.
+4. **DONE (first version)** the page: plain HTML + JavaScript served by the API (no build step, no React yet): landing, adaptive
+   questionnaire, result with limits, "how to build it", info buttons (pros / assumptions / cons from `config/info.yaml`), EN / IT.
+   React can replace it later without touching the API, because the page only uses the JSON contract.
+5. Next: your feedback on the page; real snapshot; deployment (`docs/WEB_HOSTING.md`) only after the legal check of section 5.
+
+**Tests of the interface:** Python tests of every endpoint and of the flows the page performs (every option of every question
+generates a valid request), JavaScript tests of the page logic (`node --test tests/js/logic.test.mjs`), and browser tests with
+Playwright (landing, three levels, validation, info buttons, language switch, token, service down). Info texts are checked for completeness.
 
 ## 8. Risks and limits to keep in mind
 - Results are in-sample on one history; the UI must say it next to every number (the engine already prints these cautions).

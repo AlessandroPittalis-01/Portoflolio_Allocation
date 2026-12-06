@@ -8,13 +8,16 @@ version = "0.1.0"
 description = "Risk-first multi-asset ETF portfolio allocation (educational project)"
 requires-python = ">=3.10"
 # Only what the code needs today. New libraries are added when a module needs them.
-dependencies = ["pydantic>=2", "pyyaml>=6", "pandas>=2.2", "numpy>=1.26", "scipy>=1.11", "yfinance>=0.2"]
+dependencies = ["pydantic>=2", "starlette>=0.37", "uvicorn>=0.30", "pyyaml>=6", "pandas>=2.2", "numpy>=1.26", "scipy>=1.11", "yfinance>=0.2"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7"]
+dev = ["pytest>=7", "httpx>=0.27", "playwright>=1.40"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.setuptools.package-data]
+prm = ["service/static/*"]

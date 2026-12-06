@@ -1,0 +1,897 @@
+# config/info.yaml - texts of the info buttons: what it is, pros, assumptions, cons. English and Italian.
+# Honest about weaknesses. A test checks that every question, method, profile, limit and level has an entry in both languages.
+# Limit ids are topic ids, except equity_cap (limit) -> equity_weight (the question keeps equity_cap).
+version: '1'
+topics:
+  level_beginner:
+    title:
+      en: Beginner level
+      it: Livello principiante
+    what:
+      en: Three simple questions in plain words. No risk statistics are asked.
+      it: Tre domande semplici in parole comuni. Non si chiedono statistiche di rischio.
+    pros:
+      en:
+      - Easy to answer without technical knowledge
+      - The profile cannot be more aggressive than your most cautious answer
+      it:
+      - Facile da compilare senza conoscenze tecniche
+      - Il profilo non può essere più aggressivo della tua risposta più prudente
+    assumptions:
+      en:
+      - Your answers describe how you would really behave, not how you hope to behave
+      - Only three standard profiles exist at this level
+      it:
+      - Le risposte descrivono come ti comporteresti davvero, non come speri di comportarti
+      - A questo livello esistono solo tre profili standard
+    cons:
+      en:
+      - 'Coarse: few answers decide the whole profile'
+      - People often overestimate their tolerance for losses until a loss happens
+      it:
+      - 'Grossolano: poche risposte decidono tutto il profilo'
+      - Spesso si sopravvaluta la tolleranza alle perdite finché una perdita non arriva davvero
+  level_intermediate:
+    title:
+      en: Intermediate level
+      it: Livello intermedio
+    what:
+      en: Adds one question about the temporary loss you could accept.
+      it: Aggiunge una domanda sulla perdita temporanea che potresti accettare.
+    pros:
+      en:
+      - Links the profile to a loss level you can picture
+      - Still no statistics required
+      it:
+      - Collega il profilo a un livello di perdita che puoi immaginare
+      - Nessuna statistica richiesta
+    assumptions:
+      en:
+      - You know what a fall from the highest value means in money terms
+      - Three standard profiles only
+      it:
+      - Sai cosa significa un calo dal massimo in termini di denaro
+      - Solo tre profili standard
+    cons:
+      en:
+      - 'A stated loss limit is not a measured one: real reactions are often stronger'
+      - Past losses of the model are not a guarantee of future ones
+      it:
+      - 'Un limite di perdita dichiarato non è misurato: le reazioni reali sono spesso più forti'
+      - Le perdite passate del modello non garantiscono quelle future
+  level_expert:
+    title:
+      en: Expert level
+      it: Livello esperto
+    what:
+      en: 'You state the risk numbers directly: 1-day VaR 99%, review drawdown and optional caps.'
+      it: 'Indichi direttamente i numeri di rischio: VaR a 1 giorno 99%, drawdown di revisione e limiti facoltativi.'
+    pros:
+      en:
+      - 'Precise: the portfolio is built around your own numbers'
+      - Every cut by horizon or liquidity is shown, never hidden
+      it:
+      - 'Preciso: il portafoglio è costruito sui tuoi numeri'
+      - Ogni taglio dovuto a orizzonte o liquidità è mostrato, mai nascosto
+    assumptions:
+      en:
+      - You understand VaR and its limits
+      - 'Inputs stay inside fixed bounds: volatility 6% to 14%, equity up to 85%'
+      it:
+      - Conosci il VaR e i suoi limiti
+      - 'I dati restano entro confini fissi: volatilità dal 6% al 14%, azioni fino all''85%'
+    cons:
+      en:
+      - The VaR-to-volatility conversion assumes normal returns and understates tail risk
+      - The drawdown-to-volatility ratio (1.8) is a rule of thumb, not an estimate
+      it:
+      - La conversione da VaR a volatilità assume rendimenti normali e sottostima il rischio di coda
+      - Il rapporto drawdown/volatilità (1,8) è una regola pratica, non una stima
+  horizon_years:
+    title:
+      en: Investment horizon
+      it: Orizzonte di investimento
+    what:
+      en: How long before you probably need the money. It is the strongest driver of how much risk is sensible.
+      it: Tra quanto tempo avrai probabilmente bisogno dei soldi. È il fattore principale per decidere quanto rischio abbia senso.
+    pros:
+      en:
+      - Longer horizons give time to recover from falls
+      - Short horizons force a prudent profile
+      it:
+      - Orizzonti lunghi lasciano tempo per recuperare dai cali
+      - Orizzonti brevi impongono un profilo prudente
+    assumptions:
+      en:
+      - 'Bands: under 5 years prudent, 5 to 10 balanced, over 10 dynamic'
+      - Markets recover within the horizon, which is not guaranteed
+      it:
+      - 'Fasce: sotto 5 anni prudente, 5-10 bilanciato, oltre 10 dinamico'
+      - I mercati recuperano entro l'orizzonte, cosa non garantita
+    cons:
+      en:
+      - A recovery can take longer than any horizon (drawdowns of many years exist)
+      - The bands are illustrative, not validated
+      it:
+      - Un recupero può durare più di qualsiasi orizzonte (esistono drawdown di molti anni)
+      - Le fasce sono illustrative, non validate
+  loss_reaction:
+    title:
+      en: Reaction to a 20% loss
+      it: Reazione a una perdita del 20%
+    what:
+      en: 'A simple behavioural test: what you would do after a fall of 20%.'
+      it: 'Un semplice test comportamentale: cosa faresti dopo un calo del 20%.'
+    pros:
+      en:
+      - Captures behaviour, which matters more than theory
+      - Selling answers lead to a more prudent profile
+      it:
+      - Coglie il comportamento, che conta più della teoria
+      - Le risposte di vendita portano a un profilo più prudente
+    assumptions:
+      en:
+      - You answer honestly
+      - A fall of 20% is a realistic event for a diversified portfolio over a long period
+      it:
+      - Rispondi con sincerità
+      - Un calo del 20% è un evento realistico per un portafoglio diversificato in un periodo lungo
+    cons:
+      en:
+      - Hypothetical answers differ from real behaviour under stress
+      - One question cannot measure risk tolerance
+      it:
+      - Le risposte ipotetiche differiscono dal comportamento reale sotto stress
+      - Una sola domanda non misura la tolleranza al rischio
+  max_loss:
+    title:
+      en: Acceptable temporary loss
+      it: Perdita temporanea accettabile
+    what:
+      en: The fall from the highest value after which you would stop adding money or change plan.
+      it: Il calo dal massimo dopo il quale smetteresti di versare soldi o cambieresti piano.
+    pros:
+      en:
+      - Concrete and easy to picture
+      - Directly tied to the drawdown levels used for monitoring
+      it:
+      - Concreto e facile da immaginare
+      - Legato direttamente ai livelli di drawdown usati nel monitoraggio
+    assumptions:
+      en:
+      - The loss is measured from the previous peak
+      - You would really keep the plan until that level
+      it:
+      - La perdita è misurata dal massimo precedente
+      - Manterresti davvero il piano fino a quel livello
+    cons:
+      en:
+      - Models can fall more than the level you choose in extreme events
+      - The choice only sets the profile; it does not guarantee that the loss stays below it
+      it:
+      - I modelli possono scendere più del livello scelto in eventi estremi
+      - La scelta imposta solo il profilo; non garantisce che la perdita resti sotto
+  needs_money_within_3y:
+    title:
+      en: Money needed within 3 years
+      it: Soldi necessari entro 3 anni
+    what:
+      en: Whether a large part of the money may be needed soon (house, big expense).
+      it: Se una parte importante dei soldi potrebbe servire presto (casa, spesa importante).
+    pros:
+      en:
+      - Protects against being forced to sell after a fall
+      - 'Simple rule: yes means the most prudent profile'
+      it:
+      - Protegge dal dover vendere dopo un calo
+      - 'Regola semplice: sì significa il profilo più prudente'
+    assumptions:
+      en:
+      - Needing the money soon makes risk less affordable
+      - Three years is the cut-off used here
+      it:
+      - Aver bisogno dei soldi presto rende il rischio meno sostenibile
+      - Tre anni è la soglia usata qui
+    cons:
+      en:
+      - Even the prudent profile can lose money in 3 years
+      - It does not replace an emergency fund, which should be kept outside the portfolio
+      it:
+      - Anche il profilo prudente può perdere in 3 anni
+      - Non sostituisce un fondo di emergenza, da tenere fuori dal portafoglio
+  var99_1d_tolerance:
+    title:
+      en: 1-day VaR 99% tolerance
+      it: Tolleranza di VaR a 1 giorno 99%
+    what:
+      en: The loss that should be exceeded on only 1 day in 100. Converted to an annual volatility target.
+      it: La perdita che dovrebbe essere superata solo in 1 giorno su 100. Convertita in un obiettivo di volatilità annua.
+    pros:
+      en:
+      - Familiar risk language for professionals
+      - Gives a clear daily risk budget
+      it:
+      - Linguaggio di rischio familiare ai professionisti
+      - Dà un budget di rischio giornaliero chiaro
+    assumptions:
+      en:
+      - 'Returns are normal with zero mean in the conversion: vol = VaR x sqrt(252) / 2.326'
+      - Volatility is stable (it is not)
+      it:
+      - 'I rendimenti sono normali a media zero nella conversione: vol = VaR x radice(252) / 2,326'
+      - La volatilità è stabile (non lo è)
+    cons:
+      en:
+      - VaR says nothing about the size of losses beyond it (see Expected Shortfall)
+      - Real losses have fatter tails than the normal model, so the real VaR is often higher
+      it:
+      - Il VaR non dice nulla sull'entità delle perdite oltre la soglia (vedi Expected Shortfall)
+      - Le perdite reali hanno code più spesse del modello normale, quindi il VaR reale è spesso più alto
+  max_drawdown_tolerance:
+    title:
+      en: Review drawdown
+      it: Drawdown di revisione
+    what:
+      en: The fall from the highest value at which you will formally review the plan.
+      it: Il calo dal massimo al quale rivedrai formalmente il piano.
+    pros:
+      en:
+      - Defines a clear checkpoint before the fall happens
+      - Used for the warning levels (alert at 60% of it)
+      it:
+      - Definisce un punto di controllo chiaro prima che il calo avvenga
+      - Usato per i livelli di allerta (allerta al 60% del valore)
+    assumptions:
+      en:
+      - Volatility consistent with it is about |drawdown| / 1.8 (rule of thumb)
+      - You will respect the checkpoint when it arrives
+      it:
+      - La volatilità coerente è circa |drawdown| / 1,8 (regola pratica)
+      - Rispetterai il punto di controllo quando arriverà
+    cons:
+      en:
+      - 'A review is not a sale signal: it only forces a decision'
+      - The rule of thumb comes from three standard profiles, not from a study
+      it:
+      - 'Una revisione non è un segnale di vendita: impone solo una decisione'
+      - La regola pratica deriva da tre profili standard, non da uno studio
+  equity_cap:
+    title:
+      en: Equity cap
+      it: Tetto azionario
+    what:
+      en: The maximum total weight of equity ETFs.
+      it: Il peso totale massimo degli ETF azionari.
+    pros:
+      en:
+      - Hard limit on the most volatile asset class
+      - Easy to explain and to monitor
+      it:
+      - Limite rigido sulla classe più volatile
+      - Facile da spiegare e da monitorare
+    assumptions:
+      en:
+      - Equity drives most of the loss in a crisis
+      - The cap is respected by the allocation (shown weights may differ by rounding)
+      it:
+      - Le azioni causano gran parte della perdita in una crisi
+      - Il tetto è rispettato dall'allocazione (i pesi mostrati possono differire per arrotondamento)
+    cons:
+      en:
+      - A low cap can make the volatility target unreachable
+      - Less equity means lower expected return over long horizons (not guaranteed)
+      it:
+      - Un tetto basso può rendere irraggiungibile l'obiettivo di volatilità
+      - Meno azioni significa un rendimento atteso più basso su orizzonti lunghi (non garantito)
+  equity_weight:
+    title:
+      en: Equity weight vs cap
+      it: Peso azionario rispetto al tetto
+    what:
+      en: Total weight of equity ETFs against the cap of your profile.
+      it: Peso totale degli ETF azionari rispetto al tetto del tuo profilo.
+    pros:
+      en:
+      - Simple, checkable limit
+      - Keeps the main source of loss under control
+      it:
+      - Limite semplice e verificabile
+      - Tiene sotto controllo la principale fonte di perdita
+    assumptions:
+      en:
+      - The cap is enforced by the allocation
+      - Equity is the riskiest class here
+      it:
+      - Il tetto è applicato dall'allocazione
+      - Le azioni sono la classe più rischiosa qui
+    cons:
+      en:
+      - A weight near the cap is flagged AMBER
+      - Equity risk can exceed its weight share
+      it:
+      - Un peso vicino al tetto è segnalato AMBRA
+      - Il rischio azionario può superare la sua quota di peso
+  max_weight_per_etf:
+    title:
+      en: Maximum weight per ETF
+      it: Peso massimo per ETF
+    what:
+      en: The largest share of the portfolio that one ETF may have.
+      it: La quota massima del portafoglio che un singolo ETF può avere.
+    pros:
+      en:
+      - Limits concentration in one fund or one issuer
+      - Forces diversification across ETFs
+      it:
+      - Limita la concentrazione in un fondo o in un emittente
+      - Impone diversificazione tra ETF
+    assumptions:
+      en:
+      - Concentration is a risk in itself
+      - Broad ETFs already diversify inside
+      it:
+      - La concentrazione è un rischio in sé
+      - Gli ETF ampi diversificano già al loro interno
+    cons:
+      en:
+      - A tight cap can force less efficient weights
+      - With few ETFs a low cap may be impossible to satisfy
+      it:
+      - Un tetto stretto può imporre pesi meno efficienti
+      - Con pochi ETF un tetto basso può essere impossibile da rispettare
+  equal_weight:
+    title:
+      en: Equal weight
+      it: Pesi uguali
+    what:
+      en: Every risky ETF gets the same weight, then scaled to the volatility target.
+      it: Ogni ETF rischioso riceve lo stesso peso, poi scalato all'obiettivo di volatilità.
+    pros:
+      en:
+      - 'No estimation: nothing to overfit'
+      - Hard to beat out of sample (DeMiguel et al. 2009)
+      it:
+      - 'Nessuna stima: niente da sovra-adattare'
+      - Difficile da battere fuori campione (DeMiguel et al. 2009)
+    assumptions:
+      en:
+      - All ETFs are equally worth holding
+      - Risk is not controlled by construction
+      it:
+      - Tutti gli ETF meritano lo stesso peso
+      - Il rischio non è controllato per costruzione
+    cons:
+      en:
+      - 'Ignores risk: a volatile ETF gets the same weight as a calm one'
+      - Risk shares can be very unbalanced
+      it:
+      - 'Ignora il rischio: un ETF volatile pesa come uno calmo'
+      - Le quote di rischio possono essere molto sbilanciate
+  inverse_vol:
+    title:
+      en: Inverse volatility
+      it: Volatilità inversa
+    what:
+      en: 'Weights proportional to 1 / volatility: calmer ETFs get more weight.'
+      it: 'Pesi proporzionali a 1 / volatilità: gli ETF più calmi hanno più peso.'
+    pros:
+      en:
+      - Simple, stable, only needs volatilities
+      - Reduces the weight of the most volatile assets
+      it:
+      - Semplice, stabile, richiede solo le volatilità
+      - Riduce il peso degli asset più volatili
+    assumptions:
+      en:
+      - Correlations between ETFs are ignored (treated as equal)
+      - Volatility estimated on the past stays similar
+      it:
+      - Le correlazioni tra ETF sono ignorate (considerate uguali)
+      - La volatilità stimata sul passato resta simile
+    cons:
+      en:
+      - Ignores correlation, so diversification is not optimised
+      - Overweights bonds when their volatility is low, which can change quickly
+      it:
+      - Ignora la correlazione, quindi la diversificazione non è ottimizzata
+      - Sovrappesa le obbligazioni quando la volatilità è bassa, e può cambiare in fretta
+  risk_parity:
+    title:
+      en: Risk parity
+      it: Risk parity
+    what:
+      en: Weights chosen so that every ETF contributes the same share of total risk.
+      it: Pesi scelti in modo che ogni ETF contribuisca alla stessa quota di rischio totale.
+    pros:
+      en:
+      - Balances risk, not money
+      - Uses correlations, not just volatilities
+      it:
+      - Bilancia il rischio, non il denaro
+      - Usa le correlazioni, non solo le volatilità
+    assumptions:
+      en:
+      - The covariance matrix is estimated well (Ledoit-Wolf shrinkage is used)
+      - Equal risk is the right goal
+      it:
+      - La matrice di covarianza è stimata bene (si usa lo shrinkage di Ledoit-Wolf)
+      - Il rischio uguale è l'obiettivo giusto
+    cons:
+      en:
+      - Needs scaling or leverage to reach a return target; here leverage is not allowed
+      - 'Equal risk does not mean equal opportunity: it can be heavy in bonds'
+      it:
+      - Per un obiettivo di rendimento servirebbe leva; qui la leva non è ammessa
+      - 'Rischio uguale non significa uguale opportunità: può pesare molto sulle obbligazioni'
+  risk_budget:
+    title:
+      en: Risk budget (default)
+      it: Budget di rischio (predefinito)
+    what:
+      en: Risk shares per asset class are fixed in advance (equity 60%, bonds 28%, real assets 12% of the risky part) and weights follow.
+      it: Le quote di rischio per classe sono fissate in anticipo (azioni 60%, obbligazioni 28%, beni reali 12% della parte rischiosa) e i pesi ne derivano.
+    pros:
+      en:
+      - 'Explicit and explainable: you decide where the risk goes'
+      - Fixed before looking at any result
+      it:
+      - 'Esplicito e spiegabile: decidi dove va il rischio'
+      - Fissato prima di guardare qualsiasi risultato
+    assumptions:
+      en:
+      - The budgets are a reasonable split of risk between classes
+      - The covariance estimate is stable
+      it:
+      - I budget sono una ripartizione ragionevole del rischio tra classi
+      - La stima della covarianza è stabile
+    cons:
+      en:
+      - The budgets are a judgement, not an optimum
+      - Results depend on the estimation window and the shrinkage
+      it:
+      - I budget sono un giudizio, non un ottimo
+      - I risultati dipendono dalla finestra di stima e dallo shrinkage
+  min_variance:
+    title:
+      en: Minimum variance
+      it: Minima varianza
+    what:
+      en: The weights with the lowest possible volatility, within the caps.
+      it: I pesi con la volatilità più bassa possibile, entro i limiti.
+    pros:
+      en:
+      - Lowest risk on the past data
+      - Needs no return forecasts
+      it:
+      - Rischio più basso sui dati passati
+      - Non richiede previsioni di rendimento
+    assumptions:
+      en:
+      - The covariance is estimated well
+      - Low volatility assets keep being low volatility
+      it:
+      - La covarianza è stimata bene
+      - Gli asset a bassa volatilità continuano a esserlo
+    cons:
+      en:
+      - Concentrates in a few assets, often bonds or cash-like ETFs
+      - Very sensitive to estimation errors; can hold little equity
+      it:
+      - Si concentra in pochi asset, spesso obbligazioni o ETF monetari
+      - Molto sensibile agli errori di stima; può avere poche azioni
+  hrp:
+    title:
+      en: Hierarchical Risk Parity
+      it: Hierarchical Risk Parity
+    what:
+      en: Groups similar ETFs in a tree and splits risk between groups (López de Prado, 2016).
+      it: Raggruppa gli ETF simili in un albero e divide il rischio tra i gruppi (López de Prado, 2016).
+    pros:
+      en:
+      - 'Does not invert the covariance matrix: more stable'
+      - Respects the cluster structure of markets
+      it:
+      - 'Non inverte la matrice di covarianza: più stabile'
+      - Rispetta la struttura a gruppi dei mercati
+    assumptions:
+      en:
+      - Clusters from the correlation matrix are meaningful
+      - History is representative
+      it:
+      - I gruppi ricavati dalla correlazione hanno senso
+      - La storia è rappresentativa
+    cons:
+      en:
+      - Less transparent than the others
+      - With very few ETFs the tree adds little
+      it:
+      - Meno trasparente degli altri
+      - Con pochissimi ETF l'albero aggiunge poco
+  prudent:
+    title:
+      en: Prudent profile
+      it: Profilo prudente
+    what:
+      en: Target volatility about 6.5%, equity up to 30%, alert at -7%, review at -12%.
+      it: Volatilità obiettivo circa 6,5%, azioni fino al 30%, allerta a -7%, revisione a -12%.
+    pros:
+      en:
+      - Smaller falls in the past data
+      - Suits short horizons
+      it:
+      - Cali più piccoli nei dati passati
+      - Adatto a orizzonti brevi
+    assumptions:
+      en:
+      - You accept lower growth for lower risk
+      - Bonds stay calm (not true in rate shocks, as in 2022)
+      it:
+      - Accetti meno crescita per meno rischio
+      - Le obbligazioni restano calme (non vero negli shock sui tassi, come nel 2022)
+    cons:
+      en:
+      - 'Still not risk free: bonds and the EUR/PLN rate can fall together'
+      - Real returns may be near zero after inflation
+      it:
+      - 'Non è privo di rischio: obbligazioni e cambio EUR/PLN possono scendere insieme'
+      - I rendimenti reali possono essere vicini a zero dopo l'inflazione
+  balanced:
+    title:
+      en: Balanced profile
+      it: Profilo bilanciato
+    what:
+      en: Target volatility about 9%, equity up to 60%, alert at -12%, review at -20%.
+      it: Volatilità obiettivo circa 9%, azioni fino al 60%, allerta a -12%, revisione a -20%.
+    pros:
+      en:
+      - Mix of growth and protection
+      - Middle of the three standard profiles
+      it:
+      - Mix di crescita e protezione
+      - Al centro dei tre profili standard
+    assumptions:
+      en:
+      - You can see a fall of about 20% without selling
+      - A horizon of 5 to 10 years
+      it:
+      - Puoi vedere un calo di circa il 20% senza vendere
+      - Un orizzonte da 5 a 10 anni
+    cons:
+      en:
+      - Falls of 15-20% have happened in the data of this tool
+      - Stocks and bonds fell together in 2022
+      it:
+      - Cali del 15-20% sono avvenuti nei dati di questo strumento
+      - Azioni e obbligazioni sono scese insieme nel 2022
+  dynamic:
+    title:
+      en: Dynamic profile
+      it: Profilo dinamico
+    what:
+      en: Target volatility about 12%, equity up to 85%, alert at -18%, review at -30%.
+      it: Volatilità obiettivo circa 12%, azioni fino all'85%, allerta a -18%, revisione a -30%.
+    pros:
+      en:
+      - Highest growth potential of the three
+      - Suits long horizons
+      it:
+      - Maggior potenziale di crescita dei tre
+      - Adatto a orizzonti lunghi
+    assumptions:
+      en:
+      - You can live with falls of 30% or more
+      - A horizon above 10 years
+      it:
+      - Puoi convivere con cali del 30% o più
+      - Un orizzonte oltre 10 anni
+    cons:
+      en:
+      - Falls of 30% or more are possible and can last years
+      - Higher growth is not guaranteed
+      it:
+      - Sono possibili cali del 30% o più, anche di anni
+      - La crescita maggiore non è garantita
+  custom:
+    title:
+      en: Custom profile (expert)
+      it: Profilo personalizzato (esperto)
+    what:
+      en: Parameters derived from your VaR, drawdown and caps, inside fixed bounds.
+      it: Parametri ricavati da VaR, drawdown e limiti indicati, entro confini fissi.
+    pros:
+      en:
+      - Built on your own numbers
+      - Every bound that applied is reported
+      it:
+      - Costruito sui tuoi numeri
+      - Ogni limite applicato è segnalato
+    assumptions:
+      en:
+      - The conversions of VaR and drawdown to volatility are good enough
+      - Horizon and liquidity limit the risk
+      it:
+      - Le conversioni di VaR e drawdown in volatilità sono sufficienti
+      - Orizzonte e liquidità limitano il rischio
+    cons:
+      en:
+      - Not validated like the standard profiles
+      - 'Your inputs may be inconsistent: the lowest implied volatility wins'
+      it:
+      - Non validato come i profili standard
+      - 'I tuoi dati possono essere incoerenti: vince la volatilità implicita più bassa'
+  portfolio_vol:
+    title:
+      en: Annual volatility (PLN)
+      it: Volatilità annua (PLN)
+    what:
+      en: How much the portfolio value moves in a year (standard deviation), measured in PLN on past data.
+      it: Quanto si muove il valore del portafoglio in un anno (deviazione standard), misurata in PLN su dati passati.
+    pros:
+      en:
+      - One number that summarises the usual size of swings
+      - Directly comparable across portfolios
+      it:
+      - Un numero che riassume l'ampiezza abituale delle oscillazioni
+      - Direttamente confrontabile tra portafogli
+    assumptions:
+      en:
+      - Returns are roughly symmetric
+      - The past period is representative
+      it:
+      - I rendimenti sono grosso modo simmetrici
+      - Il periodo passato è rappresentativo
+    cons:
+      en:
+      - Treats gains and losses alike
+      - 'Understates crises: volatility rises when markets fall'
+      it:
+      - Tratta allo stesso modo guadagni e perdite
+      - 'Sottostima le crisi: la volatilità sale quando i mercati scendono'
+  fx_share:
+    title:
+      en: Share of variance from EUR/PLN
+      it: Quota di varianza dovuta a EUR/PLN
+    what:
+      en: How much of the PLN variance comes from the exchange rate, not from the assets.
+      it: Quanta parte della varianza in PLN deriva dal cambio e non dagli asset.
+    pros:
+      en:
+      - Shows a risk that is easy to miss
+      - Helps decide whether to hedge the currency
+      it:
+      - Mostra un rischio facile da non vedere
+      - Aiuta a decidere se coprire il cambio
+    assumptions:
+      en:
+      - Your spending currency is PLN and the ETFs are in EUR
+      - Measured with fixed weights on past data
+      it:
+      - La tua valuta di spesa è il PLN e gli ETF sono in EUR
+      - Misurata a pesi fissi su dati passati
+    cons:
+      en:
+      - 'Above 30% it is flagged RED: hedged ETFs exist but are costly and not always available'
+      - If your spending currency is the EUR, this risk does not apply to you
+      it:
+      - 'Sopra il 30% è segnalata ROSSA: esistono ETF coperti ma costosi e non sempre disponibili'
+      - Se la tua valuta di spesa è l'EUR, questo rischio non ti riguarda
+  max_weight:
+    title:
+      en: Largest ETF weight
+      it: Peso maggiore di un ETF
+    what:
+      en: The weight of the largest risky ETF against the cap per ETF.
+      it: Il peso del maggiore ETF rischioso rispetto al tetto per ETF.
+    pros:
+      en:
+      - Shows concentration at a glance
+      it:
+      - Mostra la concentrazione a colpo d'occhio
+    assumptions:
+      en:
+      - One broad ETF is already diversified inside
+      it:
+      - Un ETF ampio è già diversificato al suo interno
+    cons:
+      en:
+      - 'Weight is not risk: a small weight can still carry a lot of risk'
+      it:
+      - 'Il peso non è il rischio: un peso piccolo può portare molto rischio'
+  class_risk_share:
+    title:
+      en: Risk share gap by class
+      it: Scarto delle quote di rischio per classe
+    what:
+      en: Difference between the risk each class actually carries and its budget.
+      it: Differenza tra il rischio che ogni classe porta davvero e il suo budget.
+    pros:
+      en:
+      - Checks that the portfolio follows the intended risk split
+      it:
+      - Verifica che il portafoglio segua la ripartizione di rischio voluta
+    assumptions:
+      en:
+      - Budgets are equity 60%, bonds 28%, real assets 12% of risky risk
+      - Caps and targets can move the result away from the budgets
+      it:
+      - I budget sono azioni 60%, obbligazioni 28%, beni reali 12% del rischio rischioso
+      - Tetti e obiettivi possono allontanare il risultato dai budget
+    cons:
+      en:
+      - A large gap means the caps are binding, not that something is broken
+      it:
+      - Uno scarto ampio significa che i tetti sono vincolanti, non che qualcosa non va
+  var99_1d:
+    title:
+      en: Historical VaR 99% (1 day)
+      it: VaR storico 99% (1 giorno)
+    what:
+      en: The 1-day loss exceeded on 1 day in 100 in the past data of the portfolio.
+      it: La perdita a 1 giorno superata in 1 giorno su 100 nei dati passati del portafoglio.
+    pros:
+      en:
+      - Easy to read as a daily loss threshold
+      - Needs no distribution assumption
+      it:
+      - Facile da leggere come soglia di perdita giornaliera
+      - Non richiede ipotesi sulla distribuzione
+    assumptions:
+      en:
+      - The past period contains the kinds of days that can happen
+      - Compared with the Gaussian VaR at the target volatility
+      it:
+      - Il periodo passato contiene i tipi di giorni che possono accadere
+      - Confrontato con il VaR gaussiano alla volatilità obiettivo
+    cons:
+      en:
+      - 'In-sample: a model checked on the same data it was built on'
+      - Says nothing about how bad the worst days are
+      it:
+      - 'In-sample: un modello verificato sugli stessi dati su cui è costruito'
+      - Non dice quanto siano gravi i giorni peggiori
+  es99_1d:
+    title:
+      en: Expected Shortfall 99% (1 day)
+      it: Expected Shortfall 99% (1 giorno)
+    what:
+      en: The average loss on the worst 1% of days.
+      it: La perdita media nel peggior 1% dei giorni.
+    pros:
+      en:
+      - Looks inside the tail, unlike VaR
+      - Preferred by regulators for market risk (FRTB)
+      it:
+      - Guarda dentro la coda, a differenza del VaR
+      - Preferito dalle autorità per il rischio di mercato (FRTB)
+    assumptions:
+      en:
+      - The past has enough extreme days to estimate the tail
+      it:
+      - Il passato ha abbastanza giorni estremi per stimare la coda
+    cons:
+      en:
+      - 'Few observations in the tail (about 1% of days): noisy'
+      - In-sample like the VaR
+      it:
+      - 'Poche osservazioni nella coda (circa l''1% dei giorni): rumoroso'
+      - In-sample come il VaR
+  max_dd:
+    title:
+      en: Worst historical drawdown
+      it: Peggior drawdown storico
+    what:
+      en: The largest fall from a peak to a later low of the portfolio in the past data.
+      it: Il calo maggiore da un massimo a un minimo successivo del portafoglio nei dati passati.
+    pros:
+      en:
+      - 'Easy to understand: how much you could have lost at worst'
+      - Compared with your review level
+      it:
+      - 'Facile da capire: quanto avresti potuto perdere al peggio'
+      - Confrontato con il tuo livello di revisione
+    assumptions:
+      en:
+      - 'The past contains the worst case: false, a worse one can come'
+      it:
+      - 'Il passato contiene il caso peggiore: falso, ne può arrivare uno peggiore'
+    cons:
+      en:
+      - 'Short history (about 6-10 years): it may not include a deep crisis'
+      - In-sample, computed with the final weights as if held all along
+      it:
+      - 'Storia breve (circa 6-10 anni): può non includere una crisi profonda'
+      - In-sample, calcolato con i pesi finali come se tenuti da sempre
+  risk_shares:
+    title:
+      en: Risk share per ETF
+      it: Quota di rischio per ETF
+    what:
+      en: How much of the total volatility each ETF is responsible for (Euler decomposition).
+      it: Quanta parte della volatilità totale è dovuta a ciascun ETF (scomposizione di Eulero).
+    pros:
+      en:
+      - Shows where the risk really comes from
+      - A small weight can carry a large risk share
+      it:
+      - Mostra da dove viene davvero il rischio
+      - Un peso piccolo può portare una grande quota di rischio
+    assumptions:
+      en:
+      - The covariance matrix is stable
+      it:
+      - La matrice di covarianza è stabile
+    cons:
+      en:
+      - Shares change when correlations change, mostly in crises
+      it:
+      - Le quote cambiano quando cambiano le correlazioni, soprattutto nelle crisi
+  in_sample:
+    title:
+      en: Past data only (in-sample)
+      it: Solo dati passati (in-sample)
+    what:
+      en: All numbers come from the same past data used to build the portfolio.
+      it: Tutti i numeri derivano dagli stessi dati passati usati per costruire il portafoglio.
+    pros:
+      en:
+      - 'Transparent: you can see what the data contained'
+      it:
+      - 'Trasparente: si vede cosa conteneva il dato'
+    assumptions:
+      en:
+      - The future resembles the period observed
+      it:
+      - Il futuro somiglia al periodo osservato
+    cons:
+      en:
+      - 'Not a forecast and not a test: results can look better than reality'
+      - Short common history of the ETFs; some asset classes have few years of data
+      it:
+      - 'Non è una previsione né un test: i risultati possono sembrare migliori della realtà'
+      - Storia comune breve degli ETF; alcune classi hanno pochi anni di dati
+  target_status:
+    title:
+      en: Target volatility status
+      it: Stato dell'obiettivo di volatilità
+    what:
+      en: Whether the portfolio reached the volatility target within the limits.
+      it: Se il portafoglio ha raggiunto l'obiettivo di volatilità entro i limiti.
+    pros:
+      en:
+      - Tells you when the limits stopped the target from being reached
+      it:
+      - Dice quando i limiti hanno impedito di raggiungere l'obiettivo
+    assumptions:
+      en:
+      - Long-only, no leverage
+      it:
+      - Solo posizioni lunghe, nessuna leva
+    cons:
+      en:
+      - 'Below target: caps keep volatility lower. Above floor: even the calmest mix is above target'
+      it:
+      - 'Sotto l''obiettivo: i tetti tengono la volatilità più bassa. Sopra il minimo: anche il mix più calmo supera l''obiettivo'
+  general_data:
+    title:
+      en: About the data
+      it: Informazioni sui dati
+    what:
+      en: Prices of UCITS ETFs from free public sources, converted to PLN; the site returns results only, never the data.
+      it: Prezzi di ETF UCITS da fonti pubbliche gratuite, convertiti in PLN; il sito restituisce solo risultati, mai i dati.
+    pros:
+      en:
+      - Free and reproducible
+      it:
+      - Gratuiti e riproducibili
+    assumptions:
+      en:
+      - Free sources are accurate enough for study (known bad prints are repaired by declared rules)
+      it:
+      - Le fonti gratuite sono abbastanza accurate per lo studio (i prezzi errati noti sono corretti con regole dichiarate)
+    cons:
+      en:
+      - Free data have no quality guarantee
+      - Some ETFs have only a few years of history
+      it:
+      - I dati gratuiti non hanno garanzia di qualità
+      - Alcuni ETF hanno solo pochi anni di storia

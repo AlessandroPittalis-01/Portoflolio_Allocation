@@ -78,6 +78,8 @@ class AllocateResponse(BaseModel):
     limits: list[LimitOut]
     overall_status: Status
     warnings: list[str]
+    how_to: list[str]
+    is_demo: bool
     disclaimer_id: str
     disclaimer: str
 

@@ -57,7 +57,7 @@ class Questionnaire:
 
 
 def _check(raw: dict) -> None:
-    for key in ("version", "languages", "rank_profiles", "expert", "questions", "levels", "notices", "messages"):
+    for key in ("version", "languages", "rank_profiles", "expert", "questions", "levels", "notices", "messages", "how_to"):
         if key not in raw:
             raise ValueError(f"questionnaire.yaml: missing '{key}'")
     langs = raw["languages"]
@@ -71,6 +71,8 @@ def _check(raw: dict) -> None:
             raise ValueError(f"questionnaire.yaml: level '{level}' missing")
         need_langs(raw["levels"][level]["label"], f"levels.{level}.label")
         need_langs(raw["levels"][level]["description"], f"levels.{level}.description")
+    for i, node in enumerate(raw["how_to"]):
+        need_langs(node, f"how_to[{i}]")
     for nid, node in raw["notices"].items():
         need_langs(node, f"notices.{nid}")
     for code, node in raw["messages"].items():

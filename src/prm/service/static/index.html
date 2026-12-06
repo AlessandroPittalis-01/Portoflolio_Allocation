@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Portfolio Risk Manager</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><strong id="t-title">Portfolio Risk Manager</strong><span id="t-tagline" class="muted"></span></div>
+    <div class="top-actions">
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" data-lang="it" aria-pressed="false">IT</button>
+      </div>
+      <button type="button" class="info big" data-topic="__notice" id="btn-notice" aria-label="Information and disclaimer">i</button>
+    </div>
+  </header>
+  <div id="edu-banner" class="banner edu" role="note"></div>
+  <div id="demo-banner" class="banner demo" role="note" hidden></div>
+
+  <main id="main">
+    <section id="view-landing" aria-labelledby="h-landing">
+      <h1 id="h-landing"></h1>
+      <p id="landing-intro" class="lead"></p>
+      <h2 id="h-modules"></h2>
+      <ul id="modules" class="modules"></ul>
+      <section id="access" class="card">
+        <h2 id="h-access"></h2>
+        <p id="access-text"></p>
+        <div id="access-token-row" hidden>
+          <label for="token" id="l-token"></label>
+          <input id="token" type="password" autocomplete="off" spellcheck="false">
+        </div>
+        <a id="access-mail" class="button secondary" hidden></a>
+      </section>
+    </section>
+
+    <section id="view-form" hidden aria-labelledby="h-form">
+      <h1 id="h-form"></h1>
+      <fieldset class="card">
+        <legend id="l-level"></legend>
+        <p class="muted" id="level-note"></p>
+        <div id="levels" class="levels"></div>
+      </fieldset>
+      <form id="form" novalidate>
+        <div id="questions"></div>
+        <details class="card" id="advanced">
+          <summary id="l-method"></summary>
+          <label for="method" id="l-method-help"></label>
+          <div class="row"><select id="method"></select><button type="button" class="info" data-topic="risk_budget" id="method-info" aria-label="Info">i</button></div>
+        </details>
+        <div id="form-error" class="error" role="alert" hidden></div>
+        <button id="submit" type="submit" class="button primary"></button>
+      </form>
+    </section>
+
+    <section id="view-result" hidden aria-labelledby="h-result"></section>
+  </main>
+
+  <dialog id="info-dialog" aria-labelledby="info-title">
+    <article>
+      <h2 id="info-title"></h2>
+      <p id="info-what"></p>
+      <div id="info-body"></div>
+      <form method="dialog"><button class="button secondary" id="info-close"></button></form>
+    </article>
+  </dialog>
+
+  <script src="/static/i18n.js"></script>
+  <script src="/static/logic.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

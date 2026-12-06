@@ -17,3 +17,7 @@ config/private_profile.yaml
 data/raw/
 data/processed/
 *.zip
+
+# Data snapshot for the web API (never served, re-creatable)
+snapshot/
+tokens.json

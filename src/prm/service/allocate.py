@@ -42,6 +42,7 @@ class EngineData:
     meta: pd.DataFrame
     spec: PortfolioSpec
     as_of: str | None = None
+    is_demo: bool = False                                        # synthetic data: the answer says so
     catalog: dict[str, dict] = field(default_factory=dict)      # asset id -> {"name": ..., "isin": ...}
 
 
@@ -78,6 +79,12 @@ def _render(q: Questionnaire, notes: list[Note], lang: str) -> list[str]:
             params["profile"] = q.message(f"profile_{params['profile']}", lang)
         out.append(q.message(code, lang, **params))
     return out
+
+
+def _how_to(q: Questionnaire, profile: Profile, lang: str) -> list[str]:
+    params = {"band": f"{profile.rebalance_band_pp * 100:.0f}", "dd_alert": f"{abs(profile.dd_alert):.0%}",
+              "dd_review": f"{abs(profile.dd_review):.0%}"}
+    return [node[lang].format(**params) for node in q.raw["how_to"]]
 
 
 def _round_weights(w: pd.Series, digits: int = 3) -> pd.Series:
@@ -142,7 +149,8 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
                        gap=None if gap.empty else float(gap.max()), var99=var99, max_dd=max_dd)
     limits = [LimitOut(label=q.message(f"limit_{r['id']}", lang), **r) for r in rows]
 
-    warn: list[Note] = list(mapped.warnings)
+    warn: list[Note] = [("warn_demo", {})] if data.is_demo else []
+    warn += mapped.warnings
     if target_status == "below_target":
         warn.append(("warn_below_target", {}))
     elif target_status == "above_floor":
@@ -164,5 +172,5 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
                      risk_shares={a: float(rc.loc[a, "risk_share"]) for a in rounded.index}, risky_share=float(k),
                      target_status=target_status),
         limits=limits, overall_status=worst_status([r["status"] for r in rows]),
-        warnings=_render(q, warn, lang), disclaimer_id=NOTICE_ID, disclaimer=q.notice(NOTICE_ID, lang),
+        warnings=_render(q, warn, lang), how_to=_how_to(q, profile, lang), is_demo=data.is_demo, disclaimer_id=NOTICE_ID, disclaimer=q.notice(NOTICE_ID, lang),
     )
