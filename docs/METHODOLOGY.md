@@ -619,6 +619,12 @@ $\min(\text{stated},\ \text{cap of rank } r,\ 85\%)$; $dd_{alert}=0.6\,D$, $dd_{
 portfolio at $\sigma^*$ can exceed $v$; the answer shows the in-sample historical VaR next to the limit. (2) $\kappa$ is a heuristic, not
 estimated. (3) A questionnaire is not a suitability assessment. (4) All thresholds are illustrative and were fixed before looking at results.
 
+**Added questions (decision 49).** Past experience of losses, income stability, cash cushion and goal each give a rank $r_j$ (so the minimum rule uses
+them too); they measure *willingness* (experience, goal) and *capacity* (income, cushion) to bear risk. A person who never lived a fall of 20% gets
+$r_j=0$: an untested reaction is treated as cautious. The currency question gives no rank: it sets $\text{fx}_{cap}\in\{0.15, 0.30, 0.45\}$, the upper bound
+of the FX share of variance (section 1). This bound is checked on the result, not imposed in the optimiser, so it can be breached; the answer
+then carries a warning. Texts of the final explanation: `config/explanation.yaml`.
+
 ## 16. Where the methods are weak (summary)
 
 * **One history.** Backtest, bootstrap and VaR backtest all use the same sample; no hold-out; one 2022, one COVID.

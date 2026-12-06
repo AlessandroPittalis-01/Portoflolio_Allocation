@@ -1470,3 +1470,194 @@ topics:
       - 'Do not share it: it identifies you'
       it:
       - 'Non condividerlo: ti identifica'
+  past_loss_experience:
+    category: questionnaire
+    title:
+      en: Past experience of losses
+      it: Esperienza passata con le perdite
+    what:
+      en: Asks what you really did the last time an investment fell by 20% or more.
+      it: Chiede cosa hai fatto davvero l'ultima volta che un investimento è sceso del 20% o più.
+    pros:
+      en:
+      - A real past reaction predicts behaviour better than an imagined one
+      - If you never lived a fall, we take the cautious side
+      it:
+      - Una reazione passata reale predice il comportamento meglio di una immaginata
+      - Se non hai mai vissuto un calo, scegliamo il lato prudente
+    assumptions:
+      en:
+      - Your past reaction says something about your future one
+      - The fall you remember was similar to a real crisis
+      it:
+      - La tua reazione passata dice qualcosa su quella futura
+      - Il calo che ricordi era simile a una vera crisi
+    cons:
+      en:
+      - Penalises people who never invested, even if they would be calm
+      - One episode may not represent you
+      it:
+      - Penalizza chi non ha mai investito, anche se sarebbe calmo
+      - Un solo episodio può non rappresentarti
+  income_stability:
+    category: questionnaire
+    title:
+      en: Income stability
+      it: Stabilità del reddito
+    what:
+      en: Asks how sure your income is. It measures your ability to bear losses, not your willingness.
+      it: Chiede quanto è sicuro il tuo reddito. Misura la tua capacità di sopportare perdite, non la tua volontà.
+    pros:
+      en:
+      - Stops you from taking risk you cannot afford
+      - Easy to answer
+      it:
+      - Ti evita di prendere rischi che non puoi permetterti
+      - Facile da rispondere
+    assumptions:
+      en:
+      - A less stable income makes forced selling in a fall more likely
+      - Your own estimate of stability is reasonable
+      it:
+      - Un reddito meno stabile rende più probabile vendere per forza in un calo
+      - La tua stima della stabilità è ragionevole
+    cons:
+      en:
+      - Three options cannot describe every job
+      - Stability can change in time, the answer is only a snapshot
+      it:
+      - Tre opzioni non descrivono ogni lavoro
+      - La stabilità può cambiare nel tempo, la risposta è solo un'istantanea
+  emergency_fund:
+    category: questionnaire
+    title:
+      en: Cash cushion
+      it: Cuscinetto di liquidità
+    what:
+      en: Asks how many months of expenses you keep in cash, apart from this money.
+      it: Chiede quanti mesi di spese tieni in contanti, oltre a questi soldi.
+    pros:
+      en:
+      - Directly linked to the chance of selling at the worst moment
+      - Easy to check on your own accounts
+      it:
+      - Direttamente legato alla probabilità di vendere nel momento peggiore
+      - Facile da verificare sui tuoi conti
+    assumptions:
+      en:
+      - The cushion is kept separate from this investment
+      - Your monthly expenses are stable
+      it:
+      - Il cuscinetto è tenuto separato da questo investimento
+      - Le tue spese mensili sono stabili
+    cons:
+      en:
+      - Does not consider family obligations or debts
+      - 'Bands are rough: 3 and 6 months are conventions'
+      it:
+      - Non considera obblighi familiari o debiti
+      - 'Le fasce sono approssimative: 3 e 6 mesi sono convenzioni'
+  objective:
+    category: questionnaire
+    title:
+      en: Goal
+      it: Obiettivo
+    what:
+      en: 'Asks what matters most: protecting the money, moderate growth or maximum growth.'
+      it: 'Chiede cosa conta di più: proteggere i soldi, crescita moderata o massima crescita.'
+    pros:
+      en:
+      - Makes you state a purpose, which guides how much risk is worth it
+      - Cannot override cautious answers on horizon or cushion
+      it:
+      - Ti fa dichiarare uno scopo, che guida quanto rischio vale la pena
+      - Non può prevalere su risposte prudenti su orizzonte o cuscinetto
+    assumptions:
+      en:
+      - You can tell your real goal from a wish
+      - The most cautious answer wins
+      it:
+      - Sai distinguere il tuo vero obiettivo da un desiderio
+      - Vince la risposta più prudente
+    cons:
+      en:
+      - Many people want growth and safety together, which no portfolio gives
+      - Three options are a simplification of a goal
+      it:
+      - Molti vogliono crescita e sicurezza insieme, cosa che nessun portafoglio dà
+      - Tre opzioni sono una semplificazione di un obiettivo
+  fx_tolerance:
+    category: questionnaire
+    title:
+      en: Currency swings
+      it: Oscillazioni di cambio
+    what:
+      en: Asks how much of the ups and downs you accept to get from the EUR/PLN rate. It sets the currency limit at 15%, 30% or 45%.
+      it: Chiede quanta parte delle oscillazioni accetti dal cambio EUR/PLN. Fissa il limite sul cambio a 15%, 30% o 45%.
+    pros:
+      en:
+      - Makes a hidden risk visible
+      - You choose the limit instead of getting a fixed one
+      it:
+      - Rende visibile un rischio nascosto
+      - Scegli tu il limite invece di averne uno fisso
+    assumptions:
+      en:
+      - You think in PLN and spend in PLN
+      - The EUR/PLN link with the ETFs stays similar to the past
+      it:
+      - Pensi e spendi in PLN
+      - Il legame EUR/PLN con gli ETF resta simile al passato
+    cons:
+      en:
+      - 'The limit is checked, not forced by the optimiser: the result can be outside it'
+      - With EUR ETFs the currency share cannot go to zero
+      it:
+      - 'Il limite è verificato, non imposto dall''ottimizzatore: il risultato può essere fuori limite'
+      - Con ETF in EUR la quota di cambio non può arrivare a zero
+  how_it_works:
+    category: concepts
+    kind: definition
+    title:
+      en: How the portfolio was built
+      it: Come è stato costruito il portafoglio
+    what:
+      en: A step by step explanation of how your answers became limits, how risk is measured, how the weights are decided and how the result is checked.
+      it: Una spiegazione passo passo di come le tue risposte sono diventate limiti, come si misura il rischio, come si decidono i pesi e come si verifica il risultato.
+    read:
+      en:
+      - 'Choose the level of detail: beginner, intermediate or expert'
+      - Each step builds on the previous one; the numbers are the ones of your result
+      it:
+      - 'Scegli il livello di dettaglio: principiante, intermedio o esperto'
+      - Ogni passo si basa sul precedente; i numeri sono quelli del tuo risultato
+    watch:
+      en:
+      - '''Best'' always means best for a stated criterion and your limits, not the highest return'
+      - Nothing here is a forecast
+      it:
+      - '''Migliore'' significa sempre migliore secondo un criterio dichiarato e i tuoi limiti, non il rendimento più alto'
+      - Niente qui è una previsione
+  explain_levels:
+    category: concepts
+    kind: definition
+    title:
+      en: Explanation level
+      it: Livello della spiegazione
+    what:
+      en: 'How technical the explanation is. Beginner: plain words. Intermediate: adds simple formulas. Expert: full mathematics.'
+      it: 'Quanto è tecnica la spiegazione. Principiante: parole semplici. Intermedio: aggiunge formule semplici. Esperto: matematica completa.'
+    read:
+      en:
+      - It starts at the level you chose in the questionnaire
+      - You can switch at any time without losing the result
+      it:
+      - Parte dal livello scelto nel questionario
+      - Puoi cambiare in qualsiasi momento senza perdere il risultato
+    watch:
+      en:
+      - A higher level shows more detail, not different numbers
+      - Formulas are written in plain text
+      it:
+      - Un livello più alto mostra più dettaglio, non numeri diversi
+      - Le formule sono scritte in testo semplice

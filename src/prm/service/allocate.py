@@ -22,10 +22,12 @@ from prm.risk.limits import DEFAULT_LIMITS_PATH, Limit, evaluate, load_limits, w
 from prm.risk.metrics import hist_var_es, max_drawdown
 from prm.risk.monitor import class_risk_gap
 from prm.service.errors import ServiceError
+from prm.service.explain import load_explanation, render as render_explanation
+from prm.service.info import load_info
 from prm.service.mapping import Mapped, Note, map_answers
 from prm.service.questionnaire import Questionnaire, describe, load_questionnaire, validate_answers
 from prm.service.schemas import (
-    SCHEMA_VERSION, AllocateRequest, AllocateResponse, LimitOut, ProfileOut, QuestionnaireOut, RiskOut, WeightOut,
+    SCHEMA_VERSION, AllocateRequest, AllocateResponse, ExplanationOut, LimitOut, ProfileOut, QuestionnaireOut, RiskOut, WeightOut,
 )
 
 NOTICE_ID = "edu-v1"
@@ -94,14 +96,14 @@ def _round_weights(w: pd.Series, digits: int = 3) -> pd.Series:
     return r
 
 
-def _limit_rows(ctx: ServiceContext, profile: Profile, *, vol, fx, equity_w, max_w, gap, var99, max_dd) -> list[dict]:
+def _limit_rows(ctx: ServiceContext, profile: Profile, *, vol, fx, equity_w, max_w, gap, var99, max_dd, fx_cap=None) -> list[dict]:
     L = ctx.limits
     z = NormalDist().inv_cdf(0.99)
     half = (L["portfolio_vol"].upper - L["portfolio_vol"].lower) / 2           # same width as the owner's 8-10% band
     var_upper = z * profile.target_vol / math.sqrt(252)                         # Gaussian VaR 99% of a portfolio at the target
     rows = [
         ("portfolio_vol", vol, profile.target_vol - half, profile.target_vol + half, L["portfolio_vol"].amber_margin),
-        ("fx_share", fx, None, L["fx_share"].upper, L["fx_share"].amber_margin),
+        ("fx_share", fx, None, fx_cap if fx_cap is not None else L["fx_share"].upper, L["fx_share"].amber_margin),
         ("equity_cap", equity_w, None, profile.equity_cap, 0.03),
         ("max_weight", max_w, None, profile.max_weight_per_etf, 0.03),
         ("class_risk_share", gap, None, L["class_risk_share"].upper, L["class_risk_share"].amber_margin),
@@ -110,6 +112,36 @@ def _limit_rows(ctx: ServiceContext, profile: Profile, *, vol, fx, equity_w, max
     ]
     # NOTE: the owner's accepted exception on the FX share (IPS decision 45) is personal and is NOT shown to site users.
     return [{"id": i, "value": v, "lower": lo, "upper": up, "status": evaluate(v, lo, up, m)} for i, v, lo, up, m in rows]
+
+
+def _method_title(method: str, lang: str) -> str:
+    return _topics()[method]["title"][lang]
+
+
+_TOPICS: dict = {}
+
+
+def _topics() -> dict:
+    if not _TOPICS:
+        _TOPICS.update(load_info())
+    return _TOPICS
+
+
+def _explanation(profile: Profile, fx_cap: float, *, level: str, lang: str, method: str, vol: float, fx: float, var99: float,
+                 es99: float, max_dd: float, equity_w: float, max_w: float, k: float, target_status: str, overall: str,
+                 n_assets: int) -> dict:
+    p = lambda x, d=1: f"{x * 100:.{d}f}%"
+    overall_word = {"GREEN": "OK", "AMBER": "Watch" if lang == "en" else "Attenzione", "RED": "Outside" if lang == "en" else "Fuori limite"}.get(overall, "n/a")
+    params = {
+        "profile": ({"prudent": "prudent", "balanced": "balanced", "dynamic": "dynamic", "custom": "custom"} if lang == "en" else
+                    {"prudent": "prudente", "balanced": "bilanciato", "dynamic": "dinamico", "custom": "personalizzato"})[profile.name],
+        "target_vol": p(profile.target_vol), "equity_cap": p(profile.equity_cap, 0), "max_weight": p(profile.max_weight_per_etf, 0),
+        "dd_alert": p(abs(profile.dd_alert), 0), "dd_review": p(abs(profile.dd_review), 0), "fx_cap": p(fx_cap, 0),
+        "method": _method_title(method, lang), "n_assets": str(n_assets), "k": p(k, 0), "vol": p(vol), "fx": p(fx, 0),
+        "var": p(var99, 2), "es": p(es99, 2), "max_dd": p(max_dd, 0), "equity_w": p(equity_w, 0), "top_weight": p(max_w, 0),
+        "overall": overall_word,
+    }
+    return render_explanation(load_explanation(), level, lang, method, params, target_status)
 
 
 def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateResponse:
@@ -146,7 +178,7 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
                for a in rounded.sort_values(ascending=False).index]
 
     rows = _limit_rows(ctx, profile, vol=vol, fx=fx, equity_w=equity_w, max_w=max_w,
-                       gap=None if gap.empty else float(gap.max()), var99=var99, max_dd=max_dd)
+                       gap=None if gap.empty else float(gap.max()), var99=var99, max_dd=max_dd, fx_cap=mapped.fx_cap)
     limits = [LimitOut(label=q.message(f"limit_{r['id']}", lang), **r) for r in rows]
 
     warn: list[Note] = [("warn_demo", {})] if data.is_demo else []
@@ -157,20 +189,27 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
         warn.append(("warn_above_floor", {}))
     if alloc.missing_classes:
         warn.append(("warn_missing_classes", {"classes": ", ".join(alloc.missing_classes)}))
-    if fx > FX_WARN_SHARE:
+    if mapped.fx_cap is not None and fx > mapped.fx_cap:
+        warn.append(("warn_fx_limit", {"fx": f"{fx * 100:.0f}%", "cap": f"{mapped.fx_cap * 100:.0f}%"}))
+    elif fx > FX_WARN_SHARE:
         warn.append(("warn_fx", {}))
     warn.append(("warn_insample", {}))
 
+    overall = worst_status([r["status"] for r in rows])
+    fx_limit = mapped.fx_cap if mapped.fx_cap is not None else ctx.limits["fx_share"].upper
+    explanation = _explanation(profile, fx_limit, level=request.options.explain_level or request.level, lang=lang, method=method,
+                               vol=vol, fx=fx, var99=var99, es99=es99, max_dd=max_dd, equity_w=equity_w, max_w=max_w, k=float(k),
+                               target_status=target_status, overall=overall, n_assets=len(rounded))
     return AllocateResponse(
         schema_version=SCHEMA_VERSION, request_id=uuid.uuid4().hex,
         data_as_of=data.as_of or str(pln.index.max().date()), language=lang, level=request.level, method=method,
         profile=ProfileOut(name=profile.name, target_vol=profile.target_vol, equity_cap=profile.equity_cap,
-                           max_weight_per_etf=profile.max_weight_per_etf, dd_alert=profile.dd_alert, dd_review=profile.dd_review,
+                           max_weight_per_etf=profile.max_weight_per_etf, dd_alert=profile.dd_alert, dd_review=profile.dd_review, fx_cap=fx_limit,
                            why=_render(q, mapped.why, lang)),
         weights=weights,
         risk=RiskOut(vol_model=vol, fx_share=fx, var99_1d=var99, es99_1d=es99, max_dd_insample=max_dd,
                      risk_shares={a: float(rc.loc[a, "risk_share"]) for a in rounded.index}, risky_share=float(k),
                      target_status=target_status),
-        limits=limits, overall_status=worst_status([r["status"] for r in rows]),
+        limits=limits, overall_status=overall, explanation=ExplanationOut(**explanation),
         warnings=_render(q, warn, lang), how_to=_how_to(q, profile, lang), is_demo=data.is_demo, disclaimer_id=NOTICE_ID, disclaimer=q.notice(NOTICE_ID, lang),
     )

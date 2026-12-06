@@ -30,6 +30,12 @@ questions:
     max: 40
     unit: years
     short: {en: "investment horizon", it: "orizzonte di investimento"}
+    explain:
+      en: "A longer horizon leaves time to recover from falls. Under 5 years points to the prudent profile, 5 to 10 years to the balanced one, over 10 years to the dynamic one. The profile sets the volatility target, the equity cap, the largest ETF weight and the drawdown levels."
+      it: "Un orizzonte più lungo lascia tempo per recuperare dai cali. Meno di 5 anni porta al profilo prudente, da 5 a 10 anni al bilanciato, oltre 10 al dinamico. Il profilo fissa l'obiettivo di volatilità, il tetto azionario, il peso massimo di un ETF e i livelli di drawdown."
+    explain_expert:
+      en: "The horizon gives a rank r (band: <5y = 0, 5-10y = 1, >10y = 2). The final rank is the minimum over all rank-bearing answers; it selects the ceiling for target volatility, equity cap, max weight and drawdown levels."
+      it: "L'orizzonte dà un rango r (fascia: <5 anni = 0, 5-10 = 1, >10 = 2). Il rango finale è il minimo tra tutte le risposte con rango; seleziona il tetto per volatilità obiettivo, tetto azionario, peso massimo e livelli di drawdown."
     text:
       en: "In how many years will you probably need this money?"
       it: "Tra quanti anni pensi di aver bisogno di questi soldi?"
@@ -46,6 +52,9 @@ questions:
     levels: [beginner]
     type: choice
     short: {en: "reaction to a loss", it: "reazione a una perdita"}
+    explain:
+      en: "An imagined reaction is not a real one, but it is a first hint of how much risk you can live with. The more you would sell in a fall, the lower the volatility target and the equity cap we use."
+      it: "Una reazione immaginata non è una reale, ma è un primo indizio di quanto rischio riesci a sopportare. Più venderesti in un calo, più bassi sono l'obiettivo di volatilità e il tetto azionario che usiamo."
     text:
       en: "Imagine that your investment loses 20% in a few months (for example 10,000 become 8,000). What would you do?"
       it: "Immagina che il tuo investimento perda il 20% in pochi mesi (ad esempio 10.000 diventano 8.000). Cosa faresti?"
@@ -58,6 +67,9 @@ questions:
     levels: [intermediate]
     type: choice
     short: {en: "acceptable temporary loss", it: "perdita temporanea accettabile"}
+    explain:
+      en: "This is the fall from the peak you could bear. It points to the profile whose review drawdown is closest (about 10%, 20% or 30%), and so to its volatility target and equity cap."
+      it: "È il calo dal massimo che potresti sopportare. Porta al profilo con il drawdown di revisione più vicino (circa 10%, 20% o 30%), quindi al suo obiettivo di volatilità e al tetto azionario."
     text:
       en: "What is the largest temporary loss you could accept before you would stop adding money or change your plan?"
       it: "Qual è la perdita temporanea massima che potresti accettare prima di smettere di versare soldi o cambiare piano?"
@@ -73,6 +85,12 @@ questions:
     levels: [beginner, intermediate, expert]
     type: boolean
     short: {en: "money needed soon", it: "soldi che servono presto"}
+    explain:
+      en: "Money you may need soon cannot wait for a recovery, which can take years. If you answer yes, the profile is forced to the most prudent one, whatever else you said."
+      it: "I soldi che potrebbero servire presto non possono aspettare una ripresa, che può durare anni. Se rispondi sì, il profilo viene portato al più prudente, qualunque altra cosa tu abbia detto."
+    explain_expert:
+      en: "A yes adds rank 0 to the set, so the minimum is 0: prudent ceiling for every limit."
+      it: "Un sì aggiunge rango 0 all'insieme, quindi il minimo è 0: tetto prudente per tutti i limiti."
     text:
       en: "Might you need a large part of this money within the next 3 years (for example for a house or a big expense)?"
       it: "Potresti aver bisogno di gran parte di questi soldi nei prossimi 3 anni (ad esempio per una casa o una spesa importante)?"
@@ -87,6 +105,9 @@ questions:
     max: 0.04
     unit: fraction            # API takes fractions (0.015); the web page shows percent
     short: {en: "1-day 99% VaR", it: "VaR a 1 giorno 99%"}
+    explain:
+      en: "VaR 99% 1-day is the daily loss that should be exceeded on only about 1 day in 100. We convert it to an annual volatility (vol = VaR x sqrt(252) / 2.326) and use it as a limit on the volatility target."
+      it: "Il VaR 99% a 1 giorno è la perdita giornaliera che dovrebbe essere superata solo circa 1 giorno su 100. Lo convertiamo in volatilità annua (vol = VaR x radice(252) / 2,326) e lo usiamo come limite all'obiettivo di volatilità."
     text:
       en: "Maximum 1-day VaR at 99% you accept, as a percentage of the portfolio."
       it: "VaR a 1 giorno al 99% massimo che accetti, in percentuale del portafoglio."
@@ -101,6 +122,9 @@ questions:
     max: -0.05
     unit: fraction            # API takes fractions (0.015); the web page shows percent
     short: {en: "maximum drawdown", it: "drawdown massimo"}
+    explain:
+      en: "The fall from the peak that makes you review the plan. It sets the review level and, by the rule drawdown = 1.8 x volatility, a second limit on the volatility target. The alert level is 60% of it."
+      it: "Il calo dal massimo che ti fa rivedere il piano. Fissa il livello di revisione e, con la regola drawdown = 1,8 x volatilità, un secondo limite all'obiettivo di volatilità. Il livello di allerta è il 60% di questo."
     text:
       en: "Fall from the highest value that triggers a formal review of your plan, in percent."
       it: "Calo dal massimo che fa scattare una revisione formale del piano, in percentuale."
@@ -113,6 +137,9 @@ questions:
     max: 0.85
     unit: fraction            # API takes fractions (0.015); the web page shows percent
     short: {en: "equity cap", it: "tetto azionario"}
+    explain:
+      en: "The most you accept to hold in shares. It can only lower the cap that your horizon and situation already allow, never raise it (hard maximum 85%)."
+      it: "Il massimo che accetti di tenere in azioni. Può solo abbassare il tetto già consentito da orizzonte e situazione, mai alzarlo (massimo assoluto 85%)."
     text:
       en: "Maximum weight of equity, in percent (optional)."
       it: "Peso massimo delle azioni, in percentuale (facoltativo)."
@@ -125,20 +152,114 @@ questions:
     max: 0.60
     unit: fraction            # API takes fractions (0.015); the web page shows percent
     short: {en: "maximum weight per ETF", it: "peso massimo per ETF"}
+    explain:
+      en: "Limits how much of the portfolio can sit in one ETF, to avoid depending on a single fund. Lower values force more diversification."
+      it: "Limita quanta parte del portafoglio può stare in un solo ETF, per non dipendere da un singolo fondo. Valori più bassi impongono più diversificazione."
     text:
       en: "Maximum weight of a single ETF, in percent (optional)."
       it: "Peso massimo di un singolo ETF, in percentuale (facoltativo)."
 
+  past_loss_experience:
+    levels: [intermediate, expert]
+    type: choice
+    short: {en: "past experience of losses", it: "esperienza passata con le perdite"}
+    explain:
+      en: "People often overestimate how calmly they will take losses until they live one. A real past reaction is a better guide than an imagined one. If you never lived a fall, your reaction is untested and we take the cautious side. It points to a profile, which sets the volatility target, the equity cap and the drawdown levels."
+      it: "Spesso si sopravvaluta la calma con cui si affrontano le perdite finché non se ne vive una. Una reazione passata reale è una guida migliore di una immaginata. Se non hai mai vissuto un calo, la tua reazione non è provata e scegliamo il lato prudente. Porta a un profilo, che fissa obiettivo di volatilità, tetto azionario e livelli di drawdown."
+    explain_expert:
+      en: "Behavioural evidence: realised behaviour in a drawdown predicts future behaviour better than a stated one. Rank 0 if untested or sold, 1 if held with anxiety, 2 if held calmly. Enters the minimum."
+      it: "Evidenza comportamentale: il comportamento reale in un drawdown predice meglio quello futuro rispetto a quello dichiarato. Rango 0 se non provato o se hai venduto, 1 se hai tenuto con ansia, 2 se hai tenuto con calma. Entra nel minimo."
+    text:
+      en: "Have you ever lived through a fall of at least 20% in an investment you owned? What did you do?"
+      it: "Hai mai vissuto un calo di almeno il 20% in un investimento che possedevi? Cosa hai fatto?"
+    options:
+      - {id: never, rank: 0, text: {en: "Never (I never invested, or never saw such a fall)", it: "Mai (non ho mai investito, o non ho mai visto un calo simile)"}}
+      - {id: sold, rank: 0, text: {en: "I sold to stop the losses", it: "Ho venduto per fermare le perdite"}}
+      - {id: held_uneasy, rank: 1, text: {en: "I held on, but I was very worried", it: "Ho tenuto, ma ero molto preoccupato"}}
+      - {id: held_calm, rank: 2, text: {en: "I held on calmly or bought more", it: "Ho tenuto con calma o ho comprato di più"}}
+
+  income_stability:
+    levels: [beginner, intermediate, expert]
+    type: choice
+    short: {en: "income stability", it: "stabilità del reddito"}
+    explain:
+      en: "If your income stops, you may be forced to sell during a fall and turn a temporary loss into a real one. The less stable your income, the lower the volatility target and the equity cap."
+      it: "Se il tuo reddito si interrompe, potresti essere costretto a vendere durante un calo e trasformare una perdita temporanea in una reale. Meno è stabile il reddito, più bassi sono obiettivo di volatilità e tetto azionario."
+    explain_expert:
+      en: "Capacity for risk (as opposed to willingness): income risk is positively correlated with market downturns for many jobs. Rank 0 uncertain, 1 variable, 2 stable. Enters the minimum."
+      it: "Capacità di rischio (distinta dalla propensione): per molti lavori il rischio di reddito è correlato ai ribassi di mercato. Rango 0 incerto, 1 variabile, 2 stabile. Entra nel minimo."
+    text:
+      en: "How stable is your income?"
+      it: "Quanto è stabile il tuo reddito?"
+    options:
+      - {id: uncertain, rank: 0, text: {en: "It may stop or fall (fixed-term job, irregular income)", it: "Potrebbe interrompersi o calare (contratto a termine, reddito irregolare)"}}
+      - {id: variable, rank: 1, text: {en: "It varies, but I expect it to continue", it: "Varia, ma mi aspetto che continui"}}
+      - {id: stable, rank: 2, text: {en: "It is stable (permanent job or equivalent)", it: "È stabile (lavoro a tempo indeterminato o equivalente)"}}
+
+  emergency_fund:
+    levels: [beginner, intermediate, expert]
+    type: choice
+    short: {en: "cash cushion", it: "cuscinetto di liquidità"}
+    explain:
+      en: "A cash cushion lets you leave the investment alone in a bad period instead of selling to pay bills. Less than 3 months of expenses points to the prudent profile; more than 6 months allows the dynamic one."
+      it: "Un cuscinetto di liquidità ti permette di lasciare l'investimento fermo in un periodo negativo, invece di vendere per pagare le spese. Meno di 3 mesi di spese porta al profilo prudente; più di 6 mesi consente il dinamico."
+    explain_expert:
+      en: "Liquidity buffer: the probability of forced selling at the bottom falls with the size of the buffer. Rank 0 below 3 months, 1 for 3-6, 2 above 6. Enters the minimum."
+      it: "Cuscinetto di liquidità: la probabilità di vendita forzata sul minimo scende con la dimensione del cuscinetto. Rango 0 sotto 3 mesi, 1 tra 3 e 6, 2 sopra 6. Entra nel minimo."
+    text:
+      en: "Apart from this money, how many months of your expenses do you keep in cash?"
+      it: "A parte questi soldi, quanti mesi delle tue spese tieni in contanti?"
+    options:
+      - {id: lt3, rank: 0, text: {en: "Less than 3 months", it: "Meno di 3 mesi"}}
+      - {id: m3_6, rank: 1, text: {en: "3 to 6 months", it: "Da 3 a 6 mesi"}}
+      - {id: gt6, rank: 2, text: {en: "More than 6 months", it: "Più di 6 mesi"}}
+
+  objective:
+    levels: [beginner, intermediate, expert]
+    type: choice
+    short: {en: "goal", it: "obiettivo"}
+    explain:
+      en: "Your goal sets how much risk is worth taking. Protection points to the prudent profile, moderate growth to the balanced one, maximum growth to the dynamic one. A growth goal cannot override a short horizon or a thin cushion: the most cautious answer wins."
+      it: "Il tuo obiettivo fissa quanto rischio vale la pena prendere. Protezione porta al profilo prudente, crescita moderata al bilanciato, massima crescita al dinamico. Un obiettivo di crescita non può prevalere su un orizzonte breve o su un cuscinetto scarso: vince la risposta più prudente."
+    explain_expert:
+      en: "Willingness to take risk, expressed as a goal. Rank 0 protect, 1 moderate growth, 2 maximum growth. Enters the minimum: a high rank here is bounded by lower ranks elsewhere."
+      it: "Propensione al rischio espressa come obiettivo. Rango 0 protezione, 1 crescita moderata, 2 massima crescita. Entra nel minimo: un rango alto qui è limitato da ranghi più bassi altrove."
+    text:
+      en: "What matters most for this money?"
+      it: "Cosa conta di più per questi soldi?"
+    options:
+      - {id: protect, rank: 0, text: {en: "Protect its value, even if it grows little", it: "Proteggerne il valore, anche se cresce poco"}}
+      - {id: moderate, rank: 1, text: {en: "Grow it moderately, accepting some falls", it: "Farlo crescere in modo moderato, accettando qualche calo"}}
+      - {id: growth, rank: 2, text: {en: "Grow it as much as possible, accepting large falls", it: "Farlo crescere il più possibile, accettando cali grandi"}}
+
+  fx_tolerance:
+    levels: [intermediate, expert]
+    type: choice
+    short: {en: "currency swings", it: "oscillazioni di cambio"}
+    explain:
+      en: "ETFs are priced in EUR but risk is measured in PLN, so part of the ups and downs comes from the EUR/PLN rate, not from the assets. Your answer sets the limit on that share: 15%, 30% or 45% of the portfolio variance. The limit is checked and shown in the result; the optimiser does not force it, so the result may be outside it and will say so."
+      it: "Gli ETF sono quotati in EUR ma il rischio è misurato in PLN, quindi parte delle oscillazioni viene dal cambio EUR/PLN e non dagli asset. La tua risposta fissa il limite su questa quota: 15%, 30% o 45% della varianza del portafoglio. Il limite è verificato e mostrato nel risultato; l'ottimizzatore non lo impone, quindi il risultato può essere fuori limite e lo dirà."
+    explain_expert:
+      en: "Sets the upper bound on the FX share of variance, Cov(r_pln, r_fx) / Var(r_pln) with r_fx = r_pln - r_local (Methodology document, section 1): 15 / 30 / 45%. Monitored, not a constraint of the optimiser."
+      it: "Fissa il limite superiore alla quota FX della varianza, Cov(r_pln, r_fx) / Var(r_pln) con r_fx = r_pln - r_locale (documento Methodology, sezione 1): 15 / 30 / 45%. Monitorato, non è un vincolo dell'ottimizzatore."
+    text:
+      en: "ETFs are priced in EUR and risk is measured in PLN. How much of the ups and downs are you willing to get from the EUR/PLN exchange rate rather than from the assets?"
+      it: "Gli ETF sono quotati in EUR e il rischio è misurato in PLN. Quanta parte delle oscillazioni accetti che venga dal cambio EUR/PLN invece che dagli asset?"
+    options:
+      - {id: low, fx_cap: 0.15, text: {en: "Little: I want the assets to drive the result", it: "Poca: voglio che il risultato dipenda dagli asset"}}
+      - {id: medium, fx_cap: 0.30, text: {en: "Some", it: "Un po'"}}
+      - {id: high, fx_cap: 0.45, text: {en: "A lot: I am comfortable with currency swings", it: "Molta: mi vanno bene le oscillazioni di cambio"}}
+
 levels:
   beginner:
     label: {en: "I am new to investing", it: "Sono alle prime armi"}
-    description: {en: "Three simple questions, no technical terms.", it: "Tre domande semplici, senza termini tecnici."}
+    description: {en: "Six simple questions, no technical terms.", it: "Sei domande semplici, senza termini tecnici."}
   intermediate:
     label: {en: "I have some experience", it: "Ho un po' di esperienza"}
-    description: {en: "Adds one question about the loss you could accept.", it: "Aggiunge una domanda sulla perdita che potresti accettare."}
+    description: {en: "Eight questions: adds the loss you could accept, past experience and currency swings.", it: "Otto domande: aggiunge la perdita accettabile, l'esperienza passata e le oscillazioni di cambio."}
   expert:
     label: {en: "I am an experienced investor", it: "Sono un investitore esperto"}
-    description: {en: "You state VaR, drawdown and caps directly, inside fixed bounds.", it: "Indichi direttamente VaR, drawdown e limiti, entro confini fissi."}
+    description: {en: "You state VaR, drawdown and caps directly, inside fixed bounds, plus your situation (11 questions).", it: "Indichi direttamente VaR, drawdown e limiti, entro confini fissi, più la tua situazione (11 domande)."}
 
 notices:
   edu-v1:
@@ -215,6 +336,12 @@ messages:
   warn_fx:
     en: "A large part of the risk comes from the EUR/PLN exchange rate, not from the assets: ETFs are quoted in EUR and risk is measured in PLN."
     it: "Gran parte del rischio deriva dal cambio EUR/PLN, non dagli asset: gli ETF sono quotati in EUR e il rischio è misurato in PLN."
+  warn_fx_limit:
+    en: "The share of risk from EUR/PLN ({fx}) is above the limit you chose ({cap}). The limit is checked, not forced by the optimiser, so this result is outside it."
+    it: "La quota di rischio dovuta a EUR/PLN ({fx}) supera il limite che hai scelto ({cap}). Il limite è verificato, non imposto dall'ottimizzatore, quindi questo risultato è fuori limite."
+  why_fx_cap:
+    en: "Your currency answer sets the EUR/PLN share limit at {cap}."
+    it: "La tua risposta sul cambio fissa il limite della quota EUR/PLN a {cap}."
   warn_demo:
     en: "DEMO DATA: these results come from synthetic data, not from real markets. They only show how the site works."
     it: "DATI DIMOSTRATIVI: questi risultati vengono da dati sintetici, non da mercati reali. Servono solo a mostrare come funziona il sito."

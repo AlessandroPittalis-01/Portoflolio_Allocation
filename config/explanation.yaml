@@ -1,0 +1,281 @@
+# config/explanation.yaml - the final explanation under the result: how the portfolio was built, at three levels (beginner / intermediate / expert), English and Italian.
+# Placeholders {name} are filled by prm.service.explain with numbers of the result. Math is plain text (no formula renderer).
+# Honest about weaknesses; 'best' means best for the stated criterion and limits, never best expected return.
+version: '1'
+levels:
+- beginner
+- intermediate
+- expert
+title:
+  en: How your portfolio was built
+  it: Come è stato costruito il tuo portafoglio
+steps:
+- id: answers
+  title:
+    en: 1. From your answers to your risk limits
+    it: 1. Dalle tue risposte ai tuoi limiti di rischio
+  body:
+    beginner:
+      en:
+      - 'Every answer points to a risk profile (prudent, balanced or dynamic). The most cautious answer wins, so one cautious answer lowers the whole profile: it is safer to be too careful than too bold.'
+      - 'Your profile is {profile}. It fixes the limits used below: the portfolio should swing about {target_vol} per year, hold at most {equity_cap} in shares and at most {max_weight} in one ETF, and the currency effect should stay below {fx_cap} of the swings. At a fall of {dd_alert} from the top you take a look, at {dd_review} you review the plan.'
+      it:
+      - 'Ogni risposta indica un profilo di rischio (prudente, bilanciato o dinamico). Vince la risposta più prudente, quindi una sola risposta prudente abbassa tutto il profilo: è più sicuro essere troppo cauti che troppo audaci.'
+      - 'Il tuo profilo è {profile}. Fissa i limiti usati sotto: il portafoglio dovrebbe oscillare circa {target_vol} all''anno, tenere al massimo {equity_cap} in azioni e al massimo {max_weight} in un solo ETF, e l''effetto del cambio dovrebbe restare sotto {fx_cap} delle oscillazioni. A un calo di {dd_alert} dal massimo dai un''occhiata, a {dd_review} rivedi il piano.'
+    intermediate:
+      en:
+      - 'Each answer gives a rank r = 0, 1 or 2 (prudent, balanced, dynamic) and the profile is the minimum rank: r = min of all r_j. Taking the minimum means a cautious answer cannot be outvoted by the others. Needing the money within 3 years adds r = 0.'
+      - 'Profile {profile}: target volatility {target_vol} a year, equity cap {equity_cap}, largest ETF {max_weight}, drawdown alert {dd_alert} and review {dd_review}, EUR/PLN share limit {fx_cap}. These numbers are illustrative and were fixed before looking at any result.'
+      it:
+      - 'Ogni risposta dà un rango r = 0, 1 o 2 (prudente, bilanciato, dinamico) e il profilo è il rango minimo: r = min di tutti gli r_j. Prendere il minimo significa che una risposta prudente non può essere sovrastata dalle altre. Aver bisogno dei soldi entro 3 anni aggiunge r = 0.'
+      - 'Profilo {profile}: volatilità obiettivo {target_vol} annua, tetto azionario {equity_cap}, ETF maggiore {max_weight}, allerta drawdown {dd_alert} e revisione {dd_review}, limite quota EUR/PLN {fx_cap}. Questi numeri sono illustrativi e sono stati fissati prima di guardare qualsiasi risultato.'
+    expert:
+      en:
+      - 'Rank of each answer r_j in {{0,1,2}}; profile rank r = min_j r_j (a needs-money-within-3y answer adds r_j = 0). The rank selects an anchor profile (target volatility, equity cap, maximum ETF weight, drawdown levels). Expert inputs are translated and bounded: a stated 1-day VaR at 99% becomes sigma_VaR = VaR x sqrt(252) / 2.326 (normal approximation, zero mean); a drawdown D becomes sigma_DD = |D| / 1.8 (rule of thumb, not estimated).'
+      - 'Result: sigma* = max(6%, min(sigma_VaR, sigma_DD, 14%, sigma_ceil(r))) for expert inputs; here profile {profile}: sigma* = {target_vol}, equity <= {equity_cap}, ETF <= {max_weight}, alert {dd_alert}, review {dd_review} (alert = 0.6 x review), FX share <= {fx_cap}. All thresholds are illustrative [CALIBRATE] and frozen before looking at results.'
+      it:
+      - 'Rango di ogni risposta r_j in {{0,1,2}}; rango del profilo r = min_j r_j (una risposta ''servono entro 3 anni'' aggiunge r_j = 0). Il rango seleziona un profilo di riferimento (volatilità obiettivo, tetto azionario, peso massimo per ETF, livelli di drawdown). Gli input dell''esperto sono tradotti e limitati: un VaR a 1 giorno al 99% diventa sigma_VaR = VaR x radice(252) / 2,326 (approssimazione normale, media zero); un drawdown D diventa sigma_DD = |D| / 1,8 (regola pratica, non stimata).'
+      - 'Risultato: sigma* = max(6%, min(sigma_VaR, sigma_DD, 14%, sigma_tetto(r))) per input da esperto; qui profilo {profile}: sigma* = {target_vol}, azioni <= {equity_cap}, ETF <= {max_weight}, allerta {dd_alert}, revisione {dd_review} (allerta = 0,6 x revisione), quota FX <= {fx_cap}. Tutte le soglie sono illustrative [CALIBRATE] e fissate prima di guardare i risultati.'
+- id: universe
+  title:
+    en: 2. What the portfolio is made of
+    it: 2. Di cosa è fatto il portafoglio
+  body:
+    beginner:
+      en:
+      - 'The pieces are ETFs, funds traded like shares that follow an index and are sold in the EU (UCITS). They belong to groups that behave differently: shares, bonds, gold and a cash-like fund. Mixing groups that do not move together is what makes the whole calmer than its parts.'
+      - 'You only buy (no short selling) and never borrow: the weights are zero or positive and add up to 100%.'
+      it:
+      - 'I pezzi sono ETF, fondi negoziati come azioni che replicano un indice e sono vendibili nell''UE (UCITS). Appartengono a gruppi che si comportano in modo diverso: azioni, obbligazioni, oro e un fondo monetario. Unire gruppi che non si muovono insieme rende il tutto più calmo delle singole parti.'
+      - 'Si compra soltanto (niente vendite allo scoperto) e non ci si indebita mai: i pesi sono zero o positivi e sommano al 100%.'
+    intermediate:
+      en:
+      - 'ETFs are picked inside each group by fixed rules: eligible funds only, quoted in EUR, enough price history; funds with a correlation of 0.90 or more count as the same exposure and only one is kept; then the next funds are the ones least correlated with those already chosen. The cash-like ETF is used only to lower risk.'
+      - This portfolio uses {n_assets} ETFs. Weights are long-only and sum to 100%.
+      it:
+      - 'Gli ETF sono scelti dentro ogni gruppo con regole fisse: solo fondi idonei, quotati in EUR, con abbastanza storia di prezzi; i fondi con correlazione 0,90 o più contano come la stessa esposizione e ne resta uno solo; poi i successivi sono quelli meno correlati con quelli già scelti. L''ETF monetario serve solo a ridurre il rischio.'
+      - Questo portafoglio usa {n_assets} ETF. I pesi sono solo lunghi e sommano al 100%.
+    expert:
+      en:
+      - 'Selection per class (equity, bond, real = gold, cash-like): eligibility flags, EUR quote, minimum history; similarity rho_ij on daily local returns, distance 1 - rho_ij, average-linkage clustering cut at rho_max = 0.90 and the medoid of each cluster is kept; first holding by scope and representativeness, next holdings by maximin diversification (lowest maximum correlation with those chosen); at most 2 equity, 2 bond, 1 real. Ties are broken by id, which hides an arbitrary choice.'
+      - 'Constraints: w_i >= 0, sum w_i = 1, no leverage. {n_assets} ETFs in this result.'
+      it:
+      - 'Selezione per classe (azioni, obbligazioni, reale = oro, monetario): flag di idoneità, quotazione in EUR, storia minima; similarità rho_ij sui rendimenti giornalieri in valuta locale, distanza 1 - rho_ij, clustering average-linkage tagliato a rho_max = 0,90 e si tiene il medoide di ogni gruppo; primo titolo per ambito e rappresentatività, successivi per diversificazione maximin (minima correlazione massima con quelli scelti); al massimo 2 azionari, 2 obbligazionari, 1 reale. Le parità si risolvono per id, il che nasconde una scelta arbitraria.'
+      - 'Vincoli: w_i >= 0, somma w_i = 1, nessuna leva. {n_assets} ETF in questo risultato.'
+- id: risk_estimate
+  title:
+    en: 3. How risk is measured
+    it: 3. Come si misura il rischio
+  body:
+    beginner:
+      en:
+      - 'Risk here means how much the value goes up and down. It is estimated from past daily prices: how much each ETF moves and how much pairs of ETFs move together. Funds that move together add up their risk; funds that do not, cancel part of it.'
+      - Money is counted in PLN, so the EUR/PLN exchange rate is part of the swings. In this result about {fx} of the swings come from the currency.
+      it:
+      - 'Qui rischio significa quanto il valore sale e scende. Si stima dai prezzi giornalieri passati: quanto si muove ogni ETF e quanto si muovono insieme le coppie di ETF. I fondi che si muovono insieme sommano il loro rischio; quelli che non lo fanno ne annullano una parte.'
+      - Il denaro è contato in PLN, quindi il cambio EUR/PLN fa parte delle oscillazioni. In questo risultato circa {fx} delle oscillazioni viene dal cambio.
+    intermediate:
+      en:
+      - 'We build a table (the covariance matrix) with the variance of each ETF and the covariance of each pair. Because a few years of data give a noisy table, it is stabilised with Ledoit-Wolf shrinkage: extreme values are pulled towards a simple average, which makes the weights less jumpy.'
+      - 'The risk of the portfolio is its volatility, the square root of w'' S w, where w are the weights and S the table. The share of risk of each ETF is w_i (S w)_i / (w'' S w): an ETF with 10% of the money can carry 40% of the risk.'
+      it:
+      - 'Costruiamo una tabella (la matrice di covarianza) con la varianza di ogni ETF e la covarianza di ogni coppia. Poiché pochi anni di dati danno una tabella rumorosa, la stabilizziamo con lo shrinkage di Ledoit-Wolf: i valori estremi sono avvicinati a una media semplice, il che rende i pesi meno instabili.'
+      - 'Il rischio del portafoglio è la sua volatilità, la radice di w'' S w, dove w sono i pesi e S la tabella. La quota di rischio di ogni ETF è w_i (S w)_i / (w'' S w): un ETF con il 10% dei soldi può portare il 40% del rischio.'
+    expert:
+      en:
+      - 'Daily PLN returns on a common window. Ledoit-Wolf: Sigma_hat = (1 - delta) S + delta mu I, mu = tr(S)/p, delta = min(b^2, d^2) / d^2 with d^2 = ||S - mu I||_F^2 and b^2 the estimated noise of S; delta in [0,1], the matrix is positive definite.'
+      - 'Portfolio volatility sigma_p = sqrt(w'' Sigma w). Euler decomposition: sigma_p = sum_i RC_i with RC_i = w_i (Sigma w)_i / sigma_p, so the risk shares RC_i / sigma_p add up to 1. FX: in log returns l_pln = l_loc + l_fx, hence FX share = Cov(l_pln, l_fx) / Var(l_pln). Here sigma_p = {vol}, FX share = {fx}.'
+      it:
+      - 'Rendimenti giornalieri in PLN su una finestra comune. Ledoit-Wolf: Sigma_hat = (1 - delta) S + delta mu I, mu = tr(S)/p, delta = min(b^2, d^2) / d^2 con d^2 = ||S - mu I||_F^2 e b^2 il rumore stimato di S; delta in [0,1], la matrice è definita positiva.'
+      - 'Volatilità del portafoglio sigma_p = radice(w'' Sigma w). Scomposizione di Eulero: sigma_p = somma_i RC_i con RC_i = w_i (Sigma w)_i / sigma_p, quindi le quote di rischio RC_i / sigma_p sommano a 1. FX: nei rendimenti logaritmici l_pln = l_loc + l_fx, quindi quota FX = Cov(l_pln, l_fx) / Var(l_pln). Qui sigma_p = {vol}, quota FX = {fx}.'
+- id: method
+  title:
+    en: 4. How the weights are decided
+    it: 4. Come si decidono i pesi
+  body:
+    beginner:
+      en:
+      - 'Method used: {method}. {m_idea}'
+      it:
+      - 'Metodo usato: {method}. {m_idea}'
+    intermediate:
+      en:
+      - 'Method used: {method}. {m_idea}'
+      - 'In short: {m_formula}'
+      it:
+      - 'Metodo usato: {method}. {m_idea}'
+      - 'In breve: {m_formula}'
+    expert:
+      en:
+      - 'Method used: {method}. {m_idea}'
+      - '{m_formula}'
+      - '{m_detail}'
+      it:
+      - 'Metodo usato: {method}. {m_idea}'
+      - '{m_formula}'
+      - '{m_detail}'
+- id: scaling
+  title:
+    en: 5. Matching your volatility target
+    it: 5. Raggiungere la tua volatilità obiettivo
+  body:
+    beginner:
+      en:
+      - The risky mix is then blended with the cash-like fund to hit your target swing of {target_vol} a year, without borrowing. Here {k} of the money is in the risky mix and the rest in the cash-like fund. The resulting swing is {vol}. {target_note}
+      it:
+      - Il mix rischioso viene poi miscelato con il fondo monetario per raggiungere l'oscillazione obiettivo di {target_vol} all'anno, senza indebitarsi. Qui {k} dei soldi è nel mix rischioso e il resto nel fondo monetario. L'oscillazione risultante è {vol}. {target_note}
+    intermediate:
+      en:
+      - 'The risky mix is blended with the cash-like fund: the largest share k of money kept in the risky mix such that the volatility does not exceed {target_vol}, with no leverage. Here k = {k} and the volatility is {vol}. {target_note}'
+      it:
+      - 'Il mix rischioso è miscelato con il fondo monetario: la quota massima k di denaro tenuta nel mix rischioso tale che la volatilità non superi {target_vol}, senza leva. Qui k = {k} e la volatilità è {vol}. {target_note}'
+    expert:
+      en:
+      - 'w(k) = k w_risky + (1 - k) e_c, with k* = max{{k in [0,1] : sigma_p(w(k)) <= sigma*}}, on a grid of 1001 values and the exact covariance (the cash-like ETF has its own EUR/PLN risk of about 6%). Here sigma* = {target_vol}, k* = {k}, sigma_p = {vol}. {target_note}'
+      - Then caps are applied (ETF <= {max_weight}, equity <= {equity_cap}); any excess goes to the cash-like ETF, so risk can only go down.
+      it:
+      - 'w(k) = k w_rischioso + (1 - k) e_c, con k* = max{{k in [0,1] : sigma_p(w(k)) <= sigma*}}, su una griglia di 1001 valori e con la covarianza esatta (l''ETF monetario ha un proprio rischio EUR/PLN di circa il 6%). Qui sigma* = {target_vol}, k* = {k}, sigma_p = {vol}. {target_note}'
+      - Poi si applicano i tetti (ETF <= {max_weight}, azioni <= {equity_cap}); l'eccesso va nell'ETF monetario, quindi il rischio può solo scendere.
+- id: limits
+  title:
+    en: 6. Checks against your limits
+    it: 6. Verifiche rispetto ai tuoi limiti
+  body:
+    beginner:
+      en:
+      - 'The result is checked against the limits of your profile and each line gets a colour: OK, Watch or Outside. Volatility is {vol}, shares are {equity_w}, the biggest ETF is {top_weight}. Overall status: {overall}.'
+      - 'Two risk numbers are measured on the past: the worst daily loss that happened about 1 day in 100 (VaR 99%: {var}) and the worst fall from a peak ({max_dd}). They describe what happened, not what will happen.'
+      it:
+      - 'Il risultato è confrontato con i limiti del tuo profilo e ogni riga ha un colore: OK, Attenzione o Fuori limite. La volatilità è {vol}, le azioni sono {equity_w}, l''ETF più grande è {top_weight}. Stato complessivo: {overall}.'
+      - 'Due numeri di rischio sono misurati sul passato: la peggior perdita giornaliera avvenuta circa 1 giorno su 100 (VaR 99%: {var}) e il peggior calo da un massimo ({max_dd}). Descrivono cosa è successo, non cosa succederà.'
+    intermediate:
+      en:
+      - 'Limits: volatility within about 1 point of the target, equity <= {equity_cap}, largest ETF <= {max_weight}, EUR/PLN share <= {fx_cap}, gap between the risk share of each class and its budget <= 10 points, historical VaR 99% not above the VaR of a normal portfolio at the target volatility, and the worst historical drawdown not worse than the review level {dd_review}. Overall status: {overall}.'
+      - VaR 99% 1-day (historical, in-sample) = {var}; Expected Shortfall 99% (average loss beyond the VaR) = {es}; worst drawdown = {max_dd}.
+      it:
+      - 'Limiti: volatilità entro circa 1 punto dall''obiettivo, azioni <= {equity_cap}, ETF maggiore <= {max_weight}, quota EUR/PLN <= {fx_cap}, scarto tra quota di rischio di ogni classe e suo budget <= 10 punti, VaR storico 99% non sopra il VaR di un portafoglio normale alla volatilità obiettivo, e peggior drawdown storico non peggiore del livello di revisione {dd_review}. Stato complessivo: {overall}.'
+      - VaR 99% a 1 giorno (storico, in-sample) = {var}; Expected Shortfall 99% (perdita media oltre il VaR) = {es}; peggior drawdown = {max_dd}.
+    expert:
+      en:
+      - 'Limit values: sigma_p in [sigma* - 1pt, sigma* + 1pt]; equity weight <= {equity_cap}; max w_i <= {max_weight}; FX share <= {fx_cap}; class risk gap <= 10pt; VaR_hist(99%) <= z_0.99 sigma* / sqrt(252) with z = 2.326 (Gaussian VaR at the target); drawdown >= {dd_review}. Status OK / Watch (inside an amber margin of the bound) / Outside. Overall: {overall}.'
+      - 'VaR_hist = {var} (empirical 1% quantile of daily PLN returns), ES = {es} (mean of the returns below it), max drawdown = {max_dd}. All in-sample: a worse path than the sample can occur and the Gaussian VaR understates tail risk (fat tails, volatility clustering).'
+      it:
+      - 'Valori dei limiti: sigma_p in [sigma* - 1pt, sigma* + 1pt]; peso azionario <= {equity_cap}; max w_i <= {max_weight}; quota FX <= {fx_cap}; scarto di rischio per classe <= 10pt; VaR_storico(99%) <= z_0,99 sigma* / radice(252) con z = 2,326 (VaR gaussiano all''obiettivo); drawdown >= {dd_review}. Stato OK / Attenzione (dentro un margine ambra dalla soglia) / Fuori limite. Complessivo: {overall}.'
+      - 'VaR_storico = {var} (quantile empirico 1% dei rendimenti giornalieri in PLN), ES = {es} (media dei rendimenti sotto di esso), drawdown massimo = {max_dd}. Tutto in-sample: può verificarsi un percorso peggiore del campione e il VaR gaussiano sottostima il rischio di coda (code spesse, volatilità a grappoli).'
+- id: best
+  title:
+    en: 7. Is this the best portfolio? Best for what?
+    it: 7. È il portafoglio migliore? Migliore per cosa?
+  body:
+    beginner:
+      en:
+      - 'There is no portfolio that is best for everyone, and none that is sure to earn more. This one is the best for you under a stated criterion: among the mixes that respect your limits, it spreads the risk across the groups in planned proportions, so no single group dominates.'
+      - 'It is not chosen for past returns, because choosing by past returns mostly picks luck. You can try other methods in the advanced menu: they give other mixes, and none is proven better for the future.'
+      it:
+      - 'Non esiste un portafoglio migliore per tutti, né uno che garantisca di guadagnare di più. Questo è il migliore per te secondo un criterio dichiarato: tra i mix che rispettano i tuoi limiti, distribuisce il rischio tra i gruppi in proporzioni pianificate, così nessun gruppo domina.'
+      - 'Non è scelto in base ai rendimenti passati, perché scegliere in base ai rendimenti passati spesso premia la fortuna. Puoi provare altri metodi nel menu avanzato: danno altri mix e nessuno è dimostrato migliore per il futuro.'
+    intermediate:
+      en:
+      - The criterion is risk balance, not return. Equal weight ignores risk, inverse volatility ignores correlations, minimum variance tends to concentrate in few assets, risk parity treats all assets alike, hierarchical risk parity uses the clustering of similar assets, risk budgeting lets us decide how much risk each group should carry. Here the group budgets were decided in advance, not tuned on results.
+      - 'No expected returns are used: forecasts of returns are the least reliable input, and an optimiser amplifies their errors. The price of this choice is that the method has no view of which assets will earn more.'
+      it:
+      - Il criterio è l'equilibrio del rischio, non il rendimento. Pesi uguali ignora il rischio, volatilità inversa ignora le correlazioni, minima varianza tende a concentrarsi in pochi asset, risk parity tratta tutti gli asset allo stesso modo, HRP usa il raggruppamento degli asset simili, il budget di rischio ci lascia decidere quanto rischio deve portare ogni gruppo. Qui i budget dei gruppi sono stati decisi in anticipo, non regolati sui risultati.
+      - 'Non si usano rendimenti attesi: le previsioni di rendimento sono l''input meno affidabile e un ottimizzatore ne amplifica gli errori. Il prezzo di questa scelta è che il metodo non ha un''opinione su quali asset renderanno di più.'
+    expert:
+      en:
+      - 'Criterion (risk budgeting, Spinu 2013): w* = argmin over w > 0 of 0.5 w'' Sigma w - sum_i b_i ln(w_i), whose solution has risk shares RC_i / sigma_p = b_i; it is convex, long-only, and needs only Sigma. This is a statement about risk allocation, not about optimality of return or Sharpe ratio: without mu, nothing is claimed about the expected return per unit of risk.'
+      - 'Why not mean-variance: its weights are very sensitive to the estimate of mu, whose error dominates the estimation error of Sigma (Michaud 1989); Black-Litterman or a view on mu is deliberately left out of this site. Methods are compared by the size of differences against bootstrap noise, never as forecasts; with the same history for all of them, any ranking is partly in-sample.'
+      it:
+      - 'Criterio (budget di rischio, Spinu 2013): w* = argmin su w > 0 di 0,5 w'' Sigma w - somma_i b_i ln(w_i), la cui soluzione ha quote di rischio RC_i / sigma_p = b_i; è convesso, solo lungo e richiede solo Sigma. È una affermazione sull''allocazione del rischio, non sull''ottimalità di rendimento o di Sharpe: senza mu non si afferma nulla sul rendimento atteso per unità di rischio.'
+      - 'Perché non media-varianza: i suoi pesi sono molto sensibili alla stima di mu, il cui errore domina quello di Sigma (Michaud 1989); Black-Litterman o una vista su mu sono volutamente esclusi da questo sito. I metodi si confrontano sulla dimensione delle differenze rispetto al rumore del bootstrap, mai come previsioni; con la stessa storia per tutti, ogni classifica è in parte in-sample.'
+- id: weak
+  title:
+    en: 8. What can go wrong
+    it: 8. Cosa può andare storto
+  body:
+    beginner:
+      en:
+      - Everything above is learned from a short stretch of past data, and the future can be different. A real fall can be deeper than the one in the data, and funds that moved apart can fall together in a crisis. Taxes and costs are not included. This is a study, not advice.
+      it:
+      - Tutto ciò che hai visto è imparato da un breve tratto di dati passati, e il futuro può essere diverso. Un calo reale può essere più profondo di quello nei dati, e fondi che si muovevano separati possono scendere insieme in una crisi. Tasse e costi non sono inclusi. È uno studio, non una consulenza.
+    intermediate:
+      en:
+      - 'Main weak points: a short history; correlations that rise towards 1 in crises; one past sample for everything (no hold-out); free data with known glitches; EUR/PLN risk that cannot be removed with these ETFs; no taxes, fees or trading costs; a questionnaire is not a suitability assessment.'
+      it:
+      - 'Punti deboli principali: storia breve; correlazioni che salgono verso 1 nelle crisi; un solo campione passato per tutto (nessun hold-out); dati gratuiti con anomalie note; rischio EUR/PLN non eliminabile con questi ETF; niente tasse, commissioni o costi di trading; un questionario non è una valutazione di adeguatezza.'
+    expert:
+      en:
+      - Estimation error in Sigma (shrinkage reduces it, does not remove it); in-sample VaR, ES and drawdown that depend on one history (one 2022, one COVID); Gaussian VaR that understates the tails; heuristics that are not estimated (drawdown = 1.8 x volatility, the rank bands, the 14% cap); multiple comparison of methods on the same data; no transaction costs, taxes or EUR/PLN carry in the weights. Limits are monitored; some (FX share) are not constraints of the optimiser.
+      it:
+      - Errore di stima di Sigma (lo shrinkage lo riduce, non lo elimina); VaR, ES e drawdown in-sample che dipendono da una sola storia (un solo 2022, un solo COVID); VaR gaussiano che sottostima le code; euristiche non stimate (drawdown = 1,8 x volatilità, le fasce di rango, il tetto 14%); confronto multiplo di metodi sugli stessi dati; nessun costo di transazione, tasse o carry EUR/PLN nei pesi. I limiti sono monitorati; alcuni (quota FX) non sono vincoli dell'ottimizzatore.
+methods:
+  risk_budget:
+    idea:
+      en: It gives each group of ETFs a planned share of the total risk (for example shares 60%, bonds 28%, gold 12%) and finds the weights that deliver exactly those shares. The group shares were decided in advance and are not tuned on results.
+      it: Assegna a ogni gruppo di ETF una quota pianificata del rischio totale (per esempio azioni 60%, obbligazioni 28%, oro 12%) e trova i pesi che danno esattamente quelle quote. Le quote dei gruppi sono state decise in anticipo e non sono regolate sui risultati.
+    formula:
+      en: Find weights so that the risk share of each ETF equals its planned share b_i.
+      it: Trova i pesi in modo che la quota di rischio di ogni ETF sia uguale alla sua quota pianificata b_i.
+    detail:
+      en: 'Solve min over w > 0 of 0.5 w'' Sigma w - sum_i b_i ln w_i (convex, L-BFGS-B with analytic gradient); first-order condition w_i (Sigma w)_i = b_i; then rescale to sum 1. Class budgets are split inside the class: the first ETF gets (1 - s) of the class budget and the others share s equally.'
+      it: 'Si risolve min su w > 0 di 0,5 w'' Sigma w - somma_i b_i ln w_i (convesso, L-BFGS-B con gradiente analitico); condizione del primo ordine w_i (Sigma w)_i = b_i; poi si riscala a somma 1. I budget di classe sono divisi dentro la classe: il primo ETF prende (1 - s) del budget e gli altri si dividono s in parti uguali.'
+  equal_weight:
+    idea:
+      en: Every ETF gets the same share of money. Simple and hard to get wrong, but it ignores how risky each one is.
+      it: Ogni ETF riceve la stessa quota di denaro. Semplice e difficile da sbagliare, ma ignora quanto è rischioso ciascuno.
+    formula:
+      en: Each of n ETFs gets 1/n.
+      it: Ognuno degli n ETF riceve 1/n.
+    detail:
+      en: w_i = 1/n. No estimation at all, so no estimation error; but risk is dominated by the most volatile assets.
+      it: w_i = 1/n. Nessuna stima, quindi nessun errore di stima; ma il rischio è dominato dagli asset più volatili.
+  inverse_vol:
+    idea:
+      en: Calmer ETFs get more money and more volatile ones less, so that each one contributes a similar amount of swing. It ignores how ETFs move together.
+      it: Gli ETF più calmi ricevono più denaro e quelli più volatili meno, così che ognuno contribuisca con un'oscillazione simile. Ignora come gli ETF si muovono insieme.
+    formula:
+      en: Weight proportional to 1 / volatility of each ETF.
+      it: Peso proporzionale a 1 / volatilità di ciascun ETF.
+    detail:
+      en: w_i proportional to 1 / sigma_i. Ignores correlations; it equals risk parity only if all correlations are equal.
+      it: w_i proporzionale a 1 / sigma_i. Ignora le correlazioni; coincide con il risk parity solo se tutte le correlazioni sono uguali.
+  risk_parity:
+    idea:
+      en: Every ETF carries the same share of the total risk. It takes into account how ETFs move together, not only how volatile each is.
+      it: Ogni ETF porta la stessa quota del rischio totale. Tiene conto di come gli ETF si muovono insieme, non solo di quanto è volatile ciascuno.
+    formula:
+      en: Weights such that all risk shares are equal (1/n each).
+      it: Pesi tali che tutte le quote di rischio siano uguali (1/n ciascuna).
+    detail:
+      en: 'Risk budgeting with b_i = 1/n: w_i (Sigma w)_i equal for all i (equal risk contribution). Solved with the same convex problem as the risk budget.'
+      it: 'Budget di rischio con b_i = 1/n: w_i (Sigma w)_i uguale per tutti gli i (contributo al rischio uguale). Risolto con lo stesso problema convesso del budget di rischio.'
+  min_variance:
+    idea:
+      en: It looks for the mix that swings the least, with a cap on each ETF. It can concentrate in a few calm assets and is sensitive to estimation errors.
+      it: Cerca il mix che oscilla di meno, con un tetto per ciascun ETF. Può concentrarsi in pochi asset calmi ed è sensibile agli errori di stima.
+    formula:
+      en: Minimise the total swing, with no ETF above the cap.
+      it: Minimizza l'oscillazione totale, con nessun ETF sopra il tetto.
+    detail:
+      en: min w' Sigma w subject to sum w = 1 and 0 <= w_i <= cap (SLSQP). Without the cap it concentrates in one or two assets; with it, it sits at the cap on the calmest ones.
+      it: min w' Sigma w con somma w = 1 e 0 <= w_i <= tetto (SLSQP). Senza tetto si concentra in uno o due asset; con il tetto si ferma al tetto sui più calmi.
+  hrp:
+    idea:
+      en: 'It groups ETFs that behave alike into a tree, then splits the money from the top: similar ETFs share a slice, different groups get slices according to their risk. No heavy mathematics, so it is stable.'
+      it: 'Raggruppa gli ETF che si comportano in modo simile in un albero, poi divide il denaro dall''alto: gli ETF simili si dividono una fetta, i gruppi diversi ricevono fette in base al rischio. Niente matematica pesante, quindi è stabile.'
+    formula:
+      en: Cluster by correlation, then split risk down the tree.
+      it: Raggruppa per correlazione, poi dividi il rischio scendendo lungo l'albero.
+    detail:
+      en: 'Hierarchical Risk Parity (Lopez de Prado 2016): distance d_ij = sqrt(0.5 (1 - rho_ij)); single-linkage ordering; recursive bisection with inverse-variance weights inside each half, V_L = w_L'' Sigma_LL w_L, alpha = 1 - V_L / (V_L + V_R); weights of L multiplied by alpha, those of R by 1 - alpha. No matrix inversion.'
+      it: 'Hierarchical Risk Parity (Lopez de Prado 2016): distanza d_ij = radice(0,5 (1 - rho_ij)); ordinamento single-linkage; bisezione ricorsiva con pesi a varianza inversa dentro ogni metà, V_L = w_L'' Sigma_LL w_L, alpha = 1 - V_L / (V_L + V_R); i pesi di L moltiplicati per alpha, quelli di R per 1 - alpha. Nessuna inversione di matrice.'
+target_notes:
+  on_target:
+    en: The target is reached.
+    it: L'obiettivo è raggiunto.
+  below_target:
+    en: 'With these limits the target cannot be reached: the result swings less than the target.'
+    it: 'Con questi limiti l''obiettivo non può essere raggiunto: il risultato oscilla meno dell''obiettivo.'
+  above_floor:
+    en: 'These ETFs cannot be made calmer than the target: the result swings more than the target.'
+    it: 'Questi ETF non possono essere resi più calmi dell''obiettivo: il risultato oscilla più dell''obiettivo.'

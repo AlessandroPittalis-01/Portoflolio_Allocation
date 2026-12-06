@@ -15,8 +15,12 @@ class _Strict(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+Level = Literal["beginner", "intermediate", "expert"]
+
+
 class Options(_Strict):
     method: Method = "risk_budget"
+    explain_level: Level | None = None          # level of the final explanation; default = the level of the questionnaire
 
 
 class AllocateRequest(_Strict):
@@ -34,6 +38,7 @@ class ProfileOut(BaseModel):
     max_weight_per_etf: float
     dd_alert: float
     dd_review: float
+    fx_cap: float
     why: list[str]
 
 
@@ -65,6 +70,18 @@ class LimitOut(BaseModel):
     status: Status
 
 
+class ExplanationStep(BaseModel):
+    id: str
+    title: str
+    body: list[str]            # paragraphs
+
+
+class ExplanationOut(BaseModel):
+    level: Level
+    title: str
+    steps: list[ExplanationStep]
+
+
 class AllocateResponse(BaseModel):
     schema_version: Literal["1"]
     request_id: str
@@ -79,6 +96,7 @@ class AllocateResponse(BaseModel):
     overall_status: Status
     warnings: list[str]
     how_to: list[str]
+    explanation: ExplanationOut
     is_demo: bool
     disclaimer_id: str
     disclaimer: str
@@ -95,6 +113,7 @@ class QuestionOut(BaseModel):
     required: bool
     text: str
     help: str | None
+    explain: str
     unit: str | None
     min: float | None
     max: float | None

@@ -86,14 +86,21 @@ def _check(raw: dict) -> None:
             need_langs(q.get(field), f"questions.{qid}.{field}")
         if "help" in q:
             need_langs(q["help"], f"questions.{qid}.help")
+        need_langs(q.get("explain"), f"questions.{qid}.explain")          # every question explains which limit it sets
+        if "explain_expert" in q:
+            need_langs(q["explain_expert"], f"questions.{qid}.explain_expert")
         if q["type"] == "choice":
             opts = q.get("options") or []
             if len(opts) < 2 or len({o["id"] for o in opts}) != len(opts):
                 raise ValueError(f"questionnaire.yaml: question '{qid}' needs at least 2 options with different ids")
             for o in opts:
                 need_langs(o["text"], f"questions.{qid}.options.{o['id']}.text")
-                if o.get("rank") not in range(len(raw["rank_profiles"])):
+                if "rank" not in o and "fx_cap" not in o:
+                    raise ValueError(f"questionnaire.yaml: option '{o['id']}' of '{qid}' needs a rank or an fx_cap")
+                if "rank" in o and o["rank"] not in range(len(raw["rank_profiles"])):
                     raise ValueError(f"questionnaire.yaml: option '{o['id']}' of '{qid}' needs a rank in 0..{len(raw['rank_profiles']) - 1}")
+                if "fx_cap" in o and not 0 < o["fx_cap"] < 1:
+                    raise ValueError(f"questionnaire.yaml: option '{o['id']}' of '{qid}' has fx_cap outside (0, 1)")
         if q["type"] in ("integer", "number") and ("min" not in q or "max" not in q or q["min"] >= q["max"]):
             raise ValueError(f"questionnaire.yaml: question '{qid}' needs min < max")
 
@@ -114,7 +121,8 @@ def describe(q: Questionnaire, level: str, lang: str) -> dict:
     out = []
     for qid, spec in q.questions_for(level).items():
         item = {"id": qid, "type": spec["type"], "required": bool(spec.get("required", True)), "text": q.text(spec["text"], lang),
-                "help": q.text(spec["help"], lang) if "help" in spec else None, "unit": spec.get("unit"),
+                "help": q.text(spec["help"], lang) if "help" in spec else None,
+                "explain": q.text(spec["explain_expert"] if level == "expert" and "explain_expert" in spec else spec["explain"], lang), "unit": spec.get("unit"),
                 "min": spec.get("min"), "max": spec.get("max"), "options": None}
         if spec["type"] == "choice":
             item["options"] = [{"id": o["id"], "text": q.text(o["text"], lang)} for o in spec["options"]]

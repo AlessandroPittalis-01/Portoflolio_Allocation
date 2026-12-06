@@ -150,3 +150,9 @@ Playwright (landing, three levels, validation, info buttons, language switch, to
 - Landing: three modules (allocation open; instrument risk metrics and equity research 'coming soon'), each with an info button.
 - `config/info.yaml` topics have `kind` (decision | definition) and `category`; `GET /v1/info` returns both. A Glossary view (header button) lists every topic by category.
 - Rule: any new heading or column that names a concept gets an info topic; `tests/test_site_guard.py` and the browser tests enforce it.
+
+## v0.5 - longer questionnaire and final explanation
+
+- Questions: beginner 6, intermediate 8, expert 11. Every question has `explain` (and optionally `explain_expert`) shown under it.
+- `POST /v1/allocate` returns `explanation` (8 steps, level = `options.explain_level` or the questionnaire level) and `profile.fx_cap`.
+- Texts: `config/explanation.yaml`; rendering and placeholders: `prm.service.explain`; tests render every method x level x language.

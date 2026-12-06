@@ -27,6 +27,7 @@ class Mapped:
     rank: int                    # rank of the ceiling (0 prudent .. 2 dynamic)
     why: list[Note]
     warnings: list[Note]
+    fx_cap: float | None = None  # limit on the EUR/PLN share of variance chosen by the investor (None = default of limits.yaml)
 
 
 def _pct(x: float, digits: int = 1) -> str:
@@ -60,7 +61,10 @@ def _ranks(q: Questionnaire, level: str, a: dict) -> tuple[list[int], list[Note]
         if qid not in a:
             continue
         if spec["type"] == "choice":
-            r = int(next(o["rank"] for o in spec["options"] if o["id"] == a[qid]))
+            opt = next(o for o in spec["options"] if o["id"] == a[qid])
+            if "rank" not in opt:                       # e.g. the currency question: it sets a limit, not a rank
+                continue
+            r = int(opt["rank"])
         elif "bands" in spec:
             r = band_rank(a[qid], spec["bands"])
         else:
@@ -73,15 +77,27 @@ def _ranks(q: Questionnaire, level: str, a: dict) -> tuple[list[int], list[Note]
     return ranks, why
 
 
+def _fx_cap(q: Questionnaire, level: str, a: dict) -> float | None:
+    for qid, spec in q.questions_for(level).items():
+        if spec["type"] == "choice" and qid in a:
+            for o in spec["options"]:
+                if o["id"] == a[qid] and "fx_cap" in o:
+                    return float(o["fx_cap"])
+    return None
+
+
 def map_answers(q: Questionnaire, level: str, answers: dict, anchors: dict[str, Profile]) -> Mapped:
     """``answers`` must already be validated (``validate_answers``)."""
     names = q.rank_profiles
     ranks, why = _ranks(q, level, answers)
     rank = min(ranks)
     ceiling = anchors[names[rank]]
+    fx_cap = _fx_cap(q, level, answers)
+    if fx_cap is not None:
+        why.append(("why_fx_cap", {"cap": _pct(fx_cap, 0)}))
     if level != "expert":
         why.append(("why_most_prudent", {"profile": names[rank]}))
-        return Mapped(ceiling, rank, why, [])
+        return Mapped(ceiling, rank, why, [], fx_cap)
 
     p = q.expert
     warnings: list[Note] = []
@@ -115,4 +131,4 @@ def map_answers(q: Questionnaire, level: str, answers: dict, anchors: dict[str, 
         equity_cap=round(float(equity), 4), rebalance_band_pp=ceiling.rebalance_band_pp, stop_contributing_dd=dd,
     )
     validate_profile(profile)
-    return Mapped(profile, rank, why, warnings)
+    return Mapped(profile, rank, why, warnings, fx_cap)

@@ -120,7 +120,8 @@
     }
     return h("div", { class: "card q", "data-q": q.id },
       h("div", { class: "row between" }, label, infoButton(q.id, q.text)),
-      q.help ? h("p", { class: "muted" }, q.help) : null, control, h("div", { class: "error", id: id + "-e", role: "alert", hidden: true }));
+      q.help ? h("p", { class: "muted" }, q.help) : null,
+      q.explain ? h("div", { class: "why-ask", "data-explain": q.id }, h("strong", {}, t("why_ask") + " "), q.explain) : null, control, h("div", { class: "error", id: id + "-e", role: "alert", hidden: true }));
   }
 
   function readValues() {
@@ -222,6 +223,7 @@
           h("td", { class: "num" }, L.pct(x.value, x.id === "var99_1d" ? 2 : 1)), h("td", {}, L.boundsText(x)), h("td", {}, statusBadge(x.status)),
           h("td", {}, info(x.id === "equity_cap" ? "equity_weight" : x.id, x.label)))), "limits")),
       h("div", { class: "card" }, hd(t("howto"), "how_to_build"), h("ol", { id: "howto" }, r.how_to.map((x) => h("li", {}, x)))),
+      renderExplanation(r),
       h("div", { class: "card concepts", id: "concepts" }, h("h2", { class: "plain" }, t("concepts_title")),
         h("ul", { class: "chips" }, CONCEPTS.map((c) => h("li", {}, h("span", {}, state.info[c] ? state.info[c].title : c), " ", info(c, state.info[c] ? state.info[c].title : c))))),
       h("div", { class: "card notice", id: "result-notice" }, h("p", {}, r.disclaimer), h("p", { class: "muted" }, info("in_sample", t("info_insample")), " " + t("info_insample") + "  ", info("general_data", t("info_data")), " " + t("info_data"))),
@@ -230,6 +232,28 @@
     sec.querySelectorAll("i[data-w]").forEach((i) => { i.style.width = Math.round(Number(i.dataset.w) * 100) + "%"; });
     $("back").addEventListener("click", () => show("form"));
     $("print").addEventListener("click", () => window.print());
+  }
+
+  /* ---------------- final explanation (three levels) ---------------- */
+  function renderExplanation(r) {
+    const ex = r.explanation;
+    const levels = ["beginner", "intermediate", "expert"];
+    return h("div", { class: "card explain", id: "explain", "data-level": ex.level },
+      h("h2", {}, ex.title, " ", infoButton("how_it_works", ex.title)),
+      h("div", { class: "row levels-switch", role: "group", "aria-label": t("explain_level") },
+        h("span", { class: "muted" }, t("explain_level") + ":"), infoButton("explain_levels", t("explain_level")),
+        ...levels.map((lv) => h("button", { type: "button", class: "button secondary small", "data-explain-level": lv, "aria-pressed": String(lv === ex.level) }, t("lvl_" + lv)))),
+      ...ex.steps.map((s) => h("section", { class: "step", "data-step": s.id }, h("h3", {}, s.title), s.body.map((p) => h("p", {}, p)))));
+  }
+  async function setExplainLevel(level) {
+    if (!state.lastRequest) return;
+    const req = Object.assign({}, state.lastRequest, { options: Object.assign({}, state.lastRequest.options, { explain_level: level }) });
+    try {
+      const r = await api.allocate(req);
+      state.lastRequest = req;
+      renderResult(r);
+      const box = $("explain"); box.scrollIntoView(); const btn = box.querySelector('[data-explain-level="' + level + '"]'); if (btn) btn.focus();
+    } catch (e) { /* keep the old explanation */ }
   }
 
   /* ---------------- info dialog ---------------- */
@@ -329,7 +353,10 @@
     renderChrome();
     try { await loadTexts(); } catch (e) { /* shown when the user starts */ }
     document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => setLanguage(b.dataset.lang)));
-    document.addEventListener("click", (ev) => { const b = ev.target.closest("button.info"); if (b) openInfo(b.dataset.topic); });
+    document.addEventListener("click", (ev) => {
+      const b = ev.target.closest("button.info"); if (b) return openInfo(b.dataset.topic);
+      const l = ev.target.closest("button[data-explain-level]"); if (l) setExplainLevel(l.dataset.explainLevel);
+    });
     $("form").addEventListener("submit", submit);
     $("btn-glossary").addEventListener("click", () => show("glossary"));
     $("method").addEventListener("change", () => { $("method-info").dataset.topic = $("method").value; });

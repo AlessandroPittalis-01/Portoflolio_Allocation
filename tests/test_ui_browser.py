@@ -97,6 +97,8 @@ class TestBrowser(unittest.TestCase):
         page.fill("#q-horizon_years", horizon)
         page.check(f"input[name=loss_reaction][value={reaction}]")
         page.check("input[name=needs_money_within_3y][value=false]")
+        for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth")):
+            page.check(f"input[name={qid}][value={val}]")
 
     def test_landing_banners_modules_and_notice(self):
         page = self.open()
@@ -139,7 +141,7 @@ class TestBrowser(unittest.TestCase):
         page.check("#level-beginner")
         page.wait_for_selector("#q-horizon_years")
         page.click("#submit")
-        self.assertEqual(page.locator(".q .error:not([hidden])").count(), 3)
+        self.assertEqual(page.locator(".q .error:not([hidden])").count(), 6)
         page.fill("#q-horizon_years", "99")
         page.click("#submit")
         self.assertIn("outside", page.inner_text("[data-q=horizon_years] .error"))
@@ -238,10 +240,59 @@ class TestBrowser(unittest.TestCase):
         page.fill("#q-var99_1d_tolerance", "1.5")
         page.fill("#q-max_drawdown_tolerance", "25")
         page.check("input[name=needs_money_within_3y][value=false]")
+        for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth")):
+            page.check(f"input[name={qid}][value={val}]")
+        page.check("input[name=past_loss_experience][value=held_calm]")
+        page.check("input[name=fx_tolerance][value=medium]")
         page.click("#submit")
         page.wait_for_selector("#weights-total")
         self.assertIn("Custom", page.inner_text("#profile-name"))
         self.assertIn("VaR", page.inner_text("#view-result"))
+        self.assertEqual(self.errors, [])
+
+    def test_every_question_explains_itself_on_screen_at_every_level(self):
+        page = self.open()
+        page.click("#start")
+        expected = {"beginner": 6, "intermediate": 8, "expert": 11}
+        for level, n in expected.items():
+            page.check(f"#level-{level}")
+            page.wait_for_selector(f"#questions .q:nth-child({n})")
+            self.assertEqual(page.locator("#questions .q").count(), n)
+            self.assertEqual(page.locator("#questions .why-ask").count(), n)          # visible, not hidden behind a click
+            for box in page.locator("#questions .why-ask").all():
+                self.assertTrue(box.is_visible())
+                self.assertGreater(len(box.inner_text()), 60)
+        self.assertIn("45%", page.inner_text("[data-q=fx_tolerance] .why-ask"))
+        self.assertEqual(self.errors, [])
+
+    def _result_for_beginner(self, page):
+        self.answer_beginner(page)
+        page.click("#submit")
+        page.wait_for_selector("#explain")
+
+    def test_final_explanation_follows_the_level_and_can_be_switched(self):
+        page = self.open()
+        self._result_for_beginner(page)
+        self.assertEqual(page.get_attribute("#explain", "data-level"), "beginner")
+        self.assertEqual(page.locator("#explain .step").count(), 8)
+        small = len(page.inner_text("#explain"))
+        self.assertNotIn("argmin", page.inner_text("#explain"))
+        page.click("[data-explain-level=expert]")
+        page.wait_for_selector("#explain[data-level=expert]")
+        self.assertIn("argmin", page.inner_text("#explain"))
+        self.assertGreater(len(page.inner_text("#explain")), small)
+        self.assertEqual(page.get_attribute("[data-explain-level=expert]", "aria-pressed"), "true")
+        self.assertIn("100.0%", page.inner_text("#weights-total"))                  # same result, only the text changed
+        self.assertEqual(self.errors, [])
+
+    def test_explanation_says_best_is_relative_and_switches_language(self):
+        page = self.open()
+        self._result_for_beginner(page)
+        self.assertIn("no portfolio that is best for everyone", page.inner_text("[data-step=best]"))
+        page.click(".lang button[data-lang=it]")
+        page.wait_for_selector("#explain h2:has-text('Come è stato costruito')")
+        self.assertIn("Non esiste un portafoglio migliore per tutti", page.inner_text("[data-step=best]"))
+        self.assertEqual(page.locator("#explain h2 button.info").count(), 1)
         self.assertEqual(self.errors, [])
 
     def test_service_down_shows_a_message(self):
@@ -272,6 +323,8 @@ class TestBrowserInvitationOnly(unittest.TestCase):
             page.fill("#q-horizon_years", "12")
             page.check("input[name=loss_reaction][value=wait]")
             page.check("input[name=needs_money_within_3y][value=false]")
+            for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth")):
+                page.check(f"input[name={qid}][value={val}]")
             page.click("#submit")
             page.wait_for_selector("#form-error:not([hidden])")
             self.assertIn("invitation", page.inner_text("#form-error"))
