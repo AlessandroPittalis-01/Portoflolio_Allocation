@@ -127,7 +127,7 @@ def render_markdown(checks: pd.DataFrame, profile: Profile, method: str, as_of: 
         lines.append(f"| {r.label} | {_fmt(r.id, r.value)} | {r.limit} | {r.status} | {r.origin} |")
     lines += ["", "How to read it: GREEN = inside the limit; AMBER = inside but close (look at it, no trade);",
               "RED = outside (formal review of the IPS). No limit triggers an automatic trade.",
-              "Origin `proposed` = limit suggested by the code and not yet confirmed by the owner (IPS decision 42).",
+              "Origin `decided` = confirmed by the owner (IPS decisions 42 and 45); `profile` = from config/profiles.yaml.",
               "The drawdown rows use the backtest series, because the real account is not in the data: with real",
               "contributions the same check must be run on the real time-weighted return.", ""]
     flagged = checks[checks["status"].isin([AMBER, RED])]
