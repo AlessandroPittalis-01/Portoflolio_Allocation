@@ -33,7 +33,7 @@ MIN_WEIGHT = 0.0005
 @lru_cache(maxsize=2)
 def _load(path: str) -> dict:
     raw = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
-    for key in ("check_steps", "decision", "cash", "formulas", "check_title", "compare_title", "methods", "reading"):
+    for key in ("check_steps", "decision", "cash", "formulas", "check_title", "compare_title", "methods", "reading", "your_notes"):
         if key not in raw:
             raise ValueError(f"portfolio_check.yaml: missing '{key}'")
     for lang in LANGS:
@@ -44,6 +44,9 @@ def _load(path: str) -> dict:
             for k, v in raw[grp].items():
                 if not v.get(lang):
                     raise ValueError(f"portfolio_check.yaml: {grp}.{k} lacks '{lang}'")
+        for k, v in raw["your_notes"].items():
+            if not v.get(lang):
+                raise ValueError(f"portfolio_check.yaml: your_notes.{k} lacks '{lang}'")
         if not raw["reading"].get(lang):
             raise ValueError(f"portfolio_check.yaml: reading lacks '{lang}'")
     for m in METHODS:
@@ -164,7 +167,7 @@ def build_check(ctx, alloc: Allocation, target: pd.Series, amounts: pd.Series, n
     cur_s, tgt_s = stats(cur_w, alloc, classes, budgets), stats(tgt, alloc, classes, budgets)
     rows_lim = limit_rows(vol=cur_s["_vol_model"], fx=cur_s["fx_share"], equity_w=cur_s["equity_weight"], max_w=cur_s["max_weight"],
                           gap=None, var99=cur_s["var99_1d"], max_dd=cur_s["max_dd"])
-    limits = [{"id": r["id"], "label": label(r["id"]), "note": limit_note_fn(r["id"]) if r["status"] in ("RED", "AMBER") else None, **r}
+    limits = [{"id": r["id"], "label": label(r["id"]), "note": (texts["your_notes"][r["id"]][lang] if r["id"] in texts["your_notes"] else limit_note_fn(r["id"])) if r["status"] in ("RED", "AMBER") else None, **r}
               for r in rows_lim]
     from prm.risk.limits import worst_status
     overall = worst_status([r["status"] for r in rows_lim if r["status"] != "N/A"] or ["N/A"])

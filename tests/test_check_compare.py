@@ -79,3 +79,26 @@ class TestCheckCompare(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestYourNotes(Base):
+    def test_notes_about_your_portfolio_do_not_claim_a_cap_was_applied(self):
+        c = self.client()
+        ids = [u["asset_id"] for u in c.get("/v1/universe").json()["etfs"]]
+        h = [{"asset_id": ids[0], "amount_pln": 60000}, {"asset_id": ids[1], "amount_pln": 40000}]
+        for lang in ("en", "it"):
+            j = c.post("/v1/allocate", json=body(holdings=h, language=lang)).json()["check"]
+            notes = {x["id"]: x["note"] for x in j["limits"] if x["note"]}
+            self.assertIn("max_weight", notes)
+            self.assertNotIn("should not happen", notes["max_weight"])
+            self.assertNotIn("non dovrebbe succedere", notes["max_weight"])
+
+
+class TestBuyLines(Base):
+    def test_buy_lines_start_on_their_own_line(self):
+        c = self.client()
+        ids = [u["asset_id"] for u in c.get("/v1/universe").json()["etfs"]]
+        h = [{"asset_id": ids[0], "amount_pln": 60000}, {"asset_id": ids[1], "amount_pln": 40000}]
+        j = c.post("/v1/allocate", json=body(holdings=h, new_cash_pln=1000)).json()["check"]
+        cash = [s for s in j["steps"] if s["id"] == "cashflow"][0]["body"][0]
+        self.assertIn(":\n", cash)

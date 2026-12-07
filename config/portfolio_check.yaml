@@ -8,10 +8,10 @@ check_steps:
     it: 1. Come si confronta il tuo portafoglio con il modello
   body:
     en:
-    - Your portfolio swings about {cur_vol} a year; the model swings {tgt_vol}. The EUR/PLN share of your swings is {cur_fx} (model {tgt_fx}) and your biggest ETF is {cur_max_w} (limit {max_weight}). Shares are {cur_equity} of your portfolio against {tgt_equity} in the model.
+    - 'Your portfolio swings about {cur_vol} a year; the model swings {tgt_vol}. The EUR/PLN share of your swings is {cur_fx} (model {tgt_fx}) and your biggest ETF is {cur_max_w} (limit {max_weight}). Share of equities: {cur_equity} in your portfolio, {tgt_equity} in the model.'
     - '{cur_outside}'
     it:
-    - Il tuo portafoglio oscilla circa {cur_vol} all'anno; il modello {tgt_vol}. La quota EUR/PLN delle tue oscillazioni è {cur_fx} (modello {tgt_fx}) e il tuo ETF più grande è {cur_max_w} (limite {max_weight}). Le azioni sono il {cur_equity} del tuo portafoglio contro il {tgt_equity} del modello.
+    - 'Il tuo portafoglio oscilla circa {cur_vol} all''anno; il modello {tgt_vol}. La quota EUR/PLN delle tue oscillazioni è {cur_fx} (modello {tgt_fx}) e il tuo ETF più grande è {cur_max_w} (limite {max_weight}). Quota azionaria: {cur_equity} nel tuo portafoglio, {tgt_equity} nel modello.'
     - '{cur_outside}'
 - id: decide
   title:
@@ -70,17 +70,24 @@ cash:
     en: If you add money later, buy first the ETFs that are most below their target. This moves you towards the target without selling anything, so there are no selling costs or taxes.
     it: Se aggiungi denaro in futuro, compra per primi gli ETF più sotto il loro obiettivo. Ti avvicina all'obiettivo senza vendere nulla, quindi senza costi di vendita né tasse.
   enough:
-    en: 'With {new_cash} of new money you can reach the target without selling: {buy_lines}'
-    it: 'Con {new_cash} di denaro nuovo puoi raggiungere l''obiettivo senza vendere: {buy_lines}'
+    en: "With {new_cash} of new money you can reach the target without selling:\n{buy_lines}"
+    it: "Con {new_cash} di denaro nuovo puoi raggiungere l'obiettivo senza vendere:\n{buy_lines}"
   partial:
-    en: 'With {new_cash} of new money you cannot reach the target without selling. Buying only the ETFs below target, in proportion to their shortfall, closes about {closed} of the gap: {buy_lines}'
-    it: 'Con {new_cash} di denaro nuovo non puoi raggiungere l''obiettivo senza vendere. Comprando solo gli ETF sotto obiettivo, in proporzione al loro scarto, chiudi circa il {closed} del divario: {buy_lines}'
+    en: "With {new_cash} of new money you cannot reach the target without selling. Buying only the ETFs below target, in proportion to their shortfall, closes about {closed} of the gap:\n{buy_lines}"
+    it: "Con {new_cash} di denaro nuovo non puoi raggiungere l'obiettivo senza vendere. Comprando solo gli ETF sotto obiettivo, in proporzione al loro scarto, chiudi circa il {closed} del divario:\n{buy_lines}"
 formulas:
 - w_i = x_i / Σ_j x_j          (x_i = amount in ETF i, V = Σ x_i)
 - Δ_i = (t_i − w_i) · V          (t_i = target weight; > 0 buy, < 0 sell; with new money X use V + X)
 - turnover = ½ · Σ_i |t_i − w_i|          (share of the portfolio that changes hands)
 - 'buy only: s_i = max(0, t_i·(V + X) − x_i) ;   if Σ s_i > X, scale: s_i ← s_i · X / Σ s_i'
 - 'rule: rebalance if max_i |t_i − w_i| > band'
+your_notes:
+  max_weight:
+    en: 'One of your ETFs is above the allowed weight. The model caps every ETF, but your own portfolio is not capped: this is a concentration the model would remove.'
+    it: 'Uno dei tuoi ETF supera il peso consentito. Il modello limita ogni ETF, ma il tuo portafoglio no: è una concentrazione che il modello eliminerebbe.'
+  portfolio_vol:
+    en: 'Your portfolio swings less or more than the target of your profile. It is a difference from the target, not a danger by itself; the model is built to sit on the target.'
+    it: 'Il tuo portafoglio oscilla meno o più dell''obiettivo del tuo profilo. È uno scarto dall''obiettivo, non un pericolo in sé; il modello è costruito per stare sull''obiettivo.'
 check_title:
   en: Your portfolio check
   it: Il controllo del tuo portafoglio
