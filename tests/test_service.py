@@ -18,8 +18,8 @@ from test_backtest import make_meta, make_world, write_portfolio
 Q = load_questionnaire()
 ANCHORS = load_profiles()
 
-BEGINNER = {"horizon_years": 12, "loss_reaction": "buy_more", "needs_money_within_3y": False, "income_stability": "stable", "emergency_fund": "gt6", "objective": "growth"}
-EXPERT = {"horizon_years": 15, "var99_1d_tolerance": 0.015, "max_drawdown_tolerance": -0.25, "needs_money_within_3y": False, "income_stability": "stable", "emergency_fund": "gt6", "objective": "growth", "past_loss_experience": "held_calm", "fx_tolerance": "medium"}
+BEGINNER = {"horizon_years": 12, "loss_reaction": "buy_more", "needs_money_within_3y": False, "income_stability": "stable", "base_currency": "pln", "emergency_fund": "gt6", "objective": "growth"}
+EXPERT = {"horizon_years": 15, "var99_1d_tolerance": 0.015, "max_drawdown_tolerance": -0.25, "needs_money_within_3y": False, "income_stability": "stable", "base_currency": "pln", "emergency_fund": "gt6", "objective": "growth", "past_loss_experience": "held_calm", "fx_tolerance": "medium"}
 
 
 def req(level="beginner", answers=None, language="en", **kw):
@@ -42,10 +42,10 @@ class TestQuestionnaireFile(unittest.TestCase):
         self.assertNotIn("max_loss", ids["beginner"])
         self.assertIn("var99_1d_tolerance", ids["expert"])
         self.assertNotIn("var99_1d_tolerance", ids["beginner"] + ids["intermediate"])
-        self.assertEqual(len(ids["beginner"]), 6)
-        self.assertEqual(len(ids["intermediate"]), 8)
-        self.assertEqual(len(ids["expert"]), 11)
-        for new in ("past_loss_experience", "income_stability", "emergency_fund", "objective", "fx_tolerance"):
+        self.assertEqual(len(ids["beginner"]), 7)
+        self.assertEqual(len(ids["intermediate"]), 9)
+        self.assertEqual(len(ids["expert"]), 12)
+        for new in ("past_loss_experience", "income_stability", "emergency_fund", "objective", "fx_tolerance", "base_currency"):
             self.assertIn(new, ids["expert"])
         self.assertNotIn("fx_tolerance", ids["beginner"])
 
@@ -212,7 +212,7 @@ class TestAllocateRequest(unittest.TestCase):
     def test_profiles_are_ordered_by_risk(self):
         out = {}
         for reaction in ("sell", "wait", "buy_more"):
-            r = allocate_request(self.ctx, req(answers={"horizon_years": 15, "loss_reaction": reaction, "needs_money_within_3y": False, "income_stability": "stable", "emergency_fund": "gt6", "objective": "growth"}))
+            r = allocate_request(self.ctx, req(answers={"horizon_years": 15, "loss_reaction": reaction, "needs_money_within_3y": False, "income_stability": "stable", "base_currency": "pln", "emergency_fund": "gt6", "objective": "growth"}))
             out[reaction] = (r.profile.target_vol, r.risk.vol_model, sum(x.weight for x in r.weights if x.asset_class == "equity"))
         self.assertLess(out["sell"][0], out["wait"][0])
         self.assertLess(out["wait"][0], out["buy_more"][0])
@@ -220,7 +220,7 @@ class TestAllocateRequest(unittest.TestCase):
         self.assertLessEqual(out["sell"][2], ANCHORS["prudent"].equity_cap + 0.01)
 
     def test_equity_cap_of_the_profile_is_respected(self):
-        r = allocate_request(self.ctx, req(answers={"horizon_years": 15, "loss_reaction": "sell", "needs_money_within_3y": False, "income_stability": "stable", "emergency_fund": "gt6", "objective": "growth"}))
+        r = allocate_request(self.ctx, req(answers={"horizon_years": 15, "loss_reaction": "sell", "needs_money_within_3y": False, "income_stability": "stable", "base_currency": "pln", "emergency_fund": "gt6", "objective": "growth"}))
         equity = sum(x.weight for x in r.weights if x.asset_class == "equity")
         self.assertLessEqual(equity, r.profile.equity_cap + 0.002)          # 0.002: rounding of the shown weights
 

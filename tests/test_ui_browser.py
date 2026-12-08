@@ -97,7 +97,7 @@ class TestBrowser(unittest.TestCase):
         page.fill("#q-horizon_years", horizon)
         page.check(f"input[name=loss_reaction][value={reaction}]")
         page.check("input[name=needs_money_within_3y][value=false]")
-        for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth")):
+        for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth"), ("base_currency", "pln")):
             page.check(f"input[name={qid}][value={val}]")
 
     def test_landing_banners_modules_and_notice(self):
@@ -141,7 +141,7 @@ class TestBrowser(unittest.TestCase):
         page.check("#level-beginner")
         page.wait_for_selector("#q-horizon_years")
         page.click("#submit")
-        self.assertEqual(page.locator(".q .error:not([hidden])").count(), 6)
+        self.assertEqual(page.locator(".q .error:not([hidden])").count(), 7)
         page.fill("#q-horizon_years", "99")
         page.click("#submit")
         self.assertIn("outside", page.inner_text("[data-q=horizon_years] .error"))
@@ -183,12 +183,12 @@ class TestBrowser(unittest.TestCase):
         for h2 in page.locator("#view-result h2:not(.plain)").all():
             self.assertGreaterEqual(h2.locator("button.info").count(), 1, h2.inner_text())
         self.assertGreaterEqual(page.locator("#view-result h2").count(), 6)
-        plain_columns = {"Number", "Value", "Limit", ""}
+        plain_columns = {"Number", "Value", "Limit", "Rule", "Why", "Set by your answers", ""}
         for th in page.locator("#view-result th").all():
             if th.locator("button.info").count() == 0:
                 self.assertIn(th.inner_text().strip(), plain_columns)
         for name in ("ISIN", "Class", "Bound", "Status"):
-            self.assertEqual(page.locator(f"#view-result th:has-text('{name}') button.info").count(), 1, name)
+            self.assertGreaterEqual(page.locator(f"#view-result th:has-text('{name}') button.info").count(), 1, name)
         self.assertEqual(self.errors, [])
 
     def test_glossary_lists_every_topic_and_opens_from_every_page(self):
@@ -240,7 +240,7 @@ class TestBrowser(unittest.TestCase):
         page.fill("#q-var99_1d_tolerance", "1.5")
         page.fill("#q-max_drawdown_tolerance", "25")
         page.check("input[name=needs_money_within_3y][value=false]")
-        for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth")):
+        for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth"), ("base_currency", "pln")):
             page.check(f"input[name={qid}][value={val}]")
         page.check("input[name=past_loss_experience][value=held_calm]")
         page.check("input[name=fx_tolerance][value=medium]")
@@ -253,7 +253,7 @@ class TestBrowser(unittest.TestCase):
     def test_every_question_explains_itself_on_screen_at_every_level(self):
         page = self.open()
         page.click("#start")
-        expected = {"beginner": 6, "intermediate": 8, "expert": 11}
+        expected = {"beginner": 7, "intermediate": 9, "expert": 12}
         for level, n in expected.items():
             page.check(f"#level-{level}")
             page.wait_for_selector(f"#questions .q:nth-child({n})")
@@ -361,6 +361,37 @@ class TestBrowser(unittest.TestCase):
         page.wait_for_selector("table.compare-table", state="detached")
         self.assertEqual(self.errors, [])
 
+    def test_limit_basis_currency_and_method_choice(self):
+        page = self.open()
+        self.answer_beginner(page)
+        page.click("#submit")
+        page.wait_for_selector("#limit-basis")
+        rows = page.locator("#limit-basis tbody tr")
+        self.assertEqual(rows.count(), 7)                                          # PLN: seven limits, each with rule, reason and driver
+        for i in range(rows.count()):
+            self.assertEqual(rows.nth(i).locator("td").count(), 5)
+            self.assertGreater(len(rows.nth(i).locator("td").nth(2).inner_text()), 10)
+        self.assertIn("PLN", page.inner_text("#view-result"))
+        page.click("#compare-toggle")
+        page.wait_for_selector("table.compare-table")
+        before = page.inner_text("#view-result")
+        page.locator("[data-use-method='equal_weight']").click()
+        page.wait_for_selector("tr.model td:has-text('Equal weight')")      # the starred row moved to the chosen method
+        self.assertNotEqual(before, page.inner_text("#view-result"))
+        self.assertEqual(page.input_value("#method"), "equal_weight")
+        self.assertEqual(self.errors, [])
+
+    def test_euro_removes_the_currency_limit_everywhere(self):
+        page = self.open()
+        self.answer_beginner(page)
+        page.check("input[name=base_currency][value=eur]")
+        page.click("#submit")
+        page.wait_for_selector("#limit-basis")
+        self.assertEqual(page.locator("#limit-basis tbody tr").count(), 6)
+        self.assertEqual(page.locator("tr[data-basis=fx_share]").count(), 0)
+        self.assertIn("EUR", page.inner_text("#view-result"))
+        self.assertEqual(self.errors, [])
+
     def test_service_down_shows_a_message(self):
         page = self.open()
         self.answer_beginner(page)
@@ -389,7 +420,7 @@ class TestBrowserInvitationOnly(unittest.TestCase):
             page.fill("#q-horizon_years", "12")
             page.check("input[name=loss_reaction][value=wait]")
             page.check("input[name=needs_money_within_3y][value=false]")
-            for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth")):
+            for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth"), ("base_currency", "pln")):
                 page.check(f"input[name={qid}][value={val}]")
             page.click("#submit")
             page.wait_for_selector("#form-error:not([hidden])")

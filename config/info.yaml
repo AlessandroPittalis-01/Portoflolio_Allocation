@@ -1655,10 +1655,12 @@ topics:
       en: Currency swings
       it: Oscillazioni di cambio
     what:
-      en: Asks how much of the ups and downs you accept to get from the EUR/PLN rate. It sets the currency
-        limit at 15%, 30% or 45%.
-      it: Chiede quanta parte delle oscillazioni accetti dal cambio EUR/PLN. Fissa il limite sul cambio
-        a 15%, 30% o 45%.
+      en: Asks how much of the ups and downs you accept to get from the EUR/PLN rate. It matters only
+        if you chose PLN. The limit is 15%, 30% or 45% of a reference volatility, so a calmer portfolio
+        is allowed a larger share.
+      it: Chiede quanta parte delle oscillazioni accetti dal cambio EUR/PLN. Conta solo se hai scelto
+        PLN. Il limite è il 15%, 30% o 45% di una volatilità di riferimento, quindi un portafoglio più
+        calmo può avere una quota maggiore.
     pros:
       en:
       - Makes a hidden risk visible
@@ -2016,3 +2018,82 @@ topics:
       - It sets how long a history is needed to tell two methods apart
       it:
       - Stabilisce quanta storia serve per distinguere due metodi
+  base_currency:
+    category: questionnaire
+    title:
+      en: Currency of your money
+      it: Valuta dei tuoi soldi
+    what:
+      en: Asks in which currency you will spend or measure this money. With EUR the risk numbers are in
+        EUR and there is no currency limit. With PLN the EUR/PLN swings are counted and limited.
+      it: Chiede in quale valuta spenderai o misuri questi soldi. Con EUR i numeri di rischio sono in
+        EUR e non c'è limite sul cambio. Con PLN le oscillazioni EUR/PLN sono contate e limitate.
+    pros:
+      en:
+      - Removes a risk that does not exist for you
+      - Numbers are in the currency you really use
+      it:
+      - Toglie un rischio che per te non esiste
+      - I numeri sono nella valuta che usi davvero
+    assumptions:
+      en:
+      - The ETFs are quoted in EUR
+      - You do not plan to convert the money to another currency soon
+      it:
+      - Gli ETF sono quotati in EUR
+      - Non pensi di convertire a breve i soldi in un'altra valuta
+    cons:
+      en:
+      - It is the currency of spending, not a forecast of exchange rates
+      - A different choice changes the numbers, so compare only within one currency
+      it:
+      - È la valuta di spesa, non una previsione dei cambi
+      - Una scelta diversa cambia i numeri, quindi confronta solo nella stessa valuta
+  limit_basis:
+    category: limits
+    kind: definition
+    title:
+      en: How your answers become limits
+      it: Come le risposte diventano limiti
+    what:
+      en: Each limit has a bound, a rule that sets it and a reason. The table shows them and which of
+        your answers drives them.
+      it: Ogni limite ha un confine, una regola che lo fissa e una ragione. La tabella li mostra e dice
+        quali tue risposte li determinano.
+    read:
+      en:
+      - 'Bound: the number to stay inside'
+      - 'Rule: how it is derived from your profile'
+      - 'Why: what the limit protects you from'
+      it:
+      - 'Confine: il numero entro cui restare'
+      - 'Regola: come deriva dal tuo profilo'
+      - 'Perché: da cosa ti protegge il limite'
+    watch:
+      en:
+      - The numbers are fixed in advance, not tuned on results
+      - The most prudent answer sets the profile
+      it:
+      - I numeri sono fissati prima, non regolati sui risultati
+      - Vince la risposta più prudente
+  use_method:
+    category: strategies
+    kind: definition
+    title:
+      en: Use this method
+      it: Usa questo metodo
+    what:
+      en: Recomputes your portfolio with the method of that row, with the same limits and data. The default
+        is the risk budget method.
+      it: Ricalcola il tuo portafoglio con il metodo di quella riga, con gli stessi limiti e dati. Il
+        metodo predefinito è il budget di rischio.
+    read:
+      en:
+      - Compare limits and risk first, past return last
+      it:
+      - Confronta prima limiti e rischio, per ultimo il rendimento passato
+    watch:
+      en:
+      - Picking a method because its past return is higher is data snooping
+      it:
+      - Scegliere un metodo perché ha rendimento passato più alto è data snooping

@@ -50,7 +50,17 @@ def _check(raw: dict) -> None:
         for lang in LANGS:
             if not str(raw.get("limit_causes", {}).get(lid, {}).get(lang, "")).strip():
                 raise ValueError(f"explanation.yaml: limit cause '{lid}' lacks '{lang}'")
-    for key in ("outside_intro", "all_inside"):
+    for lid in LIMIT_IDS:
+        for part in ("rule", "why"):
+            for lang in LANGS:
+                if not str(raw.get("limit_basis", {}).get(lid, {}).get(part, {}).get(lang, "")).strip():
+                    raise ValueError(f"explanation.yaml: limit_basis.{lid}.{part} lacks '{lang}'")
+    for ccy in ("pln", "eur"):
+        for key in ("ccy_sentence", "fx_limit_text", "fx_clause", "cash_fx_clause", "fx_weak", "theory_ccy", "fx_reason"):
+            for lang in LANGS:
+                if lang not in raw.get("currency_texts", {}).get(ccy, {}).get(key, {}):
+                    raise ValueError(f"explanation.yaml: currency_texts.{ccy}.{key} lacks '{lang}'")
+    for key in ("outside_intro", "all_inside", "limit_basis_title", "limit_basis_intro"):
         for lang in LANGS:
             if not raw.get(key, {}).get(lang):
                 raise ValueError(f"explanation.yaml: '{key}' lacks '{lang}'")
@@ -94,6 +104,15 @@ def render(raw: dict, level: str, lang: str, method: str, params: dict[str, str]
         body = [p.format(**values) for p in step["body"][level][lang]]
         steps.append({"id": step["id"], "title": step["title"][lang], "body": body})
     return {"level": level, "title": raw["title"][lang], "steps": steps}
+
+
+def limit_basis(raw: dict, rows: list[dict], drivers: dict[str, str], params: dict[str, str], lang: str) -> list[dict]:
+    """One entry per limit shown: rule + reason filled with the numbers of this profile, and the answers that set it."""
+    out = []
+    for r in rows:
+        t = raw["limit_basis"][r["id"]]
+        out.append({"id": r["id"], "rule": t["rule"][lang].format(**params), "why": t["why"][lang].format(**params), "driver": drivers[r["id"]]})
+    return out
 
 
 def limit_note(raw: dict, limit_id: str, lang: str) -> str:

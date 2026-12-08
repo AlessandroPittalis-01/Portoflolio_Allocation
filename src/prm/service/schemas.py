@@ -47,7 +47,7 @@ class ProfileOut(BaseModel):
     max_weight_per_etf: float
     dd_alert: float
     dd_review: float
-    fx_cap: float
+    fx_cap: float | None = None
     why: list[str]
 
 
@@ -78,6 +78,13 @@ class LimitOut(BaseModel):
     upper: float | None
     status: Status
     note: str | None = None    # why the limit can be outside (only when it is not GREEN)
+
+
+class LimitBasisOut(BaseModel):
+    id: str
+    rule: str          # the bound and how it is derived from the answers
+    why: str           # what the limit protects against
+    driver: str        # which answers set it
 
 
 class ExplanationStep(BaseModel):
@@ -123,6 +130,7 @@ class CheckRow(BaseModel):
 class CheckOut(BaseModel):
     title: str
     total_pln: float
+    currency: str = "PLN"
     new_cash_pln: float
     window_start: str
     window_end: str
@@ -190,6 +198,10 @@ class AllocateResponse(BaseModel):
     schema_version: Literal["1"]
     request_id: str
     data_as_of: str | None
+    limit_basis: list[LimitBasisOut] = []
+    limit_basis_title: str = ""
+    limit_basis_intro: str = ""
+    currency: str = "PLN"
     language: Literal["en", "it"]
     level: str
     method: Method

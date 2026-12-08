@@ -85,7 +85,7 @@
   function weightsTotal(weights) { return Math.round(weights.reduce((a, w) => a + w.weight, 0) * 1000) / 1000; }
 
   /* An amount in PLN with a space between thousands: 12 345 PLN */
-  function money(x) { return Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " PLN"; }
+  function money(x, ccy) { return Math.round(x).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " " + (ccy || "PLN"); }
 
   /* rows = [{asset_id, amount}] as typed (texts); cash = text. Returns {error, holdings, newCash}; error is a code or null.
      A row left completely empty is ignored; a half-filled row is an error. */

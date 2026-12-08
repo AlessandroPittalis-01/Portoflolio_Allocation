@@ -3,7 +3,7 @@
 import re
 import unittest
 
-from prm.service.allocate import ServiceContext, allocate_request
+from prm.service.allocate import fx_bound, ServiceContext, allocate_request
 from prm.service.demo import make_demo_engine
 from prm.service.explain import LANGS, LEVELS, LIMIT_IDS, load_explanation, load_theory, placeholders, theory_placeholders
 from prm.service.mapping import map_answers
@@ -12,7 +12,7 @@ from prm.service.schemas import AllocateRequest, Options
 from test_service import ANCHORS, BEGINNER, EXPERT, Q
 
 METHODS = ("risk_budget", "equal_weight", "inverse_vol", "risk_parity", "min_variance", "hrp")
-INTERMEDIATE = {"horizon_years": 15, "max_loss": "minus_30", "needs_money_within_3y": False, "income_stability": "stable",
+INTERMEDIATE = {"horizon_years": 15, "max_loss": "minus_30", "needs_money_within_3y": False, "income_stability": "stable", "base_currency": "pln",
                 "emergency_fund": "gt6", "objective": "growth", "past_loss_experience": "held_calm", "fx_tolerance": "medium"}
 
 
@@ -111,19 +111,21 @@ class TestExplanationInTheAnswer(unittest.TestCase):
 
     def test_the_currency_limit_chosen_by_the_user_is_used_and_flagged(self):
         r = allocate_request(self.ctx, req("intermediate", dict(INTERMEDIATE, fx_tolerance="low")))
-        self.assertEqual(r.profile.fx_cap, 0.15)
+        bound = fx_bound(0.15, r.profile.target_vol)             # 15% of a 15% reference volatility, scaled to the target
+        self.assertAlmostEqual(r.profile.fx_cap, bound)
         row = next(x for x in r.limits if x.id == "fx_share")
-        self.assertEqual(row.upper, 0.15)
-        if r.risk.fx_share > 0.15:
+        self.assertAlmostEqual(row.upper, bound)
+        if r.risk.fx_share > bound:
             self.assertEqual(row.status, "RED")
             self.assertTrue(any("not forced" in w for w in r.warnings))
         high = allocate_request(self.ctx, req("intermediate", dict(INTERMEDIATE, fx_tolerance="high")))
-        self.assertEqual(next(x for x in high.limits if x.id == "fx_share").upper, 0.45)
+        self.assertAlmostEqual(next(x for x in high.limits if x.id == "fx_share").upper, fx_bound(0.45, high.profile.target_vol))
+        self.assertGreater(fx_bound(0.30, 0.06), fx_bound(0.30, 0.12))          # calmer portfolio: larger share allowed
 
     def test_placeholders_used_by_the_texts_are_all_supplied(self):
         """If a placeholder were missing, str.format would raise: the loop above proves it; here the list is pinned."""
         self.assertEqual(placeholders(load_explanation()) - {"m_idea", "m_formula", "m_detail", "target_note"},
-                         {"dd_alert", "dd_review", "equity_cap", "equity_w", "es", "fx", "fx_cap", "k", "max_dd", "max_weight", "method",
+                         {"ccy", "cash_fx_clause", "ccy_sentence", "dd_alert", "dd_review", "equity_cap", "equity_w", "es", "fx", "fx_cap", "fx_clause", "fx_limit_text", "fx_weak", "k", "max_dd", "max_weight", "method",
                           "n_assets", "outside_note", "overall", "profile", "target_vol", "top_weight", "var", "vol"})
 
 
@@ -170,7 +172,7 @@ class TestTheory(unittest.TestCase):
 
     def test_all_theory_placeholders_are_supplied(self):
         self.assertLessEqual(theory_placeholders(load_theory()),
-                             {"dd_alert", "dd_review", "fx", "fx_cap", "k", "max_dd", "es", "var", "target_vol", "vol", "rc_example", "target_note"})
+                             {"dd_alert", "dd_review", "fx", "fx_cap", "k", "max_dd", "es", "var", "target_vol", "vol", "rc_example", "target_note", "theory_ccy", "fx_reason", "ccy"})
 
 
 class TestWhyOutside(unittest.TestCase):

@@ -95,8 +95,8 @@ def _check(raw: dict) -> None:
                 raise ValueError(f"questionnaire.yaml: question '{qid}' needs at least 2 options with different ids")
             for o in opts:
                 need_langs(o["text"], f"questions.{qid}.options.{o['id']}.text")
-                if "rank" not in o and "fx_cap" not in o:
-                    raise ValueError(f"questionnaire.yaml: option '{o['id']}' of '{qid}' needs a rank or an fx_cap")
+                if "rank" not in o and "fx_cap" not in o and "ccy" not in o:
+                    raise ValueError(f"questionnaire.yaml: option '{o['id']}' of '{qid}' needs a rank, an fx_cap or a ccy")
                 if "rank" in o and o["rank"] not in range(len(raw["rank_profiles"])):
                     raise ValueError(f"questionnaire.yaml: option '{o['id']}' of '{qid}' needs a rank in 0..{len(raw['rank_profiles']) - 1}")
                 if "fx_cap" in o and not 0 < o["fx_cap"] < 1:

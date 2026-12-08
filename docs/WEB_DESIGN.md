@@ -167,3 +167,10 @@ Playwright (landing, three levels, validation, info buttons, language switch, to
 - `holdings` (max 20, ETFs of `GET /v1/universe`) and `new_cash_pln` in the request add `check` to the answer; `options.compare = true` adds `comparison` (user's portfolio + 6 methods). Stateless: holdings are never stored.
 - Page: radio "start from scratch / I already have a portfolio", rows ETF + amount, check card (metrics, limits, trades, steps, formulas), compare card with toggle `#compare-toggle`. Texts: `config/portfolio_check.yaml`; 11 new definition topics.
 - Honest limits: in-sample numbers, demo data synthetic, no taxes or costs, only the universe ETFs.
+
+## v0.8 - currency question, limits explained, method choice
+
+- `base_currency` (all levels, no rank): PLN or EUR. Response field `currency`; with EUR no `fx_share` limit row, `profile.fx_cap` is null, amounts of the check are in EUR (fields are still named `*_pln`, schema "1" unchanged).
+- `limit_basis` (+ `limit_basis_title`, `limit_basis_intro`): per limit rule, reason and driver answers; card "How your answers became limits".
+- Comparison table: button "Use this method" re-runs the request with `options.method` and `compare` on.
+- Demo data: volatility clusters, fat tails (see IPS decision 52).

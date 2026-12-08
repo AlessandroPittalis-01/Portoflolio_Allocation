@@ -80,3 +80,5 @@ table.compare-table tr.yours td { background:color-mix(in srgb, #d98e04 12%, var
 .warn-inline { border-left:3px solid #d98e04; padding:6px 10px; background:color-mix(in srgb, #d98e04 10%, var(--card)); }
 .formulas summary { cursor:pointer; margin:10px 0 4px; }
 .reading li { margin:6px 0; }
+table.basis-table td { vertical-align:top; min-width:140px; font-size:.9rem; }
+table.basis-table td:first-child { min-width:120px; }

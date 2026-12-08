@@ -2,12 +2,12 @@
 (function () {
   "use strict";
   const L = window.PRM, I18N = window.I18N;
-  const state = { universe: null, hmode: "new", holdings: [{ asset_id: "", amount: "" }], newCash: "", lang: "en", level: null, questionnaire: null, health: null, info: {}, lastRequest: null, view: "landing", method: "risk_budget" };
+  const state = { ccy: "PLN", universe: null, hmode: "new", holdings: [{ asset_id: "", amount: "" }], newCash: "", lang: "en", level: null, questionnaire: null, health: null, info: {}, lastRequest: null, view: "landing", method: "risk_budget" };
   const CONCEPTS = ["long_only", "rebalancing", "diversification", "correlation", "covariance_shrinkage", "asset_classes", "etf_ucits"];
   const METHODS = ["risk_budget", "equal_weight", "inverse_vol", "risk_parity", "min_variance", "hrp"];
   const VIEWS = ["landing", "form", "result", "glossary"];
   const $ = (id) => document.getElementById(id);
-  const t = (k) => (I18N[state.lang][k] !== undefined ? I18N[state.lang][k] : k);
+  const t = (k) => (I18N[state.lang][k] !== undefined ? I18N[state.lang][k].replace("{ccy}", state.ccy) : k);
 
   function h(tag, attrs, ...children) {
     const el = document.createElement(tag);
@@ -228,10 +228,11 @@
   function statusBadge(s) { const k = L.statusKey(s); return h("span", { class: "badge " + k }, t(k)); }
 
   function renderResult(r) {
+    state.ccy = r.currency || "PLN";
     const sec = $("view-result");
     const info = (topic, label) => infoButton(topic, label);
     const metrics = [
-      ["portfolio_vol", t("vol"), L.pct(r.risk.vol_model)], ["fx_share", t("fx"), L.pct(r.risk.fx_share)],
+      ["portfolio_vol", t("vol"), L.pct(r.risk.vol_model)], ...(state.ccy === "EUR" ? [] : [["fx_share", t("fx"), L.pct(r.risk.fx_share)]]),
       ["var99_1d", t("var"), L.pct(r.risk.var99_1d, 2)], ["es99_1d", t("es"), L.pct(r.risk.es99_1d, 2)],
       ["max_dd", t("dd"), L.pct(r.risk.max_dd_insample)], ["target_status", t("tstatus"), t("t_" + r.risk.target_status)],
     ];
@@ -262,6 +263,7 @@
           h("td", {}, info(x.id === "equity_cap" ? "equity_weight" : x.id, x.label)))), "limits"),
         r.limits.some((x) => x.note) ? h("div", { class: "limit-notes", id: "limit-notes" }, h("h3", {}, t("why_outside"), " ", info("limit_status", t("why_outside"))),
           h("ul", {}, r.limits.filter((x) => x.note).map((x) => h("li", { "data-limit": x.id }, h("strong", {}, x.label + ": "), statusBadge(x.status), " ", x.note)))) : null),
+      renderBasis(r),
       h("div", { class: "card" }, hd(t("howto"), "how_to_build"), h("ol", { id: "howto" }, r.how_to.map((x) => h("li", {}, x)))),
       r.check ? renderCheck(r.check) : null,
       renderCompare(r),
@@ -274,6 +276,16 @@
     sec.querySelectorAll("i[data-w]").forEach((i) => { i.style.width = Math.round(Number(i.dataset.w) * 100) + "%"; });
     $("back").addEventListener("click", () => show("form"));
     $("print").addEventListener("click", () => window.print());
+  }
+
+  /* ---------------- how the answers became limits ---------------- */
+  function renderBasis(r) {
+    if (!r.limit_basis || !r.limit_basis.length) return null;
+    const lim = Object.fromEntries(r.limits.map((x) => [x.id, x]));
+    return h("div", { class: "card basis", id: "limit-basis" }, h("h2", {}, r.limit_basis_title, " ", infoButton("limit_basis", r.limit_basis_title)), h("p", { class: "muted" }, r.limit_basis_intro),
+      h("div", { class: "scroll" }, table([t("limit"), [t("bound"), "limit_bound"], t("b_rule"), t("b_why"), t("b_driver")],
+        r.limit_basis.map((b) => h("tr", { "data-basis": b.id }, h("td", {}, h("strong", {}, lim[b.id].label)), h("td", {}, L.boundsText(lim[b.id])),
+          h("td", {}, b.rule), h("td", {}, b.why), h("td", {}, b.driver))), "basis-table")));
   }
 
   /* ---------------- check of an existing portfolio ---------------- */
@@ -289,7 +301,7 @@
     ];
     return h("div", { class: "card check", id: "check" },
       h("h2", {}, c.title, " ", infoButton("check_portfolio", c.title)),
-      h("p", {}, t("c_total") + ": " + L.money(c.total_pln) + (newCash ? " + " + L.money(c.new_cash_pln) + " " + t("c_new") : "") + " | " + t("c_window") + " " + c.window_start + " → " + c.window_end),
+      h("p", {}, t("c_total") + ": " + L.money(c.total_pln, c.currency) + (newCash ? " + " + L.money(c.new_cash_pln, c.currency) + " " + t("c_new") : "") + " | " + t("c_window") + " " + c.window_start + " → " + c.window_end),
       h("p", { id: "check-verdict" }, h("strong", {}, c.needs_rebalance ? t("c_needs") : t("c_ok")), " ", t("overall") + ": ", statusBadge(c.overall_status), " ", infoButton("overall_status", t("overall"))),
       h("h3", {}, t("c_compare_title"), " ", infoButton("check_portfolio", t("c_compare_title"))),
       table([t("metric"), t("c_yours"), t("c_model"), ""], metricRows.map(([id, name, f]) => h("tr", {}, h("td", {}, name), h("td", { class: "num" }, f(c.current)), h("td", { class: "num" }, f(c.target)), h("td", {}, infoButton(id, name)))), "metrics"),
@@ -299,9 +311,9 @@
       h("h3", {}, t("c_trades_title"), " ", infoButton("trade_plan", t("c_trades_title"))),
       table([[t("etf"), "etf_ucits"], [t("isin"), "isin"], t("c_now"), t("c_target"), [t("c_action"), "trade_plan"], t("c_amount"), ...(newCash ? [[t("c_buy_only"), "buy_only"]] : [])],
         c.rows.map((r) => h("tr", { "data-action": r.action }, h("td", {}, r.name), h("td", {}, r.isin || "–"), h("td", { class: "num" }, L.pct(r.current_weight)), h("td", { class: "num" }, L.pct(r.target_weight)),
-          h("td", {}, h("span", { class: "act " + r.action }, act(r.action))), h("td", { class: "num" }, r.action === "hold" ? "–" : L.money(Math.abs(r.trade_pln))),
-          ...(newCash ? [h("td", { class: "num" }, r.buy_only_pln > 0.5 ? L.money(r.buy_only_pln) : "–")] : []))), "trades"),
-      h("p", { class: "muted" }, t("c_turnover") + ": " + L.pct(c.turnover, 0) + " (" + L.money(c.turnover_pln) + ") ", infoButton("turnover", t("c_turnover")), " | " + t("c_band") + ": " + (c.band * 100).toFixed(0) + " " + t("c_pp") + " ", infoButton("rebalance_band", t("c_band")),
+          h("td", {}, h("span", { class: "act " + r.action }, act(r.action))), h("td", { class: "num" }, r.action === "hold" ? "–" : L.money(Math.abs(r.trade_pln), c.currency)),
+          ...(newCash ? [h("td", { class: "num" }, r.buy_only_pln > 0.5 ? L.money(r.buy_only_pln, c.currency) : "–")] : []))), "trades"),
+      h("p", { class: "muted" }, t("c_turnover") + ": " + L.pct(c.turnover, 0) + " (" + L.money(c.turnover_pln, c.currency) + ") ", infoButton("turnover", t("c_turnover")), " | " + t("c_band") + ": " + (c.band * 100).toFixed(0) + " " + t("c_pp") + " ", infoButton("rebalance_band", t("c_band")),
         " | " + t("c_drift") + ": " + (c.max_drift * 100).toFixed(1) + " " + t("c_pp")),
       ...c.steps.map((s) => h("section", { class: "step", "data-step": s.id }, h("h3", {}, s.title), s.body.map((p) => h("p", { class: "multiline" }, p)))),
       h("details", { class: "formulas" }, h("summary", {}, t("c_math")), h("pre", { class: "formula" }, c.formulas.join("\n"))));
@@ -315,9 +327,10 @@
     const cols = [["portfolio_vol", t("vol"), (m) => L.pct(m.vol)], ["cagr_insample", t("cagr"), (m) => L.pct(m.cagr)], ["return_per_vol", t("rpv"), (m) => (m.return_per_vol === null ? "–" : m.return_per_vol.toFixed(2))],
       ["var99_1d", t("var"), (m) => L.pct(m.var99_1d, 2)], ["es99_1d", t("es"), (m) => L.pct(m.es99_1d, 2)], ["max_dd", t("dd"), (m) => L.pct(m.max_dd)], ["fx_share", t("fx"), (m) => L.pct(m.fx_share, 0)],
       ["top_risk_share", t("top_risk"), (m) => L.pct(m.top_risk_share, 0)], ["risk_bets", t("risk_bets"), (m) => m.risk_bets.toFixed(1)]];
-    const head = [t("method_col"), ...cols.map(([id, name]) => [name, id]), t("limits"), t("gap_col"), [t("dist_col"), "noise_band"], [t("turnover_col"), "turnover"]];
+    const head = [t("method_col"), [t("use_method"), "use_method"], ...cols.map(([id, name]) => [name, id]), t("limits"), t("gap_col"), [t("dist_col"), "noise_band"], [t("turnover_col"), "turnover"]];
     const rows = c.rows.map((x) => h("tr", { "data-row": x.id, class: x.is_model ? "model" : x.is_yours ? "yours" : "" },
-      h("td", {}, x.label + (x.is_model ? " ★" : "")), ...cols.map(([, , f]) => h("td", { class: "num" }, f(x.metrics))), h("td", {}, statusBadge(x.overall_status)),
+      h("td", {}, x.label + (x.is_model ? " ★" : "")),
+      h("td", {}, x.is_yours || x.is_model ? "" : h("button", { type: "button", class: "button secondary small", "data-use-method": x.id }, t("use_method"))), ...cols.map(([, , f]) => h("td", { class: "num" }, f(x.metrics))), h("td", {}, statusBadge(x.overall_status)),
       h("td", { class: "num" }, x.cagr_gap_vs_model === null ? "–" : (x.cagr_gap_vs_model >= 0 ? "+" : "") + L.pct(x.cagr_gap_vs_model) + " ±" + L.pct(x.gap_noise)),
       h("td", {}, x.distinguishable === null ? "–" : x.distinguishable ? t("yes") : t("no")), h("td", { class: "num" }, x.is_model ? "–" : L.pct(x.turnover_vs_model, 0))));
     return h("div", { class: "card compare", id: "compare" }, h("h2", {}, c.title, " ", infoButton("method_compare", c.title)),
@@ -329,9 +342,10 @@
         h("p", { class: "muted" }, h("strong", {}, t("assumes") + ": "), m.assumes, " ", h("strong", {}, t("weak_point") + ": "), m.weakness))),
       h("h3", {}, t("perf_read_title"), " ", infoButton("noise_band", t("perf_read_title"))), h("ul", { class: "reading" }, c.reading.map((x) => h("li", {}, x))), toggle);
   }
-  async function setCompare(on) {
+  async function setCompare(on, method) {
     if (!state.lastRequest) return;
     const req = Object.assign({}, state.lastRequest, { options: Object.assign({}, state.lastRequest.options, { compare: on }) });
+    if (method) { req.options.method = method; state.method = method; $("method").value = method; }
     try {
       const r = await api.allocate(req);
       state.lastRequest = req;
@@ -489,6 +503,7 @@
       const b = ev.target.closest("button.info"); if (b) return openInfo(b.dataset.topic);
       const l = ev.target.closest("button[data-explain-level]"); if (l) return setExplainLevel(l.dataset.explainLevel);
       const th = ev.target.closest("#theory-toggle"); if (th) return setTheory(th.getAttribute("aria-expanded") !== "true");
+      const um = ev.target.closest("[data-use-method]"); if (um) return setCompare(true, um.getAttribute("data-use-method"));
       const cm = ev.target.closest("#compare-toggle"); if (cm) setCompare(cm.getAttribute("aria-expanded") !== "true");
     });
     $("form").addEventListener("submit", submit);

@@ -27,7 +27,8 @@ class Mapped:
     rank: int                    # rank of the ceiling (0 prudent .. 2 dynamic)
     why: list[Note]
     warnings: list[Note]
-    fx_cap: float | None = None  # limit on the EUR/PLN share of variance chosen by the investor (None = default of limits.yaml)
+    fx_cap: float | None = None  # limit on the EUR/PLN share chosen by the investor (None = default of limits.yaml)
+    currency: str = "PLN"        # currency in which the investor measures the money (EUR = no currency risk)
 
 
 def _pct(x: float, digits: int = 1) -> str:
@@ -86,18 +87,29 @@ def _fx_cap(q: Questionnaire, level: str, a: dict) -> float | None:
     return None
 
 
+def _currency(q: Questionnaire, level: str, a: dict) -> str:
+    for qid, spec in q.questions_for(level).items():
+        if spec["type"] == "choice" and qid in a:
+            for o in spec["options"]:
+                if o["id"] == a[qid] and "ccy" in o:
+                    return str(o["ccy"])
+    return "PLN"
+
+
 def map_answers(q: Questionnaire, level: str, answers: dict, anchors: dict[str, Profile]) -> Mapped:
     """``answers`` must already be validated (``validate_answers``)."""
     names = q.rank_profiles
     ranks, why = _ranks(q, level, answers)
     rank = min(ranks)
     ceiling = anchors[names[rank]]
-    fx_cap = _fx_cap(q, level, answers)
+    currency = _currency(q, level, answers)
+    why.append(("why_currency_eur" if currency == "EUR" else "why_currency_pln", {}))
+    fx_cap = None if currency == "EUR" else _fx_cap(q, level, answers)
     if fx_cap is not None:
         why.append(("why_fx_cap", {"cap": _pct(fx_cap, 0)}))
     if level != "expert":
         why.append(("why_most_prudent", {"profile": names[rank]}))
-        return Mapped(ceiling, rank, why, [], fx_cap)
+        return Mapped(ceiling, rank, why, [], fx_cap, currency)
 
     p = q.expert
     warnings: list[Note] = []
@@ -116,9 +128,10 @@ def map_answers(q: Questionnaire, level: str, answers: dict, anchors: dict[str, 
     if vol > ceiling.target_vol:
         vol = ceiling.target_vol
         warnings.append(("warn_vol_capped", {"cap": _pct(vol), "requested": _pct(requested)}))
-    if vol < p["vol_floor"]:
-        warnings.append(("warn_vol_floor", {"floor": _pct(p["vol_floor"]), "requested": _pct(requested)}))
-        vol = p["vol_floor"]
+    floor = p["vol_floor_eur"] if currency == "EUR" else p["vol_floor"]
+    if vol < floor:
+        warnings.append(("warn_vol_floor", {"floor": _pct(floor), "requested": _pct(requested), "ccy": currency}))
+        vol = floor
 
     asked_equity = answers.get("equity_cap", ceiling.equity_cap)
     equity = min(asked_equity, ceiling.equity_cap, p["equity_hard_cap"])
@@ -131,4 +144,4 @@ def map_answers(q: Questionnaire, level: str, answers: dict, anchors: dict[str, 
         equity_cap=round(float(equity), 4), rebalance_band_pp=ceiling.rebalance_band_pp, stop_contributing_dd=dd,
     )
     validate_profile(profile)
-    return Mapped(profile, rank, why, warnings, fx_cap)
+    return Mapped(profile, rank, why, warnings, fx_cap, currency)

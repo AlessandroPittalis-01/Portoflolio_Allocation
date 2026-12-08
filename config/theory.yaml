@@ -16,9 +16,9 @@ steps:
     it: 1. Rendimenti e valuta
   words:
     en:
-    - Your money is in PLN but the ETFs are priced in EUR, so a PLN return combines the fund return and the exchange-rate return. In logarithmic returns the two simply add, and this lets us split the variance exactly into a local part and a currency part.
+    - '{theory_ccy} In logarithmic returns the two simply add, and this lets us split the variance exactly into a local part and a currency part.'
     it:
-    - I tuoi soldi sono in PLN ma gli ETF sono quotati in EUR, quindi un rendimento in PLN combina il rendimento del fondo e quello del cambio. Nei rendimenti logaritmici i due si sommano semplicemente, e questo permette di dividere esattamente la varianza in una parte locale e una parte di cambio.
+    - '{theory_ccy} Nei rendimenti logaritmici i due si sommano semplicemente, e questo permette di dividere esattamente la varianza in una parte locale e una parte di cambio.'
   formulas:
   - r_pln = (1 + r_loc)(1 + s) − 1 = r_loc + s + r_loc·s
   - ℓ_pln = ℓ_loc + ℓ_fx   ⇒   Var(ℓ_pln) = Cov(ℓ_pln, ℓ_loc) + Cov(ℓ_pln, ℓ_fx)
@@ -180,10 +180,10 @@ steps:
     it: 11. Perché spesso i risultati sono fuori limite
   words:
     en:
-    - 'Three structural reasons. (1) Currency: for a calm portfolio the EUR/PLN swings are a large part of the total, so the FX share is high almost by construction. (2) History: VaR and drawdown are measured on one short past, which usually contains a bad stretch, and returns have fatter tails than the bell curve used for the limit. (3) No leverage: a target above what the ETFs can deliver cannot be reached.'
+    - 'Three structural reasons. (1) Currency: {fx_reason} (2) History: VaR and drawdown are measured on one short past, which usually contains a bad stretch, and returns have fatter tails than the bell curve used for the limit. (3) No leverage: a target above what the ETFs can deliver cannot be reached.'
     - 'Outside does not mean the calculation failed or that the portfolio is dangerous: it means the check was not passed on this data, and it tells you which assumption to look at.'
     it:
-    - 'Tre ragioni strutturali. (1) Valuta: per un portafoglio calmo le oscillazioni EUR/PLN sono gran parte del totale, quindi la quota FX è alta quasi per costruzione. (2) Storia: VaR e drawdown sono misurati su un solo passato breve, che di solito contiene un periodo cattivo, e i rendimenti hanno code più spesse della curva a campana usata per il limite. (3) Niente leva: un obiettivo superiore a ciò che gli ETF possono dare non si raggiunge.'
+    - 'Tre ragioni strutturali. (1) Valuta: {fx_reason} (2) Storia: VaR e drawdown sono misurati su un solo passato breve, che di solito contiene un periodo cattivo, e i rendimenti hanno code più spesse della curva a campana usata per il limite. (3) Niente leva: un obiettivo superiore a ciò che gli ETF possono dare non si raggiunge.'
     - 'Fuori limite non significa che il calcolo sia fallito o che il portafoglio sia pericoloso: significa che la verifica non è passata su questi dati, e indica quale ipotesi guardare.'
   formulas:
   - FX share = (σ_fx² + ρ·σ_fx·σ_loc) / σ_p² ,      σ_p² = σ_loc² + σ_fx² + 2ρ·σ_fx·σ_loc

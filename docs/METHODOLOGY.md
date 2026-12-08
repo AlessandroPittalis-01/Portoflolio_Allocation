@@ -630,6 +630,12 @@ then carries a warning. Texts of the final explanation: `config/explanation.yaml
 Current weights w_i = x_i / V (V = sum of the holdings), target t_i from the chosen method. Trade Δ_i = t_i(V + X) − x_i (X = new money, possibly 0); with X = 0 this is (t_i − w_i)V and ΣΔ_i = 0. Turnover = ½ Σ|t_i − w_i|. Rule: rebalance only if max|t_i − w_i| exceeds the profile band; trades smaller than 0.5% of the portfolio are ignored. Buy-only with X: s_i = max(0, t_i(V + X) − x_i), scaled down if Σs_i > X; never sells, and may close only part of the gap.
 Comparison: all methods use the same ETFs, window (common history of the universe and the user's ETFs) and volatility target; statistics are historical with fixed weights rebalanced daily, no costs or taxes. Noise band for the return gap vs the model: 2 · TE / sqrt(years), TE = annualised volatility of the daily return difference; "distinguishable" only if the gap exceeds it. Risk bets = 1 / Σ(RC_i/σ_p)². Limits: all in-sample; the user's portfolio is not tested on the class-risk-gap limit (model-specific).
 
+## 15d. Reference currency and the FX limit (web version)
+
+Returns in the reference currency: PLN, r_pln = (1 + r_local)(1 + r_fx) − 1; EUR, r = r_local (all ETFs quoted in EUR), so r_fx = 0 and the FX share Cov(r_pln, r_fx)/Var(r_pln) = 0. FX limit (PLN): share ≤ min(1, τ · σ_ref / σ_target), τ the tolerance (0.15/0.30/0.45), σ_ref = 15%, σ_target the volatility target of the profile. Reason: the currency volatility (about 5%) is nearly fixed, so its share of the variance grows as the portfolio gets calmer; a fixed share cap is then structurally breached. Limits not changed otherwise; a volatility under the band is AMBER.
+
+Known consequence (honest note): with the fixed class budgets (60/28/12 of risk), no leverage and the 40% ETF cap, the risk-budget portfolio in EUR has a volatility of about 4.5-5.5%, below the 9% balanced target: the target is "not reached", which is reported, not hidden. The VaR bound is Gaussian at the target volatility, while real returns have fat tails, so a historical VaR breach is common.
+
 ## 16. Where the methods are weak (summary)
 
 * **One history.** Backtest, bootstrap and VaR backtest all use the same sample; no hold-out; one 2022, one COVID.

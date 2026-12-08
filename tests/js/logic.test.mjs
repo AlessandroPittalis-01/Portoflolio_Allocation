@@ -89,4 +89,4 @@ test("collectHoldings: valid rows, empty rows ignored, errors by code", () => {
   assert.equal(L.collectHoldings([{ asset_id: "A", amount: "1" }], "x").error, "cash");
 });
 
-test("money groups thousands", () => assert.equal(L.money(1234567.4), "1 234 567 PLN"));
+test("money groups thousands", () => { assert.equal(L.money(1234567.4), "1 234 567 PLN"); assert.equal(L.money(1000, "EUR"), "1 000 EUR"); });

@@ -1,5 +1,6 @@
 """Tests of the HTTP layer and of the flows the web page performs. Synthetic demo data, no network, no browser."""
 
+import re
 import json
 import tempfile
 import unittest
@@ -15,7 +16,7 @@ from prm.service.info import LIMIT_TOPIC, info_for, load_info
 from prm.service.tokens import TokenStore
 
 TOPICS = load_info()
-BEGINNER = {"horizon_years": 12, "loss_reaction": "wait", "needs_money_within_3y": False, "income_stability": "stable", "emergency_fund": "gt6", "objective": "growth"}
+BEGINNER = {"horizon_years": 12, "loss_reaction": "wait", "needs_money_within_3y": False, "income_stability": "stable", "base_currency": "pln", "emergency_fund": "gt6", "objective": "growth"}
 
 
 def body(level="beginner", answers=None, language="en", **extra):
@@ -124,7 +125,7 @@ class TestAllocateEndpoint(Base):
             self.client().post("/v1/allocate", json=body(answers={**BEGINNER, "horizon_years": 17}))
         text = " ".join(cm.output)
         self.assertIn("profile=", text)
-        self.assertNotIn("17", text.replace("request_id", ""))
+        self.assertNotIn("17", re.sub(r"[0-9a-f]{32}", "", text))       # the random request id may contain any digits
         self.assertNotIn("horizon", text)
 
     def test_stale_data_pauses_the_calculator(self):
@@ -209,14 +210,14 @@ class TestUiFlows(Base):
                             j = r.json()
                             self.assertAlmostEqual(sum(w["weight"] for w in j["weights"]), 1.0, places=9)
                             self.assertEqual(j["language"], lang)
-                            self.assertEqual(len(j["limits"]), 7)
+                            self.assertEqual(len(j["limits"]), 6 if (q["id"], v) == ("base_currency", "eur") else 7)
                             self.assertTrue(j["disclaimer"])
 
     def test_optional_questions_can_be_left_out(self):
         qn = self.client().get("/v1/questionnaire", params={"level": "expert"}).json()
         optional = [q["id"] for q in qn["questions"] if not q["required"]]
         self.assertEqual(set(optional), {"equity_cap", "max_weight_per_etf"})
-        answers = {"horizon_years": 15, "var99_1d_tolerance": 0.015, "max_drawdown_tolerance": -0.25, "needs_money_within_3y": False, "income_stability": "stable", "emergency_fund": "gt6", "objective": "growth", "past_loss_experience": "held_calm", "fx_tolerance": "medium"}
+        answers = {"horizon_years": 15, "var99_1d_tolerance": 0.015, "max_drawdown_tolerance": -0.25, "needs_money_within_3y": False, "income_stability": "stable", "base_currency": "pln", "emergency_fund": "gt6", "objective": "growth", "past_loss_experience": "held_calm", "fx_tolerance": "medium"}
         self.assertEqual(self.client().post("/v1/allocate", json=body("expert", answers)).status_code, 200)
 
     def test_every_method_offered_by_the_page_works_and_has_an_info_text(self):
@@ -247,7 +248,7 @@ class TestUiFlows(Base):
     def test_results_contain_no_market_data(self):
         j = self.client().post("/v1/allocate", json=body()).json()
         text = json.dumps(j)
-        self.assertLess(len(text), 12_000)
+        self.assertLess(len(text), 20_000)          # texts only: explanation, limit basis, notes; a price series would be far larger
         def numbers(x):
             if isinstance(x, (int, float)):
                 yield x

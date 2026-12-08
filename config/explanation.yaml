@@ -25,10 +25,10 @@ steps:
     intermediate:
       en:
       - 'Each answer gives a rank r = 0, 1 or 2 (prudent, balanced, dynamic) and the profile is the minimum rank: r = min of all r_j. Taking the minimum means a cautious answer cannot be outvoted by the others. Needing the money within 3 years adds r = 0.'
-      - 'Profile {profile}: target volatility {target_vol} a year, equity cap {equity_cap}, largest ETF {max_weight}, drawdown alert {dd_alert} and review {dd_review}, EUR/PLN share limit {fx_cap}. These numbers are illustrative and were fixed before looking at any result.'
+      - 'Profile {profile}: target volatility {target_vol} a year, equity cap {equity_cap}, largest ETF {max_weight}, drawdown alert {dd_alert} and review {dd_review}, {fx_limit_text}. These numbers are illustrative and were fixed before looking at any result.'
       it:
       - 'Ogni risposta dà un rango r = 0, 1 o 2 (prudente, bilanciato, dinamico) e il profilo è il rango minimo: r = min di tutti gli r_j. Prendere il minimo significa che una risposta prudente non può essere sovrastata dalle altre. Aver bisogno dei soldi entro 3 anni aggiunge r = 0.'
-      - 'Profilo {profile}: volatilità obiettivo {target_vol} annua, tetto azionario {equity_cap}, ETF maggiore {max_weight}, allerta drawdown {dd_alert} e revisione {dd_review}, limite quota EUR/PLN {fx_cap}. Questi numeri sono illustrativi e sono stati fissati prima di guardare qualsiasi risultato.'
+      - 'Profilo {profile}: volatilità obiettivo {target_vol} annua, tetto azionario {equity_cap}, ETF maggiore {max_weight}, allerta drawdown {dd_alert} e revisione {dd_review}, {fx_limit_text}. Questi numeri sono illustrativi e sono stati fissati prima di guardare qualsiasi risultato.'
     expert:
       en:
       - 'Rank of each answer r_j in {{0,1,2}}; profile rank r = min_j r_j (a needs-money-within-3y answer adds r_j = 0). The rank selects an anchor profile (target volatility, equity cap, maximum ETF weight, drawdown levels). Expert inputs are translated and bounded: a stated 1-day VaR at 99% becomes sigma_VaR = VaR x sqrt(252) / 2.326 (normal approximation, zero mean); a drawdown D becomes sigma_DD = |D| / 1.8 (rule of thumb, not estimated).'
@@ -70,10 +70,10 @@ steps:
     beginner:
       en:
       - 'Risk here means how much the value goes up and down. It is estimated from past daily prices: how much each ETF moves and how much pairs of ETFs move together. Funds that move together add up their risk; funds that do not, cancel part of it.'
-      - Money is counted in PLN, so the EUR/PLN exchange rate is part of the swings. In this result about {fx} of the swings come from the currency.
+      - '{ccy_sentence}'
       it:
       - 'Qui rischio significa quanto il valore sale e scende. Si stima dai prezzi giornalieri passati: quanto si muove ogni ETF e quanto si muovono insieme le coppie di ETF. I fondi che si muovono insieme sommano il loro rischio; quelli che non lo fanno ne annullano una parte.'
-      - Il denaro è contato in PLN, quindi il cambio EUR/PLN fa parte delle oscillazioni. In questo risultato circa {fx} delle oscillazioni viene dal cambio.
+      - '{ccy_sentence}'
     intermediate:
       en:
       - 'We build a table (the covariance matrix) with the variance of each ETF and the covariance of each pair. Because a few years of data give a noisy table, it is stabilised with Ledoit-Wolf shrinkage: extreme values are pulled towards a simple average, which makes the weights less jumpy.'
@@ -83,10 +83,10 @@ steps:
       - 'Il rischio del portafoglio è la sua volatilità, la radice di w'' S w, dove w sono i pesi e S la tabella. La quota di rischio di ogni ETF è w_i (S w)_i / (w'' S w): un ETF con il 10% dei soldi può portare il 40% del rischio.'
     expert:
       en:
-      - 'Daily PLN returns on a common window. Ledoit-Wolf: Sigma_hat = (1 - delta) S + delta mu I, mu = tr(S)/p, delta = min(b^2, d^2) / d^2 with d^2 = ||S - mu I||_F^2 and b^2 the estimated noise of S; delta in [0,1], the matrix is positive definite.'
+      - 'Daily {ccy} returns on a common window. Ledoit-Wolf: Sigma_hat = (1 - delta) S + delta mu I, mu = tr(S)/p, delta = min(b^2, d^2) / d^2 with d^2 = ||S - mu I||_F^2 and b^2 the estimated noise of S; delta in [0,1], the matrix is positive definite.'
       - 'Portfolio volatility sigma_p = sqrt(w'' Sigma w). Euler decomposition: sigma_p = sum_i RC_i with RC_i = w_i (Sigma w)_i / sigma_p, so the risk shares RC_i / sigma_p add up to 1. FX: in log returns l_pln = l_loc + l_fx, hence FX share = Cov(l_pln, l_fx) / Var(l_pln). Here sigma_p = {vol}, FX share = {fx}.'
       it:
-      - 'Rendimenti giornalieri in PLN su una finestra comune. Ledoit-Wolf: Sigma_hat = (1 - delta) S + delta mu I, mu = tr(S)/p, delta = min(b^2, d^2) / d^2 con d^2 = ||S - mu I||_F^2 e b^2 il rumore stimato di S; delta in [0,1], la matrice è definita positiva.'
+      - 'Rendimenti giornalieri in {ccy} su una finestra comune. Ledoit-Wolf: Sigma_hat = (1 - delta) S + delta mu I, mu = tr(S)/p, delta = min(b^2, d^2) / d^2 con d^2 = ||S - mu I||_F^2 e b^2 il rumore stimato di S; delta in [0,1], la matrice è definita positiva.'
       - 'Volatilità del portafoglio sigma_p = radice(w'' Sigma w). Scomposizione di Eulero: sigma_p = somma_i RC_i con RC_i = w_i (Sigma w)_i / sigma_p, quindi le quote di rischio RC_i / sigma_p sommano a 1. FX: nei rendimenti logaritmici l_pln = l_loc + l_fx, quindi quota FX = Cov(l_pln, l_fx) / Var(l_pln). Qui sigma_p = {vol}, quota FX = {fx}.'
 - id: method
   title:
@@ -131,10 +131,10 @@ steps:
       - 'Il mix rischioso è miscelato con il fondo monetario: la quota massima k di denaro tenuta nel mix rischioso tale che la volatilità non superi {target_vol}, senza leva. Qui k = {k} e la volatilità è {vol}. {target_note}'
     expert:
       en:
-      - 'w(k) = k w_risky + (1 - k) e_c, with k* = max{{k in [0,1] : sigma_p(w(k)) <= sigma*}}, on a grid of 1001 values and the exact covariance (the cash-like ETF has its own EUR/PLN risk of about 6%). Here sigma* = {target_vol}, k* = {k}, sigma_p = {vol}. {target_note}'
+      - 'w(k) = k w_risky + (1 - k) e_c, with k* = max{{k in [0,1] : sigma_p(w(k)) <= sigma*}}, on a grid of 1001 values and the exact covariance ({cash_fx_clause}). Here sigma* = {target_vol}, k* = {k}, sigma_p = {vol}. {target_note}'
       - Then caps are applied (ETF <= {max_weight}, equity <= {equity_cap}); any excess goes to the cash-like ETF, so risk can only go down.
       it:
-      - 'w(k) = k w_rischioso + (1 - k) e_c, con k* = max{{k in [0,1] : sigma_p(w(k)) <= sigma*}}, su una griglia di 1001 valori e con la covarianza esatta (l''ETF monetario ha un proprio rischio EUR/PLN di circa il 6%). Qui sigma* = {target_vol}, k* = {k}, sigma_p = {vol}. {target_note}'
+      - 'w(k) = k w_rischioso + (1 - k) e_c, con k* = max{{k in [0,1] : sigma_p(w(k)) <= sigma*}}, su una griglia di 1001 valori e con la covarianza esatta ({cash_fx_clause}). Qui sigma* = {target_vol}, k* = {k}, sigma_p = {vol}. {target_note}'
       - Poi si applicano i tetti (ETF <= {max_weight}, azioni <= {equity_cap}); l'eccesso va nell'ETF monetario, quindi il rischio può solo scendere.
 - id: limits
   title:
@@ -152,21 +152,21 @@ steps:
       - '{outside_note}'
     intermediate:
       en:
-      - 'Limits: volatility within about 1 point of the target, equity <= {equity_cap}, largest ETF <= {max_weight}, EUR/PLN share <= {fx_cap}, gap between the risk share of each class and its budget <= 10 points, historical VaR 99% not above the VaR of a normal portfolio at the target volatility, and the worst historical drawdown not worse than the review level {dd_review}. Overall status: {overall}.'
+      - 'Limits: volatility within about 1 point of the target, equity <= {equity_cap}, largest ETF <= {max_weight}, {fx_clause}gap between the risk share of each class and its budget <= 10 points, historical VaR 99% not above the VaR of a normal portfolio at the target volatility, and the worst historical drawdown not worse than the review level {dd_review}. Overall status: {overall}.'
       - VaR 99% 1-day (historical, in-sample) = {var}; Expected Shortfall 99% (average loss beyond the VaR) = {es}; worst drawdown = {max_dd}.
       - '{outside_note}'
       it:
-      - 'Limiti: volatilità entro circa 1 punto dall''obiettivo, azioni <= {equity_cap}, ETF maggiore <= {max_weight}, quota EUR/PLN <= {fx_cap}, scarto tra quota di rischio di ogni classe e suo budget <= 10 punti, VaR storico 99% non sopra il VaR di un portafoglio normale alla volatilità obiettivo, e peggior drawdown storico non peggiore del livello di revisione {dd_review}. Stato complessivo: {overall}.'
+      - 'Limiti: volatilità entro circa 1 punto dall''obiettivo, azioni <= {equity_cap}, ETF maggiore <= {max_weight}, {fx_clause}scarto tra quota di rischio di ogni classe e suo budget <= 10 punti, VaR storico 99% non sopra il VaR di un portafoglio normale alla volatilità obiettivo, e peggior drawdown storico non peggiore del livello di revisione {dd_review}. Stato complessivo: {overall}.'
       - VaR 99% a 1 giorno (storico, in-sample) = {var}; Expected Shortfall 99% (perdita media oltre il VaR) = {es}; peggior drawdown = {max_dd}.
       - '{outside_note}'
     expert:
       en:
       - 'Limit values: sigma_p in [sigma* - 1pt, sigma* + 1pt]; equity weight <= {equity_cap}; max w_i <= {max_weight}; FX share <= {fx_cap}; class risk gap <= 10pt; VaR_hist(99%) <= z_0.99 sigma* / sqrt(252) with z = 2.326 (Gaussian VaR at the target); drawdown >= {dd_review}. Status OK / Watch (inside an amber margin of the bound) / Outside. Overall: {overall}.'
-      - 'VaR_hist = {var} (empirical 1% quantile of daily PLN returns), ES = {es} (mean of the returns below it), max drawdown = {max_dd}. All in-sample: a worse path than the sample can occur and the Gaussian VaR understates tail risk (fat tails, volatility clustering).'
+      - 'VaR_hist = {var} (empirical 1% quantile of daily {ccy} returns), ES = {es} (mean of the returns below it), max drawdown = {max_dd}. All in-sample: a worse path than the sample can occur and the Gaussian VaR understates tail risk (fat tails, volatility clustering).'
       - '{outside_note}'
       it:
       - 'Valori dei limiti: sigma_p in [sigma* - 1pt, sigma* + 1pt]; peso azionario <= {equity_cap}; max w_i <= {max_weight}; quota FX <= {fx_cap}; scarto di rischio per classe <= 10pt; VaR_storico(99%) <= z_0,99 sigma* / radice(252) con z = 2,326 (VaR gaussiano all''obiettivo); drawdown >= {dd_review}. Stato OK / Attenzione (dentro un margine ambra dalla soglia) / Fuori limite. Complessivo: {overall}.'
-      - 'VaR_storico = {var} (quantile empirico 1% dei rendimenti giornalieri in PLN), ES = {es} (media dei rendimenti sotto di esso), drawdown massimo = {max_dd}. Tutto in-sample: può verificarsi un percorso peggiore del campione e il VaR gaussiano sottostima il rischio di coda (code spesse, volatilità a grappoli).'
+      - 'VaR_storico = {var} (quantile empirico 1% dei rendimenti giornalieri in {ccy}), ES = {es} (media dei rendimenti sotto di esso), drawdown massimo = {max_dd}. Tutto in-sample: può verificarsi un percorso peggiore del campione e il VaR gaussiano sottostima il rischio di coda (code spesse, volatilità a grappoli).'
       - '{outside_note}'
 - id: best
   title:
@@ -206,9 +206,9 @@ steps:
       - Tutto ciò che hai visto è imparato da un breve tratto di dati passati, e il futuro può essere diverso. Un calo reale può essere più profondo di quello nei dati, e fondi che si muovevano separati possono scendere insieme in una crisi. Tasse e costi non sono inclusi. È uno studio, non una consulenza.
     intermediate:
       en:
-      - 'Main weak points: a short history; correlations that rise towards 1 in crises; one past sample for everything (no hold-out); free data with known glitches; EUR/PLN risk that cannot be removed with these ETFs; no taxes, fees or trading costs; a questionnaire is not a suitability assessment.'
+      - 'Main weak points: a short history; correlations that rise towards 1 in crises; one past sample for everything (no hold-out); free data with known glitches; {fx_weak}; no taxes, fees or trading costs; a questionnaire is not a suitability assessment.'
       it:
-      - 'Punti deboli principali: storia breve; correlazioni che salgono verso 1 nelle crisi; un solo campione passato per tutto (nessun hold-out); dati gratuiti con anomalie note; rischio EUR/PLN non eliminabile con questi ETF; niente tasse, commissioni o costi di trading; un questionario non è una valutazione di adeguatezza.'
+      - 'Punti deboli principali: storia breve; correlazioni che salgono verso 1 nelle crisi; un solo campione passato per tutto (nessun hold-out); dati gratuiti con anomalie note; {fx_weak}; niente tasse, commissioni o costi di trading; un questionario non è una valutazione di adeguatezza.'
     expert:
       en:
       - Estimation error in Sigma (shrinkage reduces it, does not remove it); in-sample VaR, ES and drawdown that depend on one history (one 2022, one COVID); Gaussian VaR that understates the tails; heuristics that are not estimated (drawdown = 1.8 x volatility, the rank bands, the 14% cap); multiple comparison of methods on the same data; no transaction costs, taxes or EUR/PLN carry in the weights. Limits are monitored; some (FX share) are not constraints of the optimiser.
@@ -313,3 +313,121 @@ outside_intro:
 all_inside:
   en: All limits are inside their bounds.
   it: Tutti i limiti sono dentro le soglie.
+
+# Texts that depend on the currency the investor measures the money in (IPS decision 52). {cap} / {fx} are filled in by allocate_request.
+currency_texts:
+  pln:
+    ccy_sentence:
+      en: "Money is counted in PLN, so the EUR/PLN exchange rate is part of the swings. In this result about {fx} of the swings come from the currency."
+      it: "Il denaro è contato in PLN, quindi il cambio EUR/PLN fa parte delle oscillazioni. In questo risultato circa {fx} delle oscillazioni viene dal cambio."
+    fx_limit_text:
+      en: "EUR/PLN share limit {cap}"
+      it: "limite quota EUR/PLN {cap}"
+    fx_clause:
+      en: "EUR/PLN share <= {cap}, "
+      it: "quota EUR/PLN <= {cap}, "
+    cash_fx_clause:
+      en: "the cash-like ETF has its own EUR/PLN risk of about 6%"
+      it: "l'ETF monetario ha un proprio rischio EUR/PLN di circa il 6%"
+    fx_weak:
+      en: "EUR/PLN risk that cannot be removed with these ETFs"
+      it: "rischio EUR/PLN non eliminabile con questi ETF"
+    theory_ccy:
+      en: "Your money is in PLN but the ETFs are priced in EUR, so a PLN return combines the fund return and the exchange-rate return."
+      it: "I tuoi soldi sono in PLN ma gli ETF sono quotati in EUR, quindi un rendimento in PLN combina il rendimento del fondo e quello del cambio."
+    fx_reason:
+      en: "for a calm portfolio the EUR/PLN swings are a large part of the total, so the FX share is high almost by construction."
+      it: "per un portafoglio calmo le oscillazioni EUR/PLN sono gran parte del totale, quindi la quota FX è alta quasi per costruzione."
+  eur:
+    ccy_sentence:
+      en: "Money is counted in EUR, the currency of the ETFs, so there is no exchange-rate part in the swings: the currency share is zero and the currency limit does not apply."
+      it: "Il denaro è contato in EUR, la valuta degli ETF, quindi nelle oscillazioni non c'è una parte di cambio: la quota di cambio è zero e il limite sul cambio non si applica."
+    fx_limit_text:
+      en: "no currency limit (you measure in EUR)"
+      it: "nessun limite sul cambio (misuri in EUR)"
+    fx_clause:
+      en: ""
+      it: ""
+    cash_fx_clause:
+      en: "in EUR the cash-like ETF has almost no risk of its own"
+      it: "in EUR l'ETF monetario ha quasi nessun rischio proprio"
+    fx_weak:
+      en: "currency risk if you later spend in another currency"
+      it: "rischio di cambio se poi spendi in un'altra valuta"
+    theory_ccy:
+      en: "Your money is in EUR, like the ETFs, so a return is just the fund return and there is no exchange-rate part (with a PLN view a return would combine the two)."
+      it: "I tuoi soldi sono in EUR, come gli ETF, quindi un rendimento è solo quello del fondo e non c'è una parte di cambio (con una vista in PLN un rendimento combinerebbe le due)."
+    fx_reason:
+      en: "you measure in EUR, so there is no currency noise in these numbers."
+      it: "misuri in EUR, quindi in questi numeri non c'è rumore di cambio."
+
+# How the answers become limits (IPS decision 52): per limit a rule (the bound and how it is derived) and a reason. Placeholders are filled by allocate_request.
+limit_basis_title:
+  en: How your answers became limits
+  it: Come le tue risposte sono diventate limiti
+limit_basis_intro:
+  en: "Each limit below has a bound (the number to stay inside), a rule that derives it from your answers and a reason. Nothing is tuned on results: the profile numbers are fixed in advance and the most prudent answer sets the profile."
+  it: "Ogni limite qui sotto ha un confine (il numero entro cui restare), una regola che lo ricava dalle tue risposte e una ragione. Nulla è regolato sui risultati: i numeri dei profili sono fissati prima e vince la risposta più prudente."
+limit_basis_drivers:
+  profile:
+    en: "Your profile ({profile}), set by the most prudent answers: {answers}."
+    it: "Il tuo profilo ({profile}), fissato dalle risposte più prudenti: {answers}."
+  profile_expert:
+    en: "Your VaR and drawdown answers (the calmer of the two sets the volatility), limited by the ceiling of your profile ({profile})."
+    it: "Le tue risposte su VaR e drawdown (la più calma delle due fissa la volatilità), limitate dal tetto del tuo profilo ({profile})."
+  fx_pln:
+    en: "Your currency answer (PLN) and your tolerance for currency swings ({tolerance})."
+    it: "La tua risposta sulla valuta (PLN) e la tua tolleranza alle oscillazioni di cambio ({tolerance})."
+  fixed:
+    en: "A fixed rule of this study: no answer changes it."
+    it: "Una regola fissa di questo studio: nessuna risposta la cambia."
+limit_basis:
+  portfolio_vol:
+    rule:
+      en: "Between {vol_lo} and {vol_hi}: the target volatility of your profile ({target_vol}) plus or minus {half}."
+      it: "Tra {vol_lo} e {vol_hi}: la volatilità obiettivo del tuo profilo ({target_vol}) più o meno {half}."
+    why:
+      en: "Volatility is the size of the usual ups and downs. The target is what your profile can bear. A portfolio calmer than the target is a gap to the target (Watch), not a danger; one more agitated is outside."
+      it: "La volatilità è la dimensione delle oscillazioni abituali. L'obiettivo è ciò che il tuo profilo può sopportare. Un portafoglio più calmo dell'obiettivo è uno scarto (Attenzione), non un pericolo; uno più agitato è fuori."
+  fx_share:
+    rule:
+      en: "At most {fx_cap} of the variance: your tolerance ({tolerance}) is a share of a 15% reference volatility, rescaled to your target ({target_vol}), so a calmer profile is allowed a larger share."
+      it: "Al massimo {fx_cap} della varianza: la tua tolleranza ({tolerance}) è una quota di una volatilità di riferimento del 15%, riportata al tuo obiettivo ({target_vol}), quindi un profilo più calmo ha diritto a una quota maggiore."
+    why:
+      en: "Currency swings are risk that does not come from the assets. The limit keeps the result from depending mostly on the exchange rate. In EUR there is no such limit."
+      it: "Le oscillazioni di cambio sono un rischio che non viene dagli asset. Il limite evita che il risultato dipenda soprattutto dal tasso di cambio. In EUR questo limite non esiste."
+  equity_cap:
+    rule:
+      en: "At most {equity_cap} in shares."
+      it: "Al massimo {equity_cap} in azioni."
+    why:
+      en: "Shares are the part that falls most in a crisis. The cap bounds how much of the portfolio can take that hit."
+      it: "Le azioni sono la parte che cade di più in una crisi. Il tetto limita quanta parte del portafoglio può subire quel colpo."
+  max_weight:
+    rule:
+      en: "At most {max_weight} in a single risky ETF."
+      it: "Al massimo {max_weight} in un solo ETF rischioso."
+    why:
+      en: "If one fund disappoints or fails, you lose at most that share. It also forces diversification."
+      it: "Se un fondo delude o fallisce, perdi al massimo quella quota. Obbliga anche a diversificare."
+  class_risk_share:
+    rule:
+      en: "The share of risk of each class (for example {budgets}) stays within 10 points of its planned budget."
+      it: "La quota di rischio di ogni classe (per esempio {budgets}) resta entro 10 punti dal suo budget pianificato."
+    why:
+      en: "It checks that the method did what it promises: no class secretly dominates the risk."
+      it: "Verifica che il metodo abbia fatto ciò che promette: nessuna classe domina di nascosto il rischio."
+  var99_1d:
+    rule:
+      en: "Historical 1-day VaR 99% at most {var_bound}: the loss of a bell-shaped (normal) portfolio at your target ({target_vol}) in its worst 1% of days."
+      it: "VaR storico a 1 giorno 99% al massimo {var_bound}: la perdita di un portafoglio a campana (normale) al tuo obiettivo ({target_vol}) nel suo peggior 1% dei giorni."
+    why:
+      en: "Real returns have fatter tails than the bell, so the past can be rougher than the normal assumption. A breach says so; it is not a forecast."
+      it: "I rendimenti reali hanno code più spesse della campana, quindi il passato può essere più duro dell'ipotesi normale. Un superamento lo dice; non è una previsione."
+  max_dd:
+    rule:
+      en: "In the past data the worst fall from a peak should stay above -{dd_review} (alert at -{dd_alert})."
+      it: "Nei dati passati la peggior discesa da un massimo dovrebbe restare sopra -{dd_review} (allerta a -{dd_alert})."
+    why:
+      en: "A fall of that size is the moment to look again at the whole plan. It is a check on history, not a sell signal."
+      it: "Una discesa di quella dimensione è il momento di rivedere tutto il piano. È una verifica sulla storia, non un segnale di vendita."

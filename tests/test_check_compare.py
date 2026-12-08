@@ -3,7 +3,7 @@
 import re
 import unittest
 
-from test_api import Base, body
+from test_api import BEGINNER as BEGINNER_ANSWERS, Base, body
 
 
 class TestCheckCompare(Base):
@@ -102,3 +102,59 @@ class TestBuyLines(Base):
         j = c.post("/v1/allocate", json=body(holdings=h, new_cash_pln=1000)).json()["check"]
         cash = [s for s in j["steps"] if s["id"] == "cashflow"][0]["body"][0]
         self.assertIn(":\n", cash)
+
+
+class TestCurrency(Base):
+    def run_with(self, ccy, **kw):
+        a = dict(BEGINNER_ANSWERS, base_currency=ccy)
+        return self.client().post("/v1/allocate", json=body(answers=a, **kw)).json()
+
+    def test_eur_has_no_currency_share_and_no_fx_limit(self):
+        j = self.run_with("eur")
+        self.assertEqual(j["currency"], "EUR")
+        self.assertEqual(j["risk"]["fx_share"], 0.0)
+        self.assertNotIn("fx_share", [x["id"] for x in j["limits"]])
+        self.assertIsNone(j["profile"]["fx_cap"])
+        self.assertFalse(any("EUR/PLN" in w and "limit" in w.lower() for w in j["warnings"]))
+
+    def test_pln_keeps_currency_share_and_limit(self):
+        j = self.run_with("pln")
+        self.assertEqual(j["currency"], "PLN")
+        self.assertGreater(j["risk"]["fx_share"], 0.2)
+        self.assertIn("fx_share", [x["id"] for x in j["limits"]])
+
+    def test_eur_volatility_is_lower_or_equal_for_the_same_weights_and_texts_are_in_eur(self):
+        pln, eur = self.run_with("pln"), self.run_with("eur")
+        self.assertLessEqual(eur["risk"]["vol_model"], pln["risk"]["vol_model"] + 1e-9)
+        text = repr(eur["explanation"]) + repr(eur["warnings"])
+        self.assertNotIn("counted in PLN", text)
+
+    def test_check_amounts_use_the_chosen_currency(self):
+        ids = [u["asset_id"] for u in self.client().get("/v1/universe").json()["etfs"]]
+        h = [{"asset_id": ids[0], "amount_pln": 60000}, {"asset_id": ids[1], "amount_pln": 40000}]
+        j = self.run_with("eur", holdings=h, new_cash_pln=1000)["check"]
+        self.assertEqual(j["currency"], "EUR")
+        self.assertIn("EUR", repr(j["steps"]))
+        self.assertNotIn("PLN", repr(j["steps"]))
+
+    def test_a_volatility_below_the_band_is_amber_not_red(self):
+        j = self.run_with("pln")
+        row = next(x for x in j["limits"] if x["id"] == "portfolio_vol")
+        if row["value"] < row["lower"]:
+            self.assertEqual(row["status"], "AMBER")
+
+
+class TestEurAvailability(Base):
+    def test_unselected_usd_candidates_do_not_block_eur_but_a_usd_etf_in_the_data_does(self):
+        import copy
+        from prm.service.allocate import _all_quoted_in_eur
+        from prm.service.demo import make_demo_engine
+        data = make_demo_engine()
+        self.assertTrue(_all_quoted_in_eur(data))
+        data.meta.loc["extra_candidate_usd"] = data.meta.iloc[0]                  # a candidate without returns: ignored
+        data.meta.loc["extra_candidate_usd", "currency"] = "USD"
+        self.assertTrue(_all_quoted_in_eur(data))
+        data.meta.loc[data.pln.columns[0], "currency"] = "USD"                    # an ETF with returns quoted in USD: no EUR view
+        self.assertFalse(_all_quoted_in_eur(data))
+        data.meta.loc[data.pln.columns[0], "currency"] = ""
+        self.assertFalse(_all_quoted_in_eur(data))

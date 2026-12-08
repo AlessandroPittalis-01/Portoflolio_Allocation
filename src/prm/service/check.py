@@ -61,8 +61,8 @@ def load_check_texts(path: Path | str = DEFAULT_CHECK_PATH) -> dict:
     return _load(str(path))
 
 
-def money(x: float) -> str:
-    return f"{x:,.0f}".replace(",", " ") + " PLN"
+def money(x: float, ccy: str = "PLN") -> str:
+    return f"{x:,.0f}".replace(",", " ") + " " + ccy
 
 
 # ------------------------------------------------------------------ the universe and the holdings
@@ -138,12 +138,12 @@ def window_info(alloc: Allocation) -> tuple[str, str, float]:
 
 
 # ------------------------------------------------------------------ the check (how to rebalance)
-def _lines(rows: list[dict], lang: str, kind: str) -> str:
+def _lines(rows: list[dict], lang: str, kind: str, ccy: str = "PLN") -> str:
     word = {"sell": ("Sell", "Vendi"), "buy": ("Buy", "Compra")}
     out = []
     for r in rows:
         isin = f" ({r['isin']})" if r["isin"] else ""
-        amt = money(abs(r["trade_pln"] if kind != "buy_only" else r["buy_only_pln"]))
+        amt = money(abs(r["trade_pln"] if kind != "buy_only" else r["buy_only_pln"]), ccy)
         verb = word["sell" if kind == "sell" else "buy"][0 if lang == "en" else 1]
         frm, to = ("from", "to") if lang == "en" else ("da", "a")
         tail = "" if kind == "buy_only" else f" ({frm} {r['current_weight'] * 100:.1f}% {to} {r['target_weight'] * 100:.1f}%)"
@@ -152,7 +152,7 @@ def _lines(rows: list[dict], lang: str, kind: str) -> str:
 
 
 def build_check(ctx, alloc: Allocation, target: pd.Series, amounts: pd.Series, new_cash: float, profile: Profile, lang: str,
-                limit_rows, label, limit_note_fn, outside_note_fn, catalog: dict) -> dict:
+                limit_rows, label, limit_note_fn, outside_note_fn, catalog: dict, currency: str = "PLN") -> dict:
     texts = load_check_texts()
     classes = classes_of(alloc, ctx.data.meta)
     budgets = ctx.data.spec.class_budgets
@@ -203,24 +203,26 @@ def build_check(ctx, alloc: Allocation, target: pd.Series, amounts: pd.Series, n
     decision = texts["decision"]["within"][lang] if not needs else (texts["decision"]["different"][lang] if different else texts["decision"]["needs"][lang])
     sells = [r for r in rows if r["action"] == "sell"]
     buys = [r for r in rows if r["action"] == "buy"]
-    trade_lines = "\n".join(x for x in (_lines(sells, lang, "sell"), _lines(buys, lang, "buy")) if x) if needs else (
+    trade_lines = "\n".join(x for x in (_lines(sells, lang, "sell", currency), _lines(buys, lang, "buy", currency)) if x) if needs else (
         "Nothing to trade." if lang == "en" else "Niente da negoziare.")
     buy_rows = [r for r in rows if r["buy_only_pln"] > 0.5]
     if new_cash <= 0:
         cash_text = texts["cash"]["none"][lang]
     else:
         key = "enough" if closed >= 0.999 else "partial"
-        cash_text = texts["cash"][key][lang].format(new_cash=money(new_cash), closed=f"{closed * 100:.0f}%", buy_lines=_lines(buy_rows, lang, "buy_only") or "–")
+        cash_text = texts["cash"][key][lang].format(new_cash=money(new_cash, currency), closed=f"{closed * 100:.0f}%", buy_lines=_lines(buy_rows, lang, "buy_only", currency) or "–")
     expl = ctx_outside = outside_note_fn([(r["id"], r["label"], r["status"]) for r in limits])
-    params = {"cur_vol": f"{cur_s['vol'] * 100:.1f}%", "tgt_vol": f"{tgt_s['vol'] * 100:.1f}%", "cur_fx": f"{cur_s['fx_share'] * 100:.0f}%",
+    fx_part = ("" if currency == "EUR" else (f"The EUR/PLN share of your swings is {cur_s['fx_share'] * 100:.0f}% (model {tgt_s['fx_share'] * 100:.0f}%). " if lang == "en" else
+               f"La quota EUR/PLN delle tue oscillazioni è {cur_s['fx_share'] * 100:.0f}% (modello {tgt_s['fx_share'] * 100:.0f}%). "))
+    params = {"fx_part": fx_part, "cur_vol": f"{cur_s['vol'] * 100:.1f}%", "tgt_vol": f"{tgt_s['vol'] * 100:.1f}%", "cur_fx": f"{cur_s['fx_share'] * 100:.0f}%",
               "tgt_fx": f"{tgt_s['fx_share'] * 100:.0f}%", "cur_max_w": f"{cur_s['max_weight'] * 100:.0f}%",
               "max_weight": f"{profile.max_weight_per_etf * 100:.0f}%", "cur_equity": f"{cur_s['equity_weight'] * 100:.0f}%",
               "tgt_equity": f"{tgt_s['equity_weight'] * 100:.0f}%", "cur_outside": ctx_outside, "band": f"{band * 100:.0f}",
               "max_drift": f"{max_drift * 100:.1f}", "decision": decision, "turnover": f"{turnover * 100:.0f}%",
-              "turnover_pln": money(turnover * grand), "trade_lines": trade_lines, "cash_text": cash_text}
+              "turnover_pln": money(turnover * grand, currency), "trade_lines": trade_lines, "cash_text": cash_text}
     steps = [{"id": s["id"], "title": s["title"][lang], "body": [p.format(**params) for p in s["body"][lang]]} for s in texts["check_steps"]]
     w0, w1, _ = window_info(alloc)
-    return {"title": texts["check_title"][lang], "total_pln": total, "new_cash_pln": float(new_cash), "window_start": w0, "window_end": w1,
+    return {"title": texts["check_title"][lang], "currency": currency, "total_pln": total, "new_cash_pln": float(new_cash), "window_start": w0, "window_end": w1,
             "rows": rows, "current": metrics_out(cur_s), "target": metrics_out(tgt_s), "limits": limits, "overall_status": overall,
             "turnover": turnover, "turnover_pln": float(turnover * grand), "band": band, "max_drift": max_drift,
             "needs_rebalance": bool(needs), "steps": steps, "formulas": list(texts["formulas"])}

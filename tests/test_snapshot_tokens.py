@@ -48,7 +48,7 @@ class TestSnapshot(unittest.TestCase):
         self.assertEqual(m["as_of"], str(eng.pln.index.max().date()))
         self.assertEqual(data.pln.shape, eng.pln.shape)
         self.assertEqual(data.meta["core"].dtype, bool)
-        req = AllocateRequest(schema_version="1", level="beginner", answers={"horizon_years": 12, "loss_reaction": "wait", "needs_money_within_3y": False, "income_stability": "stable", "emergency_fund": "gt6", "objective": "growth"})
+        req = AllocateRequest(schema_version="1", level="beginner", answers={"horizon_years": 12, "loss_reaction": "wait", "needs_money_within_3y": False, "income_stability": "stable", "base_currency": "pln", "emergency_fund": "gt6", "objective": "growth"})
         a = allocate_request(ServiceContext.from_config(eng), req)
         b = allocate_request(ServiceContext.from_config(data), req)
         self.assertEqual([(w.asset_id, w.weight) for w in a.weights], [(w.asset_id, w.weight) for w in b.weights])
