@@ -82,3 +82,9 @@ table.compare-table tr.yours td { background:color-mix(in srgb, #d98e04 12%, var
 .reading li { margin:6px 0; }
 table.basis-table td { vertical-align:top; min-width:140px; font-size:.9rem; }
 table.basis-table td:first-child { min-width:120px; }
+
+#ask-dialog label { display:block; margin-top:12px; font-weight:600; }
+#ask-dialog input, #ask-dialog textarea { width:100%; box-sizing:border-box; font:inherit; padding:8px; margin-top:4px; }
+#ask-dialog .row { margin-top:14px; }
+#access-actions { margin:10px 0; } #access-token-row .row input { flex:1 1 14rem; width:auto; }
+#access-status { margin:8px 0 0; font-weight:600; }

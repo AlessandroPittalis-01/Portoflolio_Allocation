@@ -34,15 +34,21 @@
     if (!res.ok) throw { status: res.status, message: (body && body.message) || t("error"), field: body && body.field };
     return body;
   }
+  function authHeaders(h) {
+    const headers = Object.assign({}, h);
+    const tok = ($("token").value || store("prm_token") || "").trim();
+    if (tok) headers.Authorization = "Bearer " + tok;
+    return headers;
+  }
   const api = {
     health: () => call("/v1/health"),
-    universe: () => call("/v1/universe"),
+    universe: () => call("/v1/universe", { headers: authHeaders() }),
+    verify: () => call("/v1/access/verify?language=" + state.lang, { headers: authHeaders() }),
+    askAccess: (payload) => call("/v1/access/request?language=" + state.lang, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }),
     questionnaire: () => call("/v1/questionnaire?level=" + state.level + "&language=" + state.lang),
     info: () => call("/v1/info?language=" + state.lang),
     allocate: (req) => {
-      const headers = { "Content-Type": "application/json" };
-      const tok = ($("token").value || store("prm_token") || "").trim();
-      if (tok) headers.Authorization = "Bearer " + tok;
+      const headers = authHeaders({ "Content-Type": "application/json" });
       return call("/v1/allocate", { method: "POST", headers, body: JSON.stringify(req) });
     },
   };
@@ -58,7 +64,7 @@
     document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === state.lang)));
     $("info-close").textContent = t("close");
     const d = $("demo-banner");
-    d.hidden = !(state.health && state.health.is_demo);
+    d.hidden = !(state.health && state.health.is_demo) || !!(state.unlock && state.unlock.online);
     d.textContent = t("demo_banner");
   }
 
@@ -74,26 +80,7 @@
         h("li", { class: "card module soon", "data-module": k }, h("div", { class: "row between" }, h("h3", {}, t("m_" + k)), infoButton(topic, t("m_" + k))),
           h("p", {}, t("m_" + k + "_d")), h("span", { class: "tag" }, t("coming")))));
     $("start").addEventListener("click", () => show("form"));
-    heading($("h-access"), t("access"), "access_token");
-    const h_ = state.health || {};
-    $("access-token-row").hidden = !h_.requires_token;
-    $("l-token").textContent = t("token");
-    $("access-text").textContent = h_.requires_token ? t("access_need") : t("access_open");
-    const mail = $("access-mail"), real = $("access-real");
-    real.hidden = true;
-    if (h_.requires_token) {
-      if (h_.contact_email) {
-        mail.hidden = false; mail.textContent = t("access_request");
-        mail.href = "mailto:" + h_.contact_email + "?subject=" + encodeURIComponent("Portfolio Risk Manager - access request");
-      } else { mail.hidden = true; $("access-text").textContent = t("access_need") + " " + t("access_noemail"); }
-    } else if (h_.is_demo) {
-      /* demo site: explain how to get real data and let the visitor ask by email (a mailto link: no server, no secrets) */
-      real.hidden = false; real.textContent = t("real_text");
-      if (h_.contact_email) {
-        mail.hidden = false; mail.textContent = t("real_button");
-        mail.href = "mailto:" + h_.contact_email + "?subject=" + encodeURIComponent(t("real_subject")) + "&body=" + encodeURIComponent(t("real_body"));
-      } else { mail.hidden = true; real.textContent = t("real_text") + " " + t("access_noemail"); }
-    } else mail.hidden = true;
+    renderAccess();
   }
 
   /* ---------------- questionnaire ---------------- */
@@ -498,12 +485,83 @@
     } else await show(state.view);
   }
 
+
+  /* ---------------- access to real data ---------------- */
+  function fmtUntil(iso) { try { return new Date(iso).toLocaleString(state.lang, { dateStyle: "short", timeStyle: "short" }); } catch (e) { return iso; } }
+  function renderAccess() {
+    heading($("h-access"), t("access"), "access_token");
+    const h_ = state.health || {}, unlocked = !!state.unlock;
+    $("l-token").textContent = t("token");
+    $("token-unlock").textContent = t("token_unlock");
+    $("token-clear").textContent = t("token_clear");
+    $("token-clear").hidden = !unlocked;
+    $("ask-open").textContent = t("real_button");
+    $("token-show").textContent = t("token_show");
+    const canAsk = !!h_.access_requests && !h_.requires_token;
+    $("ask-open").hidden = unlocked || !canAsk;
+    $("token-show").hidden = unlocked || !canAsk;
+    $("access-token-row").hidden = !(h_.requires_token || unlocked || state.tokenOpen);
+    const real = $("access-real");
+    real.hidden = true;
+    if (unlocked) $("access-text").textContent = t("unlocked_text");
+    else if (h_.requires_token) $("access-text").textContent = t("access_need") + " " + (h_.contact_email ? t("access_contact") + " " + h_.contact_email : t("access_noemail"));
+    else if (h_.is_demo) {
+      $("access-text").textContent = t("access_open");
+      real.hidden = false; real.textContent = canAsk ? t("real_text") : t("access_noemail");
+    } else $("access-text").textContent = t("access_open");
+  }
+  async function unlockWithToken() {
+    const tok = ($("token").value || "").trim(), st = $("access-status");
+    if (!tok) { st.textContent = t("unlock_enter"); return; }
+    try {
+      const r = await api.verify();
+      store("prm_token", tok);
+      state.unlock = { until: r.expires_at, online: !!r.real_data_online };
+      state.universe = null;                                           /* the list of ETFs may differ with real data */
+      st.textContent = (r.real_data_online ? t("unlock_ok") : t("unlock_noreal")).replace("{until}", r.expires_at ? fmtUntil(r.expires_at) : "-");
+    } catch (e) {
+      state.unlock = null; store("prm_token", "");
+      st.textContent = e.status === 401 ? t("unlock_bad") : e.message;
+    }
+    renderAccess(); renderChrome();
+  }
+  function clearToken() {
+    $("token").value = ""; store("prm_token", ""); state.unlock = null; state.tokenOpen = false; state.universe = null;
+    $("access-status").textContent = ""; renderAccess(); renderChrome();
+  }
+  function openAsk() {
+    for (const [id, k] of [["ask-title", "ask_title"], ["ask-intro", "ask_intro"], ["l-ask-email", "ask_email"], ["l-ask-why", "ask_why"], ["ask-privacy", "ask_privacy"], ["ask-send", "ask_send"], ["ask-cancel", "ask_cancel"]]) $(id).textContent = t(k);
+    $("ask-error").hidden = true; $("ask-done").hidden = true; $("ask-send").disabled = false;
+    $("ask-dialog").showModal();
+    $("ask-email").focus();
+  }
+  async function sendAsk(ev) {
+    ev.preventDefault();
+    const email = $("ask-email").value.trim(), why = $("ask-why").value.trim(), err = $("ask-error");
+    err.hidden = true;
+    if (!/^[^@\s,;<>]{1,64}@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email)) { err.textContent = t("ask_email_bad"); err.hidden = false; return; }
+    if (why.length < 20) { err.textContent = t("ask_why_short"); err.hidden = false; return; }
+    $("ask-send").disabled = true; $("ask-send").textContent = t("ask_sending");
+    try {
+      await api.askAccess({ email, justification: why, language: state.lang });
+      $("ask-done").textContent = t("ask_sent"); $("ask-done").hidden = false;
+      $("ask-why").value = "";
+      state.tokenOpen = true; renderAccess();
+    } catch (e) { err.textContent = e.message; err.hidden = false; $("ask-send").disabled = false; }
+    $("ask-send").textContent = t("ask_send");
+  }
+
   async function init() {
     let lang = "en";
     try { lang = localStorage.getItem("prm_lang") || (navigator.language || "en").slice(0, 2); } catch (e) { /* ignore */ }
     state.lang = I18N[lang] ? lang : "en";
     try { state.health = await api.health(); } catch (e) { state.health = { requires_token: false }; }
-    const saved = store("prm_token"); if (saved) $("token").value = saved;
+    const saved = store("prm_token");
+    if (saved) {
+      $("token").value = saved;
+      try { const r = await api.verify(); state.unlock = { until: r.expires_at, online: !!r.real_data_online }; }
+      catch (e) { if (e.status === 401) { store("prm_token", ""); $("token").value = ""; } }
+    }
     renderChrome();
     try { await loadTexts(); } catch (e) { /* shown when the user starts */ }
     document.querySelectorAll(".lang button").forEach((b) => b.addEventListener("click", () => setLanguage(b.dataset.lang)));
@@ -515,6 +573,12 @@
       const cm = ev.target.closest("#compare-toggle"); if (cm) setCompare(cm.getAttribute("aria-expanded") !== "true");
     });
     $("form").addEventListener("submit", submit);
+    $("ask-open").addEventListener("click", openAsk);
+    $("ask-cancel").addEventListener("click", () => $("ask-dialog").close());
+    $("ask-form").addEventListener("submit", sendAsk);
+    $("token-show").addEventListener("click", () => { state.tokenOpen = true; renderAccess(); $("token").focus(); });
+    $("token-unlock").addEventListener("click", unlockWithToken);
+    $("token-clear").addEventListener("click", clearToken);
     bindHoldings();
     $("btn-glossary").addEventListener("click", () => show("glossary"));
     $("method").addEventListener("change", () => { $("method-info").dataset.topic = $("method").value; });

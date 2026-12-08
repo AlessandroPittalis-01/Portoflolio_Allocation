@@ -69,19 +69,55 @@ Non mettere mai snapshot e token nel repository né nell'immagine pubblica. Serv
 
 ## B2. Come un utente chiede i dati reali (e come li approvi tu)
 
-Sul sito demo c'è il pulsante **"Richiedi i dati reali (24 ore)"** (nella scheda "Accesso"). Compare solo se all'avvio hai impostato la tua email con `PRM_CONTACT_EMAIL` (vedi sotto). Il pulsante è un link `mailto:`: apre il programma di posta dell'utente con un messaggio già indirizzato a te e con oggetto e testo precompilati. Il sito non invia nulla, non salva nulla e non contiene segreti.
+Dal 2026-12-08 (decisione 55) la richiesta avviene dentro il sito, senza aprire altri programmi:
 
-Quando ricevi la richiesta decidi tu. Se sei d'accordo, sul computer dove hai lo snapshot:
+1. L'utente preme **"Richiedi i dati reali (24 ore)"** nella scheda "Accesso": si apre un popup con la sua email e una giustificazione (almeno 20 caratteri).
+2. Il sito ti manda una email (da te a te) con email e giustificazione dell'utente e un **link di approvazione**.
+3. Apri il link: vedi una pagina con un solo pulsante **"Approve 24 hours"**. Se premi, l'utente riceve per email un **token valido 24 ore**. Se non premi, non succede nulla (rifiuto).
+4. L'utente preme **"Ho un token"**, lo incolla e preme **"Sblocca"**: da quel momento il calcolatore usa i dati reali, finché il token non scade. "Torna ai dati demo" lo toglie prima.
 
-1. `python -m prm.service.tokens create --file tokens.json --email indirizzo.dell.utente@esempio.it --days 1`
-2. Il comando stampa il token **una sola volta**: copialo (nel file restano solo gli hash).
-3. Rispondi all'utente con il link dell'istanza dei dati reali e il token. Dopo 24 ore il token scade da solo; per ritirarlo prima: `python -m prm.service.tokens revoke --file tokens.json --email indirizzo.dell.utente@esempio.it`.
+Nessun database: il link e il token sono *firmati* con un segreto che conosce solo il server, quindi il server li riconosce e legge la scadenza che contengono. Limiti onesti: un token non si può revocare prima delle 24 ore (per questo è corto) e il link di approvazione si può riaprire per 3 giorni (rimanda solo un token allo stesso indirizzo). Il testo della giustificazione non viene salvato né scritto nei log: esiste solo nella tua email. Anti-abuso: massimo 5 richieste all'ora per visitatore e 40 all'ora per tutto il sito.
 
-Nessuno può approvarsi da solo: senza un token creato da te il servizio dei dati reali rifiuta ogni richiesta. **Attenzione:** l'istanza dei dati reali (sezione B) non è ancora online; finché non c'è, il pulsante serve solo a raccogliere le richieste.
+### Cosa serve per attivarlo (una volta)
 
-Per mostrare il pulsante sul sito demo, nel comando di deploy aggiungi la tua email (una riga in più):
+Il server deve poter mandare email. Il modo più semplice è un account Gmail con la verifica in due passaggi e una **password per le app** (la crei tu su https://myaccount.google.com/apppasswords; non è la password del tuo account e non va mai scritta nel repository né in chat).
 
-`--set-env-vars PRM_CONTACT_EMAIL=la.tua.email@esempio.it`
+Variabili (nome: significato):
+
+- `PRM_CONTACT_EMAIL`: la tua email (riceve le richieste)
+- `PRM_PUBLIC_URL`: l'indirizzo del sito, per esempio `https://portfolio-risk-demo-767053527682.europe-central2.run.app`
+- `PRM_SMTP_HOST` = `smtp.gmail.com`, `PRM_SMTP_PORT` = `587`, `PRM_SMTP_USER` = il tuo indirizzo Gmail, `PRM_SMTP_FROM` (facoltativa)
+- segreti, da tenere in Secret Manager e non nei comandi: `PRM_SMTP_PASSWORD` (la password per le app) e `PRM_ACCESS_SECRET` (una stringa casuale lunga, per esempio il risultato di `python -c "import secrets; print(secrets.token_urlsafe(32))"`)
+- `PRM_REAL_SNAPSHOT`: cartella con lo snapshot reale (vedi sotto). Senza, il token è valido ma il sito dice "i dati reali non sono ancora online".
+
+Comandi (Cloud Shell, uno per riga; sostituisci i valori tra parentesi angolari):
+
+`gcloud services enable secretmanager.googleapis.com`
+
+`printf '%s' '<password-per-le-app>' | gcloud secrets create prm-smtp-password --data-file=-`
+
+`python3 -c "import secrets; print(secrets.token_urlsafe(32))" | tr -d '\n' | gcloud secrets create prm-access-secret --data-file=-`
+
+Poi dai al servizio il permesso di leggere i segreti (se il deploy lo segnala, il messaggio contiene l'account da autorizzare con `gcloud secrets add-iam-policy-binding ... --role roles/secretmanager.secretAccessor`).
+
+Deploy:
+
+```
+gcloud run deploy portfolio-risk-demo \
+  --source . \
+  --region europe-central2 \
+  --allow-unauthenticated \
+  --max-instances 1 \
+  --memory 512Mi \
+  --set-env-vars PRM_CONTACT_EMAIL=<tua-email>,PRM_PUBLIC_URL=<indirizzo-del-sito>,PRM_SMTP_HOST=smtp.gmail.com,PRM_SMTP_PORT=587,PRM_SMTP_USER=<tuo-gmail>,PRM_BEHIND_PROXY=1 \
+  --set-secrets PRM_SMTP_PASSWORD=prm-smtp-password:latest,PRM_ACCESS_SECRET=prm-access-secret:latest
+```
+
+### I dati reali in questa stessa istanza
+
+Lo snapshot reale (sezione A) **non va nel repository né nell'immagine**: va in un bucket privato montato nel servizio (`--add-volume name=real,type=cloud-storage,bucket=<bucket>,readonly=true --add-volume-mount volume=real,mount-path=/real` e `PRM_REAL_SNAPSHOT=/real`). Il sito usa i dati demo per tutti e lo snapshot reale solo per chi presenta un token valido. **Attenzione:** prima di farlo serve il controllo legale (termini di Yahoo Finance, MiFID II/KNF: `docs/WEB_DESIGN.md`, sezione 5). Finché non è fatto, lascia `PRM_REAL_SNAPSHOT` non impostato: il flusso di richiesta funziona comunque e puoi provarlo.
+
+Per provare tutto il flusso in locale senza mandare email vere c'è il test `tests/test_access.py`; per una prova a mano, avvia il sito con le variabili sopra e il tuo Gmail.
 
 ## B3. La valuta USD sui dati reali
 

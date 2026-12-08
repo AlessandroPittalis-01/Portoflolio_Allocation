@@ -184,3 +184,9 @@ Playwright (landing, three levels, validation, info buttons, language switch, to
 ## v0.10 - EUR only
 
 - Questions `base_currency` and `fx_tolerance` removed (6 / 7 / 10 questions). Currency is `options.currency` (EUR default, PLN or USD accepted by the API, not shown by the site). Schema "1" unchanged (new optional field).
+
+## v0.11 - real-data request inside the site
+
+- New endpoints: `POST /v1/access/request`, `GET|POST /v1/access/approve`, `GET /v1/access/verify`; `/v1/health` adds `access_requests` and `real_data_online`. `create_app(access=, real_ctx=, real_manifest=)`. Schema "1" unchanged.
+- A signed token (`prm1.<email>.<expiry>.<signature>`) selects the real data set; an invalid or expired token is a 401, never a silent fallback to the demo.
+- UI: popup (email, justification), token field with Unlock / Back to demo data. The `mailto:` button of v0.9 is gone.

@@ -379,6 +379,15 @@ messages:
   error_unauthorized:
     en: "Access is by invitation of the author. A valid, not expired token is required."
     it: "L'accesso è su invito dell'autore. Serve un token valido e non scaduto."
+  error_access_not_configured:
+    en: "Requests for real data are not open on this site yet."
+    it: "Le richieste di dati reali non sono ancora aperte su questo sito."
+  error_real_data_unavailable:
+    en: "Your token is valid, but the real data are not online yet."
+    it: "Il tuo token è valido, ma i dati reali non sono ancora online."
+  error_mail_failed:
+    en: "The request could not be sent right now. Please try again later."
+    it: "Non è stato possibile inviare la richiesta in questo momento. Riprova più tardi."
   error_rate_limited:
     en: "Too many requests. Please wait a minute."
     it: "Troppe richieste. Attendi un minuto."

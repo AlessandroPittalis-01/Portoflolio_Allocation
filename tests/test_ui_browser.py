@@ -402,29 +402,82 @@ class TestBrowser(unittest.TestCase):
         self.assertIn("not reachable", page.inner_text("#form-error"))
 
 
+class _Outbox:
+    def __init__(self):
+        self.sent = []
+
+    def send(self, to, subject, body):
+        self.sent.append((to, subject, body))
+
+
 @unittest.skipUnless(browser_available(), "Playwright / Chromium not installed")
 class TestBrowserRealDataRequest(unittest.TestCase):
-    def test_demo_site_offers_a_mailto_request_for_real_data(self):
-        from urllib.parse import unquote
-        with Server(make_app(contact_email="author@example.com")) as url, sync_playwright() as p:
+    def app(self, outbox, real=True):
+        import dataclasses
+        from prm.service.access import AccessManager
+        demo = make_demo_engine()
+        real_ctx = ServiceContext.from_config(dataclasses.replace(demo, is_demo=False)) if real else None
+        access = AccessManager("a-long-random-secret-for-tests-only", "owner@example.com", "http://site.test", outbox)
+        return create_app(ServiceContext.from_config(demo), topics=load_info(), access=access, real_ctx=real_ctx, contact_email="owner@example.com")
+
+    def test_popup_request_then_token_unlocks_real_data_with_no_other_app_opened(self):
+        import re
+        out = _Outbox()
+        with Server(self.app(out)) as url, sync_playwright() as p:
             b = p.chromium.launch()
             page = b.new_page()
+            popups = []
+            page.on("popup", lambda x: popups.append(x))
+            errors = []
+            page.on("pageerror", lambda e: errors.append(str(e)))
             page.goto(url)
-            page.wait_for_selector("body[data-ready='1']")
-            self.assertTrue(page.is_visible("#access-real"))
-            href = page.get_attribute("#access-mail", "href")
-            self.assertTrue(href.startswith("mailto:author@example.com?subject="))
-            self.assertIn("real data request", unquote(href))
-            self.assertFalse(page.is_visible("#token"))                 # nothing to type on the demo site
+            page.wait_for_selector("#ask-open:not([hidden])")
+            page.click("#ask-open")
+            page.wait_for_selector("#ask-dialog[open]")
+            page.fill("#ask-email", "ada@example.com")
+            page.fill("#ask-why", "short")
+            page.click("#ask-send")
+            self.assertTrue(page.is_visible("#ask-error"))                      # too short: nothing sent
+            self.assertEqual(out.sent, [])
+            page.fill("#ask-why", "I am a risk analyst and want to test the method on real prices.")
+            page.click("#ask-send")
+            page.wait_for_selector("#ask-done:not([hidden])")
+            self.assertEqual(len(out.sent), 1)
+            self.assertEqual(out.sent[0][0], "owner@example.com")
+            self.assertIn("risk analyst", out.sent[0][2])
+            # the author opens the link from his email and presses the button (second tab, plain HTML page)
+            link = re.search(r"http://site\.test(/v1/access/approve\?\S+)", out.sent[0][2]).group(1)
+            owner = b.new_page()
+            owner.goto(url + link)
+            owner.click("button")
+            owner.wait_for_selector("text=Approved")
+            self.assertEqual(out.sent[1][0], "ada@example.com")
+            token = re.search(r"prm1\.\S+", out.sent[1][2]).group(0)
+            # the visitor pastes the token on the site
+            page.click("#ask-cancel")
+            page.fill("#token", "wrong")
+            page.click("#token-unlock")
+            page.wait_for_selector("#access-status:has-text('not valid')")
+            self.assertEqual(page.is_visible("#token-clear"), False)
+            page.fill("#token", token)
+            page.click("#token-unlock")
+            page.wait_for_selector("#token-clear:not([hidden])")
+            self.assertIn("Real data active until", page.inner_text("#access-status"))
+            self.assertTrue(page.is_hidden("#demo-banner"))
+            self.assertEqual(popups, [])
+            self.assertEqual(errors, [])
+            page.click("#token-clear")
+            page.wait_for_selector("#ask-open:not([hidden])")
+            self.assertTrue(page.is_visible("#demo-banner"))
             b.close()
 
-    def test_without_a_contact_email_there_is_no_button(self):
+    def test_without_access_configured_the_buttons_are_absent_and_the_author_is_to_be_contacted(self):
         with Server(make_app()) as url, sync_playwright() as p:
             b = p.chromium.launch()
             page = b.new_page()
             page.goto(url)
             page.wait_for_selector("body[data-ready='1']")
-            self.assertFalse(page.is_visible("#access-mail"))
+            self.assertFalse(page.is_visible("#ask-open"))
             self.assertIn("contact the author", page.inner_text("#access-real"))
             b.close()
 
@@ -441,7 +494,7 @@ class TestBrowserInvitationOnly(unittest.TestCase):
             page.goto(url)
             page.wait_for_selector("body[data-ready='1']")
             self.assertTrue(page.is_visible("#token"))
-            self.assertIn("mailto:author@example.com", page.get_attribute("#access-mail", "href"))
+            self.assertIn("author@example.com", page.inner_text("#access-text"))
             page.click("#start")
             page.check("#level-beginner")
             page.wait_for_selector("#q-horizon_years")

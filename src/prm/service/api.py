@@ -12,9 +12,11 @@ Logs keep time, request id, profile name and status, NEVER the answers.
 
 from __future__ import annotations
 
+import html
 import json
 import logging
 from datetime import datetime, timezone
+from urllib.parse import parse_qs
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -22,10 +24,11 @@ from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import FileResponse, JSONResponse
+from starlette.responses import FileResponse, HTMLResponse, JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from prm.service.access import EMAIL_RE, MAX_JUSTIFICATION, MIN_JUSTIFICATION, AccessManager
 from prm.service.allocate import ServiceContext, allocate_request, questionnaire_for
 from prm.service.check import universe
 from prm.service.errors import ServiceError
@@ -47,7 +50,8 @@ class _Headers(BaseHTTPMiddleware):
     async def dispatch(self, request, call_next):
         resp = await call_next(request)
         for k, v in SECURITY_HEADERS.items():
-            resp.headers[k] = v
+            if k not in resp.headers:                       # a route may set a stricter or different policy of its own
+                resp.headers[k] = v
         if request.url.path.startswith("/v1/"):
             resp.headers["Cache-Control"] = "no-store"
         return resp
@@ -55,11 +59,13 @@ class _Headers(BaseHTTPMiddleware):
 
 def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None = None, require_token: bool = False,
                rate_per_minute: int = 30, manifest: dict | None = None, max_age_days: float | None = None,
-               contact_email: str | None = None, now_fn=lambda: datetime.now(timezone.utc), static_dir: Path = STATIC_DIR) -> Starlette:
+               contact_email: str | None = None, access: AccessManager | None = None, real_ctx: ServiceContext | None = None,
+               real_manifest: dict | None = None, now_fn=lambda: datetime.now(timezone.utc), static_dir: Path = STATIC_DIR) -> Starlette:
     if require_token and tokens is None:
         raise ValueError("require_token needs a TokenStore")
     q = ctx.questionnaire
     limiter = RateLimiter(rate_per_minute)
+    ask_limiter, ask_all_limiter = RateLimiter(5, 3600.0), RateLimiter(40, 3600.0)       # per visitor / whole site: no mail flood
 
     def lang_of(value) -> str:
         return value if value in q.languages else "en"
@@ -67,13 +73,33 @@ def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None =
     def fail(status: int, code: str, lang: str, field: str | None = None, **params) -> JSONResponse:
         return JSONResponse({"error": code, "field": field, "message": q.message(f"error_{code}", lang, **params)}, status_code=status)
 
-    def stale() -> bool:
-        return bool(manifest and max_age_days is not None and age_days(manifest, now_fn()) > max_age_days)
+    def stale(m=None) -> bool:
+        m = m if m is not None else manifest
+        return bool(m and max_age_days is not None and age_days(m, now_fn()) > max_age_days)
+
+    def bearer(request: Request) -> str | None:
+        auth = request.headers.get("authorization", "")
+        return auth[7:].strip() if auth.lower().startswith("bearer ") else None
+
+    def resolve(request: Request, lang: str):
+        """Which data set and which caller this request is for: (ctx, manifest, who, error response)."""
+        tok = bearer(request)
+        got = access.verify_token(tok, now_fn()) if (access and tok) else None
+        if got:
+            if real_ctx is None:
+                return None, None, None, fail(503, "real_data_unavailable", lang)
+            return real_ctx, real_manifest, got[0], None
+        if require_token:
+            who = tokens.verify(tok, now_fn())
+            return (ctx, manifest, who, None) if who else (None, None, None, fail(401, "unauthorized", lang))
+        if tok:                                            # a token was sent but is not good: say so, do not silently show the demo
+            return None, None, None, fail(401, "unauthorized", lang)
+        return ctx, manifest, None, None
 
     async def health(request: Request):
         return JSONResponse({"status": "stale" if stale() else "ok", "schema_version": SCHEMA_VERSION, "data_as_of": ctx.data.as_of,
                              "is_demo": ctx.data.is_demo, "requires_token": require_token, "contact_email": contact_email,
-                             "languages": q.languages})
+                             "languages": q.languages, "access_requests": access is not None, "real_data_online": real_ctx is not None})
 
     async def questionnaire(request: Request):
         try:
@@ -89,19 +115,19 @@ def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None =
         return JSONResponse({"language": lang, "topics": info_for(topics, lang)})
 
     async def universe_route(request: Request):
-        return JSONResponse({"etfs": universe(ctx.data), "is_demo": ctx.data.is_demo})
+        use, _, _, err = resolve(request, lang_of(request.query_params.get("language")))
+        if err:
+            return err
+        return JSONResponse({"etfs": universe(use.data), "is_demo": use.data.is_demo})
 
     async def allocate(request: Request):
         lang = lang_of(request.query_params.get("language"))
         raw = await request.body()
         if len(raw) > MAX_BODY:
             return fail(413, "too_large", lang)
-        who = None
-        if require_token:
-            auth = request.headers.get("authorization", "")
-            who = tokens.verify(auth[7:].strip() if auth.lower().startswith("bearer ") else None, now_fn())
-            if who is None:
-                return fail(401, "unauthorized", lang)
+        use, use_manifest, who, err = resolve(request, lang)
+        if err:
+            return err
         key = who or (request.client.host if request.client else "anonymous")
         if not limiter.allow(key):
             return fail(429, "rate_limited", lang)
@@ -116,21 +142,97 @@ def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None =
             first = exc.errors()[0]
             return fail(400, "invalid_request", lang, field=".".join(str(p) for p in first["loc"]) or None,
                         detail=f"{'.'.join(str(p) for p in first['loc'])}: {first['msg']}")
-        if stale():
+        if stale(use_manifest):
             return fail(503, "stale_data", lang)
         try:
-            resp = await run_in_threadpool(allocate_request, ctx, req)
+            resp = await run_in_threadpool(allocate_request, use, req)
         except ServiceError as exc:
             status = 503 if exc.code == "allocation_failed" else 400
             return JSONResponse(exc.to_dict(), status_code=status)
         log.info("allocate request_id=%s level=%s profile=%s status=%s", resp.request_id, resp.level, resp.profile.name, resp.overall_status)
         return JSONResponse(resp.model_dump(mode="json"))
 
+    # --- real-data access by request (no database: see prm.service.access) -----------------------------
+    def client_ip(request: Request) -> str:
+        return request.client.host if request.client else "anonymous"
+
+    async def access_request(request: Request):
+        lang = lang_of(request.query_params.get("language"))
+        if access is None:
+            return fail(503, "access_not_configured", lang)
+        raw = await request.body()
+        if len(raw) > 4_000:
+            return fail(413, "too_large", lang)
+        if not (ask_limiter.allow(client_ip(request)) and ask_all_limiter.allow("all")):
+            return fail(429, "rate_limited", lang)
+        try:
+            payload = json.loads(raw or b"{}")
+            email = str(payload.get("email", "")).strip()
+            why = str(payload.get("justification", "")).strip()
+            lang = lang_of(payload.get("language", lang))
+        except (json.JSONDecodeError, UnicodeDecodeError, AttributeError):
+            return fail(400, "invalid_request", lang, detail="not valid JSON")
+        if not EMAIL_RE.match(email):
+            return fail(400, "invalid_request", lang, field="email", detail="email: not a valid address")
+        if not (MIN_JUSTIFICATION <= len(why) <= MAX_JUSTIFICATION):
+            return fail(400, "invalid_request", lang, field="justification",
+                        detail=f"justification: between {MIN_JUSTIFICATION} and {MAX_JUSTIFICATION} characters")
+        try:
+            await run_in_threadpool(access.send_request, email, why, lang, now_fn())
+        except Exception:                                  # SMTP down, wrong password...: never show details, never log the text
+            log.exception("access request: the email could not be sent")
+            return fail(503, "mail_failed", lang)
+        log.info("access request sent")
+        return JSONResponse({"status": "sent"}, status_code=202)
+
+    def page(title: str, body: str, form: str = "") -> HTMLResponse:
+        text = (f"<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+                f"<title>{html.escape(title)}</title><body style='font-family:system-ui;max-width:34rem;margin:3rem auto;padding:0 1rem'>"
+                f"<h1>{html.escape(title)}</h1><p>{html.escape(body)}</p>{form}</body>")
+        return HTMLResponse(text, headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+                                           "Cache-Control": "no-store"})
+
+    async def access_approve(request: Request):
+        if access is None:
+            return page("Not available", "Requests for real data are not open on this site.")
+        if request.method == "POST":
+            params = {k: v[0] for k, v in parse_qs((await request.body()).decode("utf-8", "replace")).items()}
+        else:
+            params = dict(request.query_params)
+        email = access.verify_approval(params, now_fn())
+        if email is None:
+            return page("Link not valid", "This approval link is not valid or has expired.")
+        if request.method == "POST":
+            try:
+                until = await run_in_threadpool(access.approve, email, now_fn())
+            except Exception:
+                log.exception("access approval: the token email could not be sent")
+                return page("Not sent", "The token could not be emailed. Try again in a few minutes.")
+            log.info("access approved")
+            return page("Approved", f"A token valid until {until.strftime('%Y-%m-%d %H:%M UTC')} was emailed to {email}.")
+        hidden = "".join(f"<input type=hidden name='{k}' value='{html.escape(str(params[k]), quote=True)}'>" for k in ("e", "x", "s"))
+        form = f"<form method=post action='/v1/access/approve'>{hidden}<button style='font-size:1.1rem;padding:.6rem 1.2rem'>Approve 24 hours</button></form>"
+        return page("Approve real-data access?", f"Send a token valid for 24 hours to {email}. If you do nothing, nothing is sent.", form)
+
+    async def access_verify(request: Request):
+        lang = lang_of(request.query_params.get("language"))
+        if not limiter.allow(client_ip(request)):
+            return fail(429, "rate_limited", lang)
+        tok = bearer(request)
+        got = access.verify_token(tok, now_fn()) if (access and tok) else None
+        if got:
+            return JSONResponse({"valid": True, "expires_at": got[1].isoformat(timespec="minutes"), "real_data_online": real_ctx is not None})
+        if tokens is not None and tokens.verify(tok, now_fn()):
+            return JSONResponse({"valid": True, "expires_at": None, "real_data_online": real_ctx is not None})
+        return fail(401, "unauthorized", lang)
+
     async def index(request: Request):
         return FileResponse(static_dir / "index.html", headers={"Cache-Control": "no-cache"})
 
     routes = [Route("/v1/health", health), Route("/v1/questionnaire", questionnaire), Route("/v1/info", info),
-              Route("/v1/universe", universe_route), Route("/v1/allocate", allocate, methods=["POST"]), Route("/", index), Mount("/static", StaticFiles(directory=static_dir), name="static")]
+              Route("/v1/universe", universe_route),
+              Route("/v1/access/request", access_request, methods=["POST"]), Route("/v1/access/approve", access_approve, methods=["GET", "POST"]),
+              Route("/v1/access/verify", access_verify), Route("/v1/allocate", allocate, methods=["POST"]), Route("/", index), Mount("/static", StaticFiles(directory=static_dir), name="static")]
     app = Starlette(routes=routes)
     app.add_middleware(_Headers)
     return app
