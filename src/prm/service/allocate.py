@@ -56,6 +56,7 @@ class EngineData:
     as_of: str | None = None
     is_demo: bool = False                                        # synthetic data: the answer says so
     catalog: dict[str, dict] = field(default_factory=dict)      # asset id -> {"name": ..., "isin": ...}
+    usdpln: pd.Series | None = None                              # daily simple return of PLN per 1 USD (None = no USD view possible)
 
 
 @dataclass
@@ -81,10 +82,10 @@ def questionnaire_for(ctx: ServiceContext, level: str, language: str) -> Questio
     return QuestionnaireOut(**describe(ctx.questionnaire, level, language))
 
 
-def _render(q: Questionnaire, notes: list[Note], lang: str) -> list[str]:
+def _render(q: Questionnaire, notes: list[Note], lang: str, ccy: str = "PLN") -> list[str]:
     out = []
     for code, params in notes:
-        params = dict(params)
+        params = {"ccy": ccy, **params}
         if "question" in params:                        # a question id becomes its short label
             params["question"] = q.short(params["question"], lang)
         if "profile" in params:                         # a profile name becomes its word in the language
@@ -159,7 +160,8 @@ def _params(profile: Profile, fx_cap: float | None, currency: str, raw: dict, *,
         "var": p(var99, 2), "es": p(es99, 2), "max_dd": p(max_dd, 0), "equity_w": p(equity_w, 0), "top_weight": p(max_w, 0),
         "overall": overall_word, "outside_note": outside, "rc_example": rc_example, "ccy": currency,
     }
-    texts = raw["currency_texts"]["eur" if currency == "EUR" else "pln"]
+    params["pair"] = f"EUR/{currency}"
+    texts = raw["currency_texts"][currency.lower()]
     for key, t in texts.items():
         params[key] = t[lang].format(cap=params["fx_cap"], fx=params["fx"])
     return params
@@ -183,7 +185,7 @@ def _limit_basis(q: Questionnaire, raw: dict, mapped: Mapped, level: str, profil
                       else D["profile"][lang].format(profile=prof_word, answers=answers))
     base_cap = mapped.fx_cap if mapped.fx_cap is not None else ctx.limits["fx_share"].upper
     tol = p(base_cap)
-    fx_driver = D["fx_pln"][lang].format(tolerance=tol)
+    fx_driver = D["fx_pln"][lang].format(tolerance=tol, ccy=currency)
     drivers = {i: profile_driver for i in ("portfolio_vol", "equity_cap", "max_weight", "var99_1d", "max_dd")}
     drivers.update(fx_share=fx_driver, class_risk_share=D["fixed"][lang])
     words = {"equity": ("shares", "azioni"), "bond": ("bonds", "obbligazioni"), "real": ("gold and real assets", "oro e beni reali")}
@@ -193,6 +195,15 @@ def _limit_basis(q: Questionnaire, raw: dict, mapped: Mapped, level: str, profil
              "tolerance": tol, "budgets": budget_text, "var_bound": p(row["var99_1d"]["upper"], 2),
              "dd_review": p(abs(profile.dd_review)), "dd_alert": p(abs(profile.dd_alert))}
     return [LimitBasisOut(**x) for x in limit_basis(raw, rows, drivers, {**params, **extra}, lang)]
+
+
+def usd_returns(pln: pd.DataFrame, usdpln: pd.Series) -> pd.DataFrame:
+    """Returns of the same ETFs for an investor who counts in USD: (1 + r_pln) / (1 + r_USDPLN) - 1.
+    A PLN return is the product of the asset return and the PLN price of its currency; dividing by the PLN price of the dollar
+    leaves the dollar value. Days without a dollar rate are dropped (never filled with a made-up zero)."""
+    rate = usdpln.reindex(pln.index)
+    ok = rate.notna()
+    return (1.0 + pln[ok]).div(1.0 + rate[ok], axis=0) - 1.0
 
 
 def _all_quoted_in_eur(data: EngineData) -> bool:
@@ -212,12 +223,17 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
     profile = mapped.profile
 
     amounts = validate_holdings(ctx, request.holdings, lang) if request.holdings else None
-    currency, base, currency_fallback = mapped.currency, data.pln, False
+    currency, base, currency_fallback = mapped.currency, data.pln, None
     if currency == "EUR":
         if _all_quoted_in_eur(data):
             base = data.local                                                  # EUR returns: no exchange rate in the numbers
         else:
-            currency, currency_fallback = "PLN", True
+            currency, currency_fallback = "PLN", "warn_currency_fallback"
+    elif currency == "USD":
+        if data.usdpln is not None:
+            base = usd_returns(data.pln, data.usdpln)                           # dollar view of the same ETFs
+        else:
+            currency, currency_fallback = "PLN", "warn_currency_fallback_usd"
     try:
         alloc: Allocation = allocate(base, data.local, data.meta, data.spec, profile, data.spec.covariance, min_window=500,
                                      extra_ids=tuple(amounts.index) if amounts is not None else ())
@@ -226,7 +242,7 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
 
     method = request.options.method
     w = alloc.weights[method]
-    pln, local, cov = alloc.pln, alloc.local, alloc.cov
+    pln, local, cov = alloc.pln, alloc.local, alloc.cov          # 'pln' = the returns in the investor's currency (name kept)
     port = pln @ w
     rc = risk_contributions(w, cov)
     var99, es99 = hist_var_es(port, 0.99)
@@ -261,10 +277,10 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
         warn.append(("warn_missing_classes", {"classes": ", ".join(alloc.missing_classes)}))
     fx_upper = fx_bound(mapped.fx_cap if mapped.fx_cap is not None else ctx.limits["fx_share"].upper, profile.target_vol)
     if currency_fallback:
-        warn.append(("warn_currency_fallback", {}))
-    if currency == "PLN" and fx > fx_upper:
+        warn.append((currency_fallback, {}))
+    if currency != "EUR" and fx > fx_upper:
         warn.append(("warn_fx_limit", {"fx": f"{fx * 100:.0f}%", "cap": f"{fx_upper * 100:.0f}%"}))
-    elif currency == "PLN" and fx > FX_WARN_SHARE:
+    elif currency != "EUR" and fx > FX_WARN_SHARE:
         warn.append(("warn_fx", {}))
     warn.append(("warn_insample", {}))
 
@@ -295,11 +311,11 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
         data_as_of=data.as_of or str(pln.index.max().date()), currency=currency, language=lang, level=request.level, method=method,
         profile=ProfileOut(name=profile.name, target_vol=profile.target_vol, equity_cap=profile.equity_cap,
                            max_weight_per_etf=profile.max_weight_per_etf, dd_alert=profile.dd_alert, dd_review=profile.dd_review, fx_cap=fx_limit,
-                           why=_render(q, mapped.why, lang)),
+                           why=_render(q, mapped.why, lang, currency)),
         weights=weights,
         risk=RiskOut(vol_model=vol, fx_share=fx, var99_1d=var99, es99_1d=es99, max_dd_insample=max_dd,
                      risk_shares={a: float(rc.loc[a, "risk_share"]) for a in rounded.index}, risky_share=float(k),
                      target_status=target_status),
         limits=limits, limit_basis=basis, limit_basis_title=expl_raw['limit_basis_title'][lang], limit_basis_intro=expl_raw['limit_basis_intro'][lang], overall_status=overall, explanation=ExplanationOut(**explanation), theory=theory, check=check, comparison=comparison,
-        warnings=_render(q, warn, lang), how_to=_how_to(q, profile, lang), is_demo=data.is_demo, disclaimer_id=NOTICE_ID, disclaimer=q.notice(NOTICE_ID, lang),
+        warnings=_render(q, warn, lang, currency), how_to=_how_to(q, profile, lang), is_demo=data.is_demo, disclaimer_id=NOTICE_ID, disclaimer=q.notice(NOTICE_ID, lang),
     )

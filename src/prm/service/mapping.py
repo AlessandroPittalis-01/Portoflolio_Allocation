@@ -103,7 +103,7 @@ def map_answers(q: Questionnaire, level: str, answers: dict, anchors: dict[str, 
     rank = min(ranks)
     ceiling = anchors[names[rank]]
     currency = _currency(q, level, answers)
-    why.append(("why_currency_eur" if currency == "EUR" else "why_currency_pln", {}))
+    why.append((f"why_currency_{currency.lower()}", {}))
     fx_cap = None if currency == "EUR" else _fx_cap(q, level, answers)
     if fx_cap is not None:
         why.append(("why_fx_cap", {"cap": _pct(fx_cap, 0)}))

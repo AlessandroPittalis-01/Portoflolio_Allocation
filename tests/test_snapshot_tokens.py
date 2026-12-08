@@ -22,6 +22,7 @@ def write_processed(folder: Path):
     eng.local.to_csv(folder / "returns_local.csv")
     sel = eng.meta.reset_index().rename(columns={"index": "asset_id"})[["asset_id", "selected", "excluded_because", "history_years", "category", "currency"]]
     sel.to_csv(folder / "selection.csv", index=False)
+    eng.usdpln.rename("usdpln").to_csv(folder / "usdpln.csv", index_label="date", header=True)      # stage 03 writes this too
     return eng
 
 
@@ -48,6 +49,10 @@ class TestSnapshot(unittest.TestCase):
         self.assertEqual(m["as_of"], str(eng.pln.index.max().date()))
         self.assertEqual(data.pln.shape, eng.pln.shape)
         self.assertEqual(data.meta["core"].dtype, bool)
+        self.assertIsNotNone(data.usdpln)                       # the dollar series travels with the snapshot
+        self.assertEqual(len(data.usdpln), len(eng.usdpln))
+        req_usd = AllocateRequest(schema_version="1", level="beginner", answers={"horizon_years": 12, "loss_reaction": "wait", "needs_money_within_3y": False, "income_stability": "stable", "base_currency": "usd", "emergency_fund": "gt6", "objective": "growth"})
+        self.assertEqual(allocate_request(ServiceContext.from_config(data), req_usd).currency, "USD")
         req = AllocateRequest(schema_version="1", level="beginner", answers={"horizon_years": 12, "loss_reaction": "wait", "needs_money_within_3y": False, "income_stability": "stable", "base_currency": "pln", "emergency_fund": "gt6", "objective": "growth"})
         a = allocate_request(ServiceContext.from_config(eng), req)
         b = allocate_request(ServiceContext.from_config(data), req)

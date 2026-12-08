@@ -212,8 +212,8 @@ def build_check(ctx, alloc: Allocation, target: pd.Series, amounts: pd.Series, n
         key = "enough" if closed >= 0.999 else "partial"
         cash_text = texts["cash"][key][lang].format(new_cash=money(new_cash, currency), closed=f"{closed * 100:.0f}%", buy_lines=_lines(buy_rows, lang, "buy_only", currency) or "–")
     expl = ctx_outside = outside_note_fn([(r["id"], r["label"], r["status"]) for r in limits])
-    fx_part = ("" if currency == "EUR" else (f"The EUR/PLN share of your swings is {cur_s['fx_share'] * 100:.0f}% (model {tgt_s['fx_share'] * 100:.0f}%). " if lang == "en" else
-               f"La quota EUR/PLN delle tue oscillazioni è {cur_s['fx_share'] * 100:.0f}% (modello {tgt_s['fx_share'] * 100:.0f}%). "))
+    fx_part = ("" if currency == "EUR" else (f"The EUR/{currency} share of your swings is {cur_s['fx_share'] * 100:.0f}% (model {tgt_s['fx_share'] * 100:.0f}%). " if lang == "en" else
+               f"La quota EUR/{currency} delle tue oscillazioni è {cur_s['fx_share'] * 100:.0f}% (modello {tgt_s['fx_share'] * 100:.0f}%). "))
     params = {"fx_part": fx_part, "cur_vol": f"{cur_s['vol'] * 100:.1f}%", "tgt_vol": f"{tgt_s['vol'] * 100:.1f}%", "cur_fx": f"{cur_s['fx_share'] * 100:.0f}%",
               "tgt_fx": f"{tgt_s['fx_share'] * 100:.0f}%", "cur_max_w": f"{cur_s['max_weight'] * 100:.0f}%",
               "max_weight": f"{profile.max_weight_per_etf * 100:.0f}%", "cur_equity": f"{cur_s['equity_weight'] * 100:.0f}%",

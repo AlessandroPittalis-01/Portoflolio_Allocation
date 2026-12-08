@@ -392,6 +392,18 @@ class TestBrowser(unittest.TestCase):
         self.assertIn("EUR", page.inner_text("#view-result"))
         self.assertEqual(self.errors, [])
 
+    def test_usd_is_selectable_and_labels_say_eur_usd(self):
+        page = self.open()
+        self.answer_beginner(page)
+        page.check("input[name=base_currency][value=usd]")
+        page.click("#submit")
+        page.wait_for_selector("#limit-basis")
+        text = page.inner_text("#view-result")
+        self.assertIn("EUR/USD", text)
+        self.assertNotIn("EUR/PLN", text)
+        self.assertEqual(page.locator("tr[data-basis=fx_share]").count(), 1)
+        self.assertEqual(self.errors, [])
+
     def test_service_down_shows_a_message(self):
         page = self.open()
         self.answer_beginner(page)
@@ -399,6 +411,33 @@ class TestBrowser(unittest.TestCase):
         page.click("#submit")
         page.wait_for_selector("#form-error:not([hidden])")
         self.assertIn("not reachable", page.inner_text("#form-error"))
+
+
+@unittest.skipUnless(browser_available(), "Playwright / Chromium not installed")
+class TestBrowserRealDataRequest(unittest.TestCase):
+    def test_demo_site_offers_a_mailto_request_for_real_data(self):
+        from urllib.parse import unquote
+        with Server(make_app(contact_email="author@example.com")) as url, sync_playwright() as p:
+            b = p.chromium.launch()
+            page = b.new_page()
+            page.goto(url)
+            page.wait_for_selector("body[data-ready='1']")
+            self.assertTrue(page.is_visible("#access-real"))
+            href = page.get_attribute("#access-mail", "href")
+            self.assertTrue(href.startswith("mailto:author@example.com?subject="))
+            self.assertIn("real data request", unquote(href))
+            self.assertFalse(page.is_visible("#token"))                 # nothing to type on the demo site
+            b.close()
+
+    def test_without_a_contact_email_there_is_no_button(self):
+        with Server(make_app()) as url, sync_playwright() as p:
+            b = p.chromium.launch()
+            page = b.new_page()
+            page.goto(url)
+            page.wait_for_selector("body[data-ready='1']")
+            self.assertFalse(page.is_visible("#access-mail"))
+            self.assertIn("contact the author", page.inner_text("#access-real"))
+            b.close()
 
 
 @unittest.skipUnless(browser_available(), "Playwright / Chromium not installed")

@@ -31,6 +31,8 @@ class Questionnaire:
         return str(node[lang])
 
     def message(self, code: str, lang: str, **params) -> str:
+        if "ccy" in params:
+            params.setdefault("pair", f"EUR/{params['ccy']}")          # the exchange rate the investor is exposed to
         return self.raw["messages"][code][lang].format(**params)
 
     def notice(self, notice_id: str, lang: str) -> str:

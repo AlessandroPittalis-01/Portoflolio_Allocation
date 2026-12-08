@@ -238,17 +238,18 @@ questions:
     type: choice
     short: {en: "currency of your money", it: "valuta dei tuoi soldi"}
     explain:
-      en: "The ETFs in this study are priced in EUR. If you will spend or measure your money in EUR, there is no currency risk to count and the currency limit does not apply. If you measure it in PLN, the EUR/PLN rate adds ups and downs that have nothing to do with the assets, and the result shows how much and checks it against a limit."
-      it: "Gli ETF di questo studio sono quotati in EUR. Se spenderai o misuri i tuoi soldi in EUR, non c'è rischio di cambio da contare e il limite sul cambio non si applica. Se li misuri in PLN, il cambio EUR/PLN aggiunge oscillazioni che non c'entrano con gli asset, e il risultato mostra quanto pesano e le verifica con un limite."
+      en: "The ETFs in this study are priced in EUR. If you will spend or measure your money in EUR, there is no currency risk to count and the currency limit does not apply. If you measure it in PLN or in USD, the exchange rate (EUR/PLN or EUR/USD) adds ups and downs that have nothing to do with the assets, and the result shows how much and checks it against a limit."
+      it: "Gli ETF di questo studio sono quotati in EUR. Se spenderai o misuri i tuoi soldi in EUR, non c'è rischio di cambio da contare e il limite sul cambio non si applica. Se li misuri in PLN o in USD, il cambio (EUR/PLN o EUR/USD) aggiunge oscillazioni che non c'entrano con gli asset, e il risultato mostra quanto pesano e le verifica con un limite."
     explain_expert:
-      en: "Reference currency of the risk numbers. EUR: returns are the local (EUR) returns, r_fx = 0 and the FX share is 0 by construction. PLN: returns are r_pln = (1 + r_local)(1 + r_fx) - 1 and the FX share limit applies (IPS decision 52)."
-      it: "Valuta di riferimento dei numeri di rischio. EUR: i rendimenti sono quelli locali (EUR), r_fx = 0 e la quota FX è 0 per costruzione. PLN: i rendimenti sono r_pln = (1 + r_locale)(1 + r_fx) - 1 e vale il limite sulla quota FX (decisione IPS 52)."
+      en: "Reference currency of the risk numbers. EUR: returns are the local (EUR) returns, r_fx = 0 and the FX share is 0 by construction. PLN or USD: returns are r = (1 + r_local)(1 + r_fx) - 1 with r_fx the EUR/PLN or EUR/USD move, and the FX share limit applies (IPS decisions 52, 53)."
+      it: "Valuta di riferimento dei numeri di rischio. EUR: i rendimenti sono quelli locali (EUR), r_fx = 0 e la quota FX è 0 per costruzione. PLN o USD: i rendimenti sono r = (1 + r_locale)(1 + r_fx) - 1 con r_fx la variazione di EUR/PLN o EUR/USD, e vale il limite sulla quota FX (decisioni IPS 52, 53)."
     text:
       en: "In which currency will you spend or measure this money?"
       it: "In quale valuta spenderai o misuri questi soldi?"
     options:
       - {id: pln, ccy: PLN, text: {en: "Polish zloty (PLN)", it: "Zloty polacco (PLN)"}}
       - {id: eur, ccy: EUR, text: {en: "Euro (EUR)", it: "Euro (EUR)"}}
+      - {id: usd, ccy: USD, text: {en: "US dollar (USD)", it: "Dollaro USA (USD)"}}
 
   fx_tolerance:
     levels: [intermediate, expert]
@@ -352,8 +353,8 @@ messages:
     en: "No ETF could be chosen for: {classes}. The result does not contain these classes."
     it: "Non è stato possibile scegliere un ETF per: {classes}. Il risultato non contiene queste classi."
   warn_fx:
-    en: "A large part of the risk comes from the EUR/PLN exchange rate, not from the assets: ETFs are quoted in EUR and risk is measured in PLN."
-    it: "Gran parte del rischio deriva dal cambio EUR/PLN, non dagli asset: gli ETF sono quotati in EUR e il rischio è misurato in PLN."
+    en: "A large part of the risk comes from the {pair} exchange rate, not from the assets: ETFs are quoted in EUR and risk is measured in {ccy}."
+    it: "Gran parte del rischio deriva dal cambio {pair}, non dagli asset: gli ETF sono quotati in EUR e il rischio è misurato in {ccy}."
   error_holdings_unknown:
     en: "'{asset}' is not an ETF this calculator has data for. Pick it from the list."
     it: "'{asset}' non è un ETF di cui questo calcolatore ha i dati. Sceglilo dall'elenco."
@@ -367,20 +368,26 @@ messages:
     en: "Add at least one ETF with its amount in PLN."
     it: "Aggiungi almeno un ETF con il suo importo in PLN."
   warn_fx_limit:
-    en: "The share of risk from EUR/PLN ({fx}) is above the limit you chose ({cap}). The limit is checked, not forced by the optimiser, so this result is outside it."
-    it: "La quota di rischio dovuta a EUR/PLN ({fx}) supera il limite che hai scelto ({cap}). Il limite è verificato, non imposto dall'ottimizzatore, quindi questo risultato è fuori limite."
+    en: "The share of risk from {pair} ({fx}) is above the limit you chose ({cap}). The limit is checked, not forced by the optimiser, so this result is outside it."
+    it: "La quota di rischio dovuta a {pair} ({fx}) supera il limite che hai scelto ({cap}). Il limite è verificato, non imposto dall'ottimizzatore, quindi questo risultato è fuori limite."
   why_currency_eur:
     en: "You measure your money in EUR, the currency of the ETFs: the risk numbers are in EUR and there is no currency limit."
     it: "Misuri i tuoi soldi in EUR, la valuta degli ETF: i numeri di rischio sono in EUR e non c'è un limite sul cambio."
   why_currency_pln:
     en: "You measure your money in PLN: the risk numbers are in PLN and the EUR/PLN swings are counted and limited."
     it: "Misuri i tuoi soldi in PLN: i numeri di rischio sono in PLN e le oscillazioni EUR/PLN sono contate e limitate."
+  why_currency_usd:
+    en: "You measure your money in USD: the risk numbers are in USD and the EUR/USD swings are counted and limited."
+    it: "Misuri i tuoi soldi in USD: i numeri di rischio sono in USD e le oscillazioni EUR/USD sono contate e limitate."
   warn_currency_fallback:
     en: "Some ETFs are not quoted in EUR, so the risk is shown in PLN as for the PLN choice."
     it: "Alcuni ETF non sono quotati in EUR, quindi il rischio è mostrato in PLN come per la scelta PLN."
+  warn_currency_fallback_usd:
+    en: "This data set has no USD exchange-rate series, so the risk is shown in PLN as for the PLN choice."
+    it: "Questo insieme di dati non ha la serie del cambio USD, quindi il rischio è mostrato in PLN come per la scelta PLN."
   why_fx_cap:
-    en: "Your currency answer sets the EUR/PLN share limit at {cap}."
-    it: "La tua risposta sul cambio fissa il limite della quota EUR/PLN a {cap}."
+    en: "Your currency answer sets the {pair} share limit at {cap}."
+    it: "La tua risposta sul cambio fissa il limite della quota {pair} a {cap}."
   warn_demo:
     en: "DEMO DATA: these results come from synthetic data, not from real markets. They only show how the site works."
     it: "DATI DIMOSTRATIVI: questi risultati vengono da dati sintetici, non da mercati reali. Servono solo a mostrare come funziona il sito."
@@ -424,8 +431,8 @@ messages:
     en: "Portfolio volatility, annual ({ccy})"
     it: "Volatilità annua del portafoglio ({ccy})"
   limit_fx_share:
-    en: "Share of variance due to EUR/PLN"
-    it: "Quota di varianza dovuta al cambio EUR/PLN"
+    en: "Share of variance due to {pair}"
+    it: "Quota di varianza dovuta al cambio {pair}"
   limit_equity_cap:
     en: "Equity weight"
     it: "Peso azionario"

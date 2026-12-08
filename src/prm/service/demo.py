@@ -48,7 +48,7 @@ def _garch_t(rng: np.random.Generator, n: int, daily_sd: float, alpha: float = 0
 
 def make_demo_engine(years: int = 8, seed: int = 7, end: str | None = None) -> EngineData:
     """Invented market with realistic textbook features: volatility clusters, fat tails, a bond-equity correlation near zero,
-    equity vol ~15% (EM ~19%), government bonds ~4%, gold ~15%, EUR/PLN ~5-6%. Still synthetic: never a statement about real markets."""
+    equity vol ~15% (EM ~19%), government bonds ~4%, gold ~15%, EUR/PLN ~5-6%, EUR/USD ~7%. Still synthetic: never a statement about real markets."""
     rng = np.random.default_rng(seed)
     end = end or str(pd.Timestamp.today().normalize().date())
     idx = pd.bdate_range(end=end, periods=252 * years, name="date")
@@ -69,10 +69,12 @@ def make_demo_engine(years: int = 8, seed: int = 7, end: str | None = None) -> E
     local = local - local.mean() + drift
     fx = _garch_t(rng, n, 0.0035) + 0.05 * (mkt - 0.00024)        # PLN weakens a little when equities fall
     pln = (1 + local).mul(1 + fx, axis=0) - 1
+    eurusd = _garch_t(rng, n, 0.0044) - 0.03 * (mkt - 0.00024)     # USD per EUR, ~7% a year; the dollar gains a little when equities fall
+    usdpln = pd.Series((1 + fx) / (1 + eurusd) - 1, index=idx)      # PLN per USD = (PLN per EUR) / (USD per EUR)
     meta = pd.DataFrame({"asset_class": pd.Series(CLASSES), "scope": pd.Series(SCOPES), "core": True, "selected": True,
                          "currency": "EUR", "history_years": float(years), "excluded_because": "",
                          "category": pd.Series({k: f"c_{k}" for k in CLASSES})})
     path = Path(tempfile.mkdtemp()) / "portfolio.yaml"
     path.write_text(DEMO_PORTFOLIO, encoding="utf-8")
     catalog = {k: {"name": v, "isin": None} for k, v in NAMES.items()}
-    return EngineData(pln, local, meta, load_portfolio(path), as_of=str(idx.max().date()), is_demo=True, catalog=catalog)
+    return EngineData(pln, local, meta, load_portfolio(path), as_of=str(idx.max().date()), is_demo=True, catalog=catalog, usdpln=usdpln)

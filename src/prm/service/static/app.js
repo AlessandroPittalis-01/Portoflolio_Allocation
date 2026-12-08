@@ -7,7 +7,7 @@
   const METHODS = ["risk_budget", "equal_weight", "inverse_vol", "risk_parity", "min_variance", "hrp"];
   const VIEWS = ["landing", "form", "result", "glossary"];
   const $ = (id) => document.getElementById(id);
-  const t = (k) => (I18N[state.lang][k] !== undefined ? I18N[state.lang][k].replace("{ccy}", state.ccy) : k);
+  const t = (k) => (I18N[state.lang][k] !== undefined ? I18N[state.lang][k].replace("{ccy}", state.ccy).replace("{pair}", "EUR/" + state.ccy) : k);
 
   function h(tag, attrs, ...children) {
     const el = document.createElement(tag);
@@ -79,12 +79,20 @@
     $("access-token-row").hidden = !h_.requires_token;
     $("l-token").textContent = t("token");
     $("access-text").textContent = h_.requires_token ? t("access_need") : t("access_open");
-    const mail = $("access-mail");
+    const mail = $("access-mail"), real = $("access-real");
+    real.hidden = true;
     if (h_.requires_token) {
       if (h_.contact_email) {
         mail.hidden = false; mail.textContent = t("access_request");
         mail.href = "mailto:" + h_.contact_email + "?subject=" + encodeURIComponent("Portfolio Risk Manager - access request");
       } else { mail.hidden = true; $("access-text").textContent = t("access_need") + " " + t("access_noemail"); }
+    } else if (h_.is_demo) {
+      /* demo site: explain how to get real data and let the visitor ask by email (a mailto link: no server, no secrets) */
+      real.hidden = false; real.textContent = t("real_text");
+      if (h_.contact_email) {
+        mail.hidden = false; mail.textContent = t("real_button");
+        mail.href = "mailto:" + h_.contact_email + "?subject=" + encodeURIComponent(t("real_subject")) + "&body=" + encodeURIComponent(t("real_body"));
+      } else { mail.hidden = true; real.textContent = t("real_text") + " " + t("access_noemail"); }
     } else mail.hidden = true;
   }
 

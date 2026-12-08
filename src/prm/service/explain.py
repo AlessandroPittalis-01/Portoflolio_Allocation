@@ -55,7 +55,7 @@ def _check(raw: dict) -> None:
             for lang in LANGS:
                 if not str(raw.get("limit_basis", {}).get(lid, {}).get(part, {}).get(lang, "")).strip():
                     raise ValueError(f"explanation.yaml: limit_basis.{lid}.{part} lacks '{lang}'")
-    for ccy in ("pln", "eur"):
+    for ccy in ("pln", "eur", "usd"):
         for key in ("ccy_sentence", "fx_limit_text", "fx_clause", "cash_fx_clause", "fx_weak", "theory_ccy", "fx_reason"):
             for lang in LANGS:
                 if lang not in raw.get("currency_texts", {}).get(ccy, {}).get(key, {}):

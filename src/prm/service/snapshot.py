@@ -37,6 +37,8 @@ def export_snapshot(processed_dir: Path | str, out_dir: Path | str, universe_pat
     meta = build_meta(pd.read_csv(processed / "selection.csv"), assets)
     out.mkdir(parents=True, exist_ok=True)
     pln.to_csv(out / "pln.csv.gz")
+    if (processed / "usdpln.csv").exists():                       # optional: needed only for the USD view
+        pd.read_csv(processed / "usdpln.csv", index_col="date", parse_dates=True)["usdpln"].to_csv(out / "usdpln.csv.gz", index_label="date", header=True)
     local.to_csv(out / "local.csv.gz")
     meta.to_csv(out / "meta.csv", index_label="asset_id")
     catalog = {a.id: {"name": a.name, "isin": a.isin} for a in assets}
@@ -64,7 +66,9 @@ def load_snapshot(folder: Path | str, portfolio_path=DEFAULT_PORTFOLIO_PATH) -> 
     meta["core"] = meta["core"].astype(bool)
     meta["selected"] = meta["selected"].astype(bool)
     meta["excluded_because"] = meta["excluded_because"].astype(object).where(meta["excluded_because"].notna(), "")
-    data = EngineData(pln, local, meta, load_portfolio(portfolio_path), as_of=manifest["as_of"], catalog=catalog)
+    usd_path = folder / "usdpln.csv.gz"
+    usdpln = pd.read_csv(usd_path, index_col="date", parse_dates=True)["usdpln"] if usd_path.exists() else None
+    data = EngineData(pln, local, meta, load_portfolio(portfolio_path), as_of=manifest["as_of"], catalog=catalog, usdpln=usdpln)
     return data, manifest
 
 

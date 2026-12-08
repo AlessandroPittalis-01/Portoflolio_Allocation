@@ -636,6 +636,10 @@ Returns in the reference currency: PLN, r_pln = (1 + r_local)(1 + r_fx) − 1; E
 
 Known consequence (honest note): with the fixed class budgets (60/28/12 of risk), no leverage and the 40% ETF cap, the risk-budget portfolio in EUR has a volatility of about 4.5-5.5%, below the 9% balanced target: the target is "not reached", which is reported, not hidden. The VaR bound is Gaussian at the target volatility, while real returns have fat tails, so a historical VaR breach is common.
 
+### USD view (decision 53)
+
+For a dollar investor each ETF return is r_usd = (1 + r_pln) / (1 + r_USDPLN) − 1: a PLN return is the product of the asset return and the PLN price of its currency, so dividing by the PLN price of the dollar leaves the dollar value (exact, no log approximation needed). The FX variance share uses r_fx = r_usd − r_local: for an ETF quoted in EUR this is the EUR/USD move, for one quoted in USD it is zero. EUR/USD is obtained through the two NBP fixings, so it inherits their daily publication time (a small timing difference with the ETF closing prices, as for PLN). The FX limit and its honest consequences are those of section 15d. Not covered: the currencies hidden inside an ETF (a EUR World ETF still holds dollar assets), the same limit as for PLN.
+
 ## 16. Where the methods are weak (summary)
 
 * **One history.** Backtest, bootstrap and VaR backtest all use the same sample; no hold-out; one 2022, one COVID.

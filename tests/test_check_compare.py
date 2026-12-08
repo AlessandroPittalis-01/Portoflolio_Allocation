@@ -1,3 +1,4 @@
+import unittest
 """Portfolio check and method comparison: API level, synthetic demo data."""
 
 import re
@@ -137,11 +138,55 @@ class TestCurrency(Base):
         self.assertIn("EUR", repr(j["steps"]))
         self.assertNotIn("PLN", repr(j["steps"]))
 
+    def test_usd_counts_the_dollar_exchange_rate_and_texts_say_usd(self):
+        j = self.run_with("usd")
+        self.assertEqual(j["currency"], "USD")
+        self.assertGreater(j["risk"]["fx_share"], 0.05)
+        self.assertIn("fx_share", [x["id"] for x in j["limits"]])
+        self.assertIn("EUR/USD", repr(j["limits"]))
+        text = repr(j["explanation"]) + repr(j["warnings"]) + repr(j["profile"]["why"])
+        self.assertIn("EUR/USD", text)
+        self.assertNotIn("EUR/PLN", text)
+        self.assertNotIn("counted in PLN", text)
+
+    def test_usd_check_amounts_are_in_usd(self):
+        ids = [u["asset_id"] for u in self.client().get("/v1/universe").json()["etfs"]]
+        h = [{"asset_id": ids[0], "amount_pln": 60000}, {"asset_id": ids[1], "amount_pln": 40000}]
+        j = self.run_with("usd", holdings=h, new_cash_pln=1000)["check"]
+        self.assertEqual(j["currency"], "USD")
+        self.assertIn("USD", repr(j["steps"]))
+        self.assertNotRegex(repr(j["steps"]), r"\d PLN")        # no amount is written in zloty
+
+    def test_usd_without_a_dollar_series_falls_back_to_pln_with_a_warning(self):
+        import dataclasses
+        from prm.service.allocate import allocate_request
+        ctx = self.ctx if hasattr(self, "ctx") else None
+        if ctx is None:
+            self.skipTest("no direct context in Base")
+        ctx2 = dataclasses.replace(ctx, data=dataclasses.replace(ctx.data, usdpln=None))
+        from prm.service.schemas import AllocateRequest
+        r = allocate_request(ctx2, AllocateRequest(**body(answers=dict(BEGINNER_ANSWERS, base_currency="usd"))))
+        self.assertEqual(r.currency, "PLN")
+        self.assertTrue(any("USD" in w for w in r.warnings))
+
     def test_a_volatility_below_the_band_is_amber_not_red(self):
         j = self.run_with("pln")
         row = next(x for x in j["limits"] if x["id"] == "portfolio_vol")
         if row["value"] < row["lower"]:
             self.assertEqual(row["status"], "AMBER")
+
+
+class TestUsdReturns(unittest.TestCase):
+    def test_dollar_view_is_the_pln_return_divided_by_the_pln_price_of_the_dollar(self):
+        import pandas as pd
+        from prm.service.allocate import usd_returns
+        idx = pd.bdate_range("2024-01-01", periods=3)
+        pln = pd.DataFrame({"a": [0.02, -0.01, 0.0]}, index=idx)
+        usd = pd.Series([0.01, 0.0, float("nan")], index=idx)
+        out = usd_returns(pln, usd)
+        self.assertAlmostEqual(out["a"].iloc[0], 1.02 / 1.01 - 1)
+        self.assertAlmostEqual(out["a"].iloc[1], -0.01)
+        self.assertEqual(len(out), 2)                     # the day without a dollar rate is dropped, not filled
 
 
 class TestEurAvailability(Base):

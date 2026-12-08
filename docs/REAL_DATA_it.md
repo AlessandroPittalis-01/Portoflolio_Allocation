@@ -67,6 +67,26 @@ Non mettere mai snapshot e token nel repository né nell'immagine pubblica. Serv
 - licenza dei dati di Yahoo Finance (i termini limitano la ridistribuzione; il sito mostra solo risultati, mai prezzi, ma va verificato);
 - aspetti MiFID II / KNF: un sito che dà indicazioni su cosa comprare può essere considerato consulenza. Per questo il progetto è "didattico" e lo dice ovunque; per persone che non conosci conviene un parere legale (vedi `docs/WEB_DESIGN.md`, sezione 5).
 
+## B2. Come un utente chiede i dati reali (e come li approvi tu)
+
+Sul sito demo c'è il pulsante **"Richiedi i dati reali (24 ore)"** (nella scheda "Accesso"). Compare solo se all'avvio hai impostato la tua email con `PRM_CONTACT_EMAIL` (vedi sotto). Il pulsante è un link `mailto:`: apre il programma di posta dell'utente con un messaggio già indirizzato a te e con oggetto e testo precompilati. Il sito non invia nulla, non salva nulla e non contiene segreti.
+
+Quando ricevi la richiesta decidi tu. Se sei d'accordo, sul computer dove hai lo snapshot:
+
+1. `python -m prm.service.tokens create --file tokens.json --email indirizzo.dell.utente@esempio.it --days 1`
+2. Il comando stampa il token **una sola volta**: copialo (nel file restano solo gli hash).
+3. Rispondi all'utente con il link dell'istanza dei dati reali e il token. Dopo 24 ore il token scade da solo; per ritirarlo prima: `python -m prm.service.tokens revoke --file tokens.json --email indirizzo.dell.utente@esempio.it`.
+
+Nessuno può approvarsi da solo: senza un token creato da te il servizio dei dati reali rifiuta ogni richiesta. **Attenzione:** l'istanza dei dati reali (sezione B) non è ancora online; finché non c'è, il pulsante serve solo a raccogliere le richieste.
+
+Per mostrare il pulsante sul sito demo, nel comando di deploy aggiungi la tua email (una riga in più):
+
+`--set-env-vars PRM_CONTACT_EMAIL=la.tua.email@esempio.it`
+
+## B3. La valuta USD sui dati reali
+
+La scelta "USD" nel sito usa la serie USD/PLN della NBP. Lo stage 03 la scarica sempre e scrive `data/processed/usdpln.csv`; lo stage 16 la copia nello snapshot. Se rifai snapshot con questa versione del codice, la scelta USD funziona anche sui dati reali (se manca la serie, il sito torna a PLN e lo dice).
+
 ## C. Cosa fa un utente
 
 1. Riceve da te l'indirizzo del sito e un token (per email).

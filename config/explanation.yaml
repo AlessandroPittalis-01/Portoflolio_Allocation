@@ -290,8 +290,8 @@ limit_causes:
     en: The portfolio cannot reach the volatility target without borrowing (it is calmer than planned), or it cannot be made calmer than the target with these ETFs. It is a mismatch with the target, not a danger.
     it: Il portafoglio non può raggiungere la volatilità obiettivo senza indebitarsi (è più calmo del previsto), oppure non può essere reso più calmo dell'obiettivo con questi ETF. È uno scarto rispetto all'obiettivo, non un pericolo.
   fx_share:
-    en: ETFs are priced in EUR and you measure in PLN. For a calm portfolio the EUR/PLN swings are a large part of the total, so this share is high almost by construction; it cannot be removed with unhedged EUR ETFs.
-    it: Gli ETF sono quotati in EUR e tu misuri in PLN. Per un portafoglio calmo le oscillazioni EUR/PLN sono gran parte del totale, quindi questa quota è alta quasi per costruzione; non si elimina con ETF in EUR non coperti.
+    en: ETFs are priced in EUR and you measure in another currency (PLN or USD). For a calm portfolio the exchange-rate swings are a large part of the total, so this share is high almost by construction; it cannot be removed with unhedged EUR ETFs.
+    it: Gli ETF sono quotati in EUR e tu misuri in un'altra valuta (PLN o USD). Per un portafoglio calmo le oscillazioni di cambio sono gran parte del totale, quindi questa quota è alta quasi per costruzione; non si elimina con ETF in EUR non coperti.
   equity_cap:
     en: 'Shares are above the cap. The cap is applied after the weights are computed, so this should not happen: it signals a conflict between the cap and another limit.'
     it: 'Le azioni superano il tetto. Il tetto è applicato dopo il calcolo dei pesi, quindi non dovrebbe succedere: segnala un conflitto tra il tetto e un altro limite.'
@@ -338,6 +338,28 @@ currency_texts:
     fx_reason:
       en: "for a calm portfolio the EUR/PLN swings are a large part of the total, so the FX share is high almost by construction."
       it: "per un portafoglio calmo le oscillazioni EUR/PLN sono gran parte del totale, quindi la quota FX è alta quasi per costruzione."
+  usd:
+    ccy_sentence:
+      en: "Money is counted in USD, so the EUR/USD exchange rate is part of the swings. In this result about {fx} of the swings come from the currency."
+      it: "Il denaro è contato in USD, quindi il cambio EUR/USD fa parte delle oscillazioni. In questo risultato circa {fx} delle oscillazioni viene dal cambio."
+    fx_limit_text:
+      en: "EUR/USD share limit {cap}"
+      it: "limite quota EUR/USD {cap}"
+    fx_clause:
+      en: "EUR/USD share <= {cap}, "
+      it: "quota EUR/USD <= {cap}, "
+    cash_fx_clause:
+      en: "the cash-like ETF has its own EUR/USD risk of about 7%"
+      it: "l'ETF monetario ha un proprio rischio EUR/USD di circa il 7%"
+    fx_weak:
+      en: "EUR/USD risk that cannot be removed with these ETFs"
+      it: "rischio EUR/USD non eliminabile con questi ETF"
+    theory_ccy:
+      en: "Your money is in USD but the ETFs are priced in EUR, so a USD return combines the fund return and the exchange-rate return."
+      it: "I tuoi soldi sono in USD ma gli ETF sono quotati in EUR, quindi un rendimento in USD combina il rendimento del fondo e quello del cambio."
+    fx_reason:
+      en: "for a calm portfolio the EUR/USD swings are a large part of the total, so the FX share is high almost by construction."
+      it: "per un portafoglio calmo le oscillazioni EUR/USD sono gran parte del totale, quindi la quota FX è alta quasi per costruzione."
   eur:
     ccy_sentence:
       en: "Money is counted in EUR, the currency of the ETFs, so there is no exchange-rate part in the swings: the currency share is zero and the currency limit does not apply."
@@ -376,8 +398,8 @@ limit_basis_drivers:
     en: "Your VaR and drawdown answers (the calmer of the two sets the volatility), limited by the ceiling of your profile ({profile})."
     it: "Le tue risposte su VaR e drawdown (la più calma delle due fissa la volatilità), limitate dal tetto del tuo profilo ({profile})."
   fx_pln:
-    en: "Your currency answer (PLN) and your tolerance for currency swings ({tolerance})."
-    it: "La tua risposta sulla valuta (PLN) e la tua tolleranza alle oscillazioni di cambio ({tolerance})."
+    en: "Your currency answer ({ccy}) and your tolerance for currency swings ({tolerance})."
+    it: "La tua risposta sulla valuta ({ccy}) e la tua tolleranza alle oscillazioni di cambio ({tolerance})."
   fixed:
     en: "A fixed rule of this study: no answer changes it."
     it: "Una regola fissa di questo studio: nessuna risposta la cambia."

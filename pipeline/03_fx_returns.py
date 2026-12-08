@@ -1,7 +1,8 @@
 """Stage 03 - PLN exchange rates (NBP) and returns in PLN.
 
 Reads  : data/processed/prices_selected.csv  (stage 02), quality_report.csv (quote currency per asset)
-Writes : data/processed/fx_rates.csv           PLN per 1 unit of each currency needed (as published by NBP)
+Writes : data/processed/usdpln.csv            daily return of PLN per 1 USD (USD view of the site)
+         data/processed/fx_rates.csv           PLN per 1 unit of each currency needed (as published by NBP)
          data/processed/returns_local.csv      simple daily returns in the quote currency
          data/processed/returns_pln.csv        simple daily returns in PLN  <- input of the risk stages
          data/processed/fx_decomposition.csv   per asset: volatilities, correlation, FX share of the variance
@@ -48,8 +49,8 @@ def main(argv: list[str] | None = None, source=None, today: date | None = None) 
     currency_of = pd.read_csv(report_path).set_index("asset_id")["currency"].to_dict()
 
     # ---- which currencies do we need? -----------------------------------------------
-    codes = sorted({str(currency_of.get(a)).upper() for a in prices.columns
-                    if isinstance(currency_of.get(a), str)} - {"PLN"})
+    codes = sorted(({str(currency_of.get(a)).upper() for a in prices.columns
+                     if isinstance(currency_of.get(a), str)} - {"PLN"}) | {"USD"})      # USD is always loaded: it feeds the USD view
     start = date.fromisoformat(settings.start_date)
     end = today or date.today()
     source = source or NbpSource()
@@ -64,6 +65,10 @@ def main(argv: list[str] | None = None, source=None, today: date | None = None) 
         print(f"  {code}/PLN: {len(series)} rates from {series.index.min().date()} to {series.index.max().date()} ({origin})")
     processed.mkdir(parents=True, exist_ok=True)
     pd.DataFrame(rates).to_csv(processed / "fx_rates.csv", index_label="date")
+    # daily simple return of PLN per 1 USD (each change between two consecutive NBP fixings): used for the USD view of the site
+    usd_level = rates["USD"].sort_index().dropna()
+    usd_ret = usd_level.pct_change().dropna().rename("usdpln")
+    usd_ret.to_csv(processed / "usdpln.csv", index_label="date", header=True)
 
     # ---- returns ------------------------------------------------------------------------
     local_cols, pln_cols, rows = {}, {}, []
@@ -95,7 +100,7 @@ def main(argv: list[str] | None = None, source=None, today: date | None = None) 
     print("\nVolatility in % per year; FX share = % of the PLN variance explained by the currency\n")
     print(show[["asset_id", "currency", "n_obs", "vol_local_ann", "vol_fx_ann", "vol_pln_ann",
                 "corr_local_fx", "fx_share_full", "fx_share_last3y"]].to_string(index=False))
-    print("\nWrote fx_rates.csv, returns_local.csv, returns_pln.csv, fx_decomposition.csv in", processed)
+    print("\nWrote fx_rates.csv, usdpln.csv, returns_local.csv, returns_pln.csv, fx_decomposition.csv in", processed)
     return 0
 
 
