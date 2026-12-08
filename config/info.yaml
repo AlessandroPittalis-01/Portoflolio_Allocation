@@ -1649,39 +1649,6 @@ topics:
       it:
       - Molti vogliono crescita e sicurezza insieme, cosa che nessun portafoglio dà
       - Tre opzioni sono una semplificazione di un obiettivo
-  fx_tolerance:
-    category: questionnaire
-    title:
-      en: Currency swings
-      it: Oscillazioni di cambio
-    what:
-      en: Asks how much of the ups and downs you accept to get from the EUR/PLN rate. It matters only
-        if you chose PLN. The limit is 15%, 30% or 45% of a reference volatility, so a calmer portfolio
-        is allowed a larger share.
-      it: Chiede quanta parte delle oscillazioni accetti dal cambio EUR/PLN. Conta solo se hai scelto
-        PLN. Il limite è il 15%, 30% o 45% di una volatilità di riferimento, quindi un portafoglio più
-        calmo può avere una quota maggiore.
-    pros:
-      en:
-      - Makes a hidden risk visible
-      - You choose the limit instead of getting a fixed one
-      it:
-      - Rende visibile un rischio nascosto
-      - Scegli tu il limite invece di averne uno fisso
-    assumptions:
-      en:
-      - You think in PLN and spend in PLN
-      - The EUR/PLN link with the ETFs stays similar to the past
-      it:
-      - Pensi e spendi in PLN
-      - Il legame EUR/PLN con gli ETF resta simile al passato
-    cons:
-      en:
-      - 'The limit is checked, not forced by the optimiser: the result can be outside it'
-      - With EUR ETFs the currency share cannot go to zero
-      it:
-      - 'Il limite è verificato, non imposto dall''ottimizzatore: il risultato può essere fuori limite'
-      - Con ETF in EUR la quota di cambio non può arrivare a zero
   how_it_works:
     category: concepts
     kind: definition
@@ -2018,37 +1985,6 @@ topics:
       - It sets how long a history is needed to tell two methods apart
       it:
       - Stabilisce quanta storia serve per distinguere due metodi
-  base_currency:
-    category: questionnaire
-    title:
-      en: Currency of your money
-      it: Valuta dei tuoi soldi
-    what:
-      en: Asks in which currency you will spend or measure this money. With EUR the risk numbers are in
-        EUR and there is no currency limit. With PLN the EUR/PLN swings are counted and limited.
-      it: Chiede in quale valuta spenderai o misuri questi soldi. Con EUR i numeri di rischio sono in
-        EUR e non c'è limite sul cambio. Con PLN le oscillazioni EUR/PLN sono contate e limitate.
-    pros:
-      en:
-      - Removes a risk that does not exist for you
-      - Numbers are in the currency you really use
-      it:
-      - Toglie un rischio che per te non esiste
-      - I numeri sono nella valuta che usi davvero
-    assumptions:
-      en:
-      - The ETFs are quoted in EUR
-      - You do not plan to convert the money to another currency soon
-      it:
-      - Gli ETF sono quotati in EUR
-      - Non pensi di convertire a breve i soldi in un'altra valuta
-    cons:
-      en:
-      - It is the currency of spending, not a forecast of exchange rates
-      - A different choice changes the numbers, so compare only within one currency
-      it:
-      - È la valuta di spesa, non una previsione dei cambi
-      - Una scelta diversa cambia i numeri, quindi confronta solo nella stessa valuta
   limit_basis:
     category: limits
     kind: definition

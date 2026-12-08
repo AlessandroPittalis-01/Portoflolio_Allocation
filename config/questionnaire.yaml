@@ -233,52 +233,16 @@ questions:
       - {id: moderate, rank: 1, text: {en: "Grow it moderately, accepting some falls", it: "Farlo crescere in modo moderato, accettando qualche calo"}}
       - {id: growth, rank: 2, text: {en: "Grow it as much as possible, accepting large falls", it: "Farlo crescere il più possibile, accettando cali grandi"}}
 
-  base_currency:
-    levels: [beginner, intermediate, expert]
-    type: choice
-    short: {en: "currency of your money", it: "valuta dei tuoi soldi"}
-    explain:
-      en: "The ETFs in this study are priced in EUR. If you will spend or measure your money in EUR, there is no currency risk to count and the currency limit does not apply. If you measure it in PLN or in USD, the exchange rate (EUR/PLN or EUR/USD) adds ups and downs that have nothing to do with the assets, and the result shows how much and checks it against a limit."
-      it: "Gli ETF di questo studio sono quotati in EUR. Se spenderai o misuri i tuoi soldi in EUR, non c'è rischio di cambio da contare e il limite sul cambio non si applica. Se li misuri in PLN o in USD, il cambio (EUR/PLN o EUR/USD) aggiunge oscillazioni che non c'entrano con gli asset, e il risultato mostra quanto pesano e le verifica con un limite."
-    explain_expert:
-      en: "Reference currency of the risk numbers. EUR: returns are the local (EUR) returns, r_fx = 0 and the FX share is 0 by construction. PLN or USD: returns are r = (1 + r_local)(1 + r_fx) - 1 with r_fx the EUR/PLN or EUR/USD move, and the FX share limit applies (IPS decisions 52, 53)."
-      it: "Valuta di riferimento dei numeri di rischio. EUR: i rendimenti sono quelli locali (EUR), r_fx = 0 e la quota FX è 0 per costruzione. PLN o USD: i rendimenti sono r = (1 + r_locale)(1 + r_fx) - 1 con r_fx la variazione di EUR/PLN o EUR/USD, e vale il limite sulla quota FX (decisioni IPS 52, 53)."
-    text:
-      en: "In which currency will you spend or measure this money?"
-      it: "In quale valuta spenderai o misuri questi soldi?"
-    options:
-      - {id: pln, ccy: PLN, text: {en: "Polish zloty (PLN)", it: "Zloty polacco (PLN)"}}
-      - {id: eur, ccy: EUR, text: {en: "Euro (EUR)", it: "Euro (EUR)"}}
-      - {id: usd, ccy: USD, text: {en: "US dollar (USD)", it: "Dollaro USA (USD)"}}
-
-  fx_tolerance:
-    levels: [intermediate, expert]
-    type: choice
-    short: {en: "currency swings", it: "oscillazioni di cambio"}
-    explain:
-      en: "ETFs are priced in EUR but risk is measured in PLN, so part of the ups and downs comes from the EUR/PLN rate, not from the assets. If you chose EUR as your currency this answer is not used. Otherwise your answer sets the limit on that share: 15%, 30% or 45% of a reference. The limit is checked and shown in the result; the optimiser does not force it, so the result may be outside it and will say so."
-      it: "Gli ETF sono quotati in EUR ma il rischio è misurato in PLN, quindi parte delle oscillazioni viene dal cambio EUR/PLN e non dagli asset. Se hai scelto l'EUR come valuta questa risposta non viene usata. Altrimenti la tua risposta fissa il limite su questa quota: 15%, 30% o 45% di un riferimento. Il limite è verificato e mostrato nel risultato; l'ottimizzatore non lo impone, quindi il risultato può essere fuori limite e lo dirà."
-    explain_expert:
-      en: "Sets the upper bound on the FX share of variance, Cov(r_pln, r_fx) / Var(r_pln) with r_fx = r_pln - r_local (Methodology document, section 1): 15 / 30 / 45%. Monitored, not a constraint of the optimiser."
-      it: "Fissa il limite superiore alla quota FX della varianza, Cov(r_pln, r_fx) / Var(r_pln) con r_fx = r_pln - r_locale (documento Methodology, sezione 1): 15 / 30 / 45%. Monitorato, non è un vincolo dell'ottimizzatore."
-    text:
-      en: "ETFs are priced in EUR and risk is measured in PLN. How much of the ups and downs are you willing to get from the EUR/PLN exchange rate rather than from the assets?"
-      it: "Gli ETF sono quotati in EUR e il rischio è misurato in PLN. Quanta parte delle oscillazioni accetti che venga dal cambio EUR/PLN invece che dagli asset?"
-    options:
-      - {id: low, fx_cap: 0.15, text: {en: "Little: I want the assets to drive the result", it: "Poca: voglio che il risultato dipenda dagli asset"}}
-      - {id: medium, fx_cap: 0.30, text: {en: "Some", it: "Un po'"}}
-      - {id: high, fx_cap: 0.45, text: {en: "A lot: I am comfortable with currency swings", it: "Molta: mi vanno bene le oscillazioni di cambio"}}
-
 levels:
   beginner:
     label: {en: "I am new to investing", it: "Sono alle prime armi"}
-    description: {en: "Seven simple questions, no technical terms.", it: "Sette domande semplici, senza termini tecnici."}
+    description: {en: "Six simple questions, no technical terms.", it: "Sei domande semplici, senza termini tecnici."}
   intermediate:
     label: {en: "I have some experience", it: "Ho un po' di esperienza"}
-    description: {en: "Nine questions: adds the loss you could accept, past experience and currency swings.", it: "Nove domande: aggiunge la perdita accettabile, l'esperienza passata e le oscillazioni di cambio."}
+    description: {en: "Seven questions: adds the loss you could accept and past experience.", it: "Sette domande: aggiunge la perdita accettabile e l'esperienza passata."}
   expert:
     label: {en: "I am an experienced investor", it: "Sono un investitore esperto"}
-    description: {en: "You state VaR, drawdown and caps directly, inside fixed bounds, plus your situation (12 questions).", it: "Indichi direttamente VaR, drawdown e limiti, entro confini fissi, più la tua situazione (12 domande)."}
+    description: {en: "You state VaR, drawdown and caps directly, inside fixed bounds, plus your situation (10 questions).", it: "Indichi direttamente VaR, drawdown e limiti, entro confini fissi, più la tua situazione (10 domande)."}
 
 notices:
   edu-v1:
@@ -371,8 +335,8 @@ messages:
     en: "The share of risk from {pair} ({fx}) is above the limit you chose ({cap}). The limit is checked, not forced by the optimiser, so this result is outside it."
     it: "La quota di rischio dovuta a {pair} ({fx}) supera il limite che hai scelto ({cap}). Il limite è verificato, non imposto dall'ottimizzatore, quindi questo risultato è fuori limite."
   why_currency_eur:
-    en: "You measure your money in EUR, the currency of the ETFs: the risk numbers are in EUR and there is no currency limit."
-    it: "Misuri i tuoi soldi in EUR, la valuta degli ETF: i numeri di rischio sono in EUR e non c'è un limite sul cambio."
+    en: "All numbers are in EUR, the currency of the ETFs, so there is no exchange-rate risk to count and no currency limit."
+    it: "Tutti i numeri sono in EUR, la valuta degli ETF, quindi non c'è rischio di cambio da contare né un limite sul cambio."
   why_currency_pln:
     en: "You measure your money in PLN: the risk numbers are in PLN and the EUR/PLN swings are counted and limited."
     it: "Misuri i tuoi soldi in PLN: i numeri di rischio sono in PLN e le oscillazioni EUR/PLN sono contate e limitate."

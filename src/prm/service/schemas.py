@@ -22,6 +22,7 @@ class Options(_Strict):
     method: Method = "risk_budget"
     compare: bool = False                       # also return the comparison of the allocation methods
     theory: bool = False                        # also return the mathematics step by step
+    currency: Literal["EUR", "PLN", "USD"] = "EUR"   # currency of the numbers; the site always uses EUR (IPS decision 54)
     explain_level: Level | None = None          # level of the final explanation; default = the level of the questionnaire
 
 

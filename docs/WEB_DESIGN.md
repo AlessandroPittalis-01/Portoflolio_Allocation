@@ -180,3 +180,7 @@ Playwright (landing, three levels, validation, info buttons, language switch, to
 - `base_currency` gets a third option `usd` (response `currency` = "USD"; texts and labels use `{pair}` = EUR/USD, `{ccy}` = USD). `EngineData.usdpln` is optional: without it the answer falls back to PLN with a warning (`warn_currency_fallback_usd`).
 - Snapshot: optional `usdpln.csv.gz`; stage 03 writes `data/processed/usdpln.csv`. Schema "1" unchanged.
 - Demo site: card "Access" explains real data and shows a button that opens a `mailto:` link to `contact_email` (from `/v1/health`, set with `PRM_CONTACT_EMAIL`). No form, no server-side email, nothing stored. Approval is manual: a 24-hour token created with the tokens CLI.
+
+## v0.10 - EUR only
+
+- Questions `base_currency` and `fx_tolerance` removed (6 / 7 / 10 questions). Currency is `options.currency` (EUR default, PLN or USD accepted by the API, not shown by the site). Schema "1" unchanged (new optional field).

@@ -219,7 +219,7 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
     """The whole calculation for one request. Raises ServiceError (bad answers, allocation not possible)."""
     q, data, lang = ctx.questionnaire, ctx.data, request.language
     answers = validate_answers(q, request.level, request.answers, lang)
-    mapped: Mapped = map_answers(q, request.level, answers, ctx.anchors)
+    mapped: Mapped = map_answers(q, request.level, answers, ctx.anchors, request.options.currency)
     profile = mapped.profile
 
     amounts = validate_holdings(ctx, request.holdings, lang) if request.holdings else None

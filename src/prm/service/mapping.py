@@ -78,35 +78,14 @@ def _ranks(q: Questionnaire, level: str, a: dict) -> tuple[list[int], list[Note]
     return ranks, why
 
 
-def _fx_cap(q: Questionnaire, level: str, a: dict) -> float | None:
-    for qid, spec in q.questions_for(level).items():
-        if spec["type"] == "choice" and qid in a:
-            for o in spec["options"]:
-                if o["id"] == a[qid] and "fx_cap" in o:
-                    return float(o["fx_cap"])
-    return None
-
-
-def _currency(q: Questionnaire, level: str, a: dict) -> str:
-    for qid, spec in q.questions_for(level).items():
-        if spec["type"] == "choice" and qid in a:
-            for o in spec["options"]:
-                if o["id"] == a[qid] and "ccy" in o:
-                    return str(o["ccy"])
-    return "PLN"
-
-
-def map_answers(q: Questionnaire, level: str, answers: dict, anchors: dict[str, Profile]) -> Mapped:
+def map_answers(q: Questionnaire, level: str, answers: dict, anchors: dict[str, Profile], currency: str = "EUR") -> Mapped:
     """``answers`` must already be validated (``validate_answers``)."""
     names = q.rank_profiles
     ranks, why = _ranks(q, level, answers)
     rank = min(ranks)
     ceiling = anchors[names[rank]]
-    currency = _currency(q, level, answers)
     why.append((f"why_currency_{currency.lower()}", {}))
-    fx_cap = None if currency == "EUR" else _fx_cap(q, level, answers)
-    if fx_cap is not None:
-        why.append(("why_fx_cap", {"cap": _pct(fx_cap, 0)}))
+    fx_cap = None                                                   # no question sets it any more: the default of limits.yaml applies when a non-EUR view is asked
     if level != "expert":
         why.append(("why_most_prudent", {"profile": names[rank]}))
         return Mapped(ceiling, rank, why, [], fx_cap, currency)

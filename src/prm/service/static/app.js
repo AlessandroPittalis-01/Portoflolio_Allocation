@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const L = window.PRM, I18N = window.I18N;
-  const state = { ccy: "PLN", universe: null, hmode: "new", holdings: [{ asset_id: "", amount: "" }], newCash: "", lang: "en", level: null, questionnaire: null, health: null, info: {}, lastRequest: null, view: "landing", method: "risk_budget" };
+  const state = { ccy: "EUR", universe: null, hmode: "new", holdings: [{ asset_id: "", amount: "" }], newCash: "", lang: "en", level: null, questionnaire: null, health: null, info: {}, lastRequest: null, view: "landing", method: "risk_budget" };
   const CONCEPTS = ["long_only", "rebalancing", "diversification", "correlation", "covariance_shrinkage", "asset_classes", "etf_ucits"];
   const METHODS = ["risk_budget", "equal_weight", "inverse_vol", "risk_parity", "min_variance", "hrp"];
   const VIEWS = ["landing", "form", "result", "glossary"];
@@ -236,7 +236,7 @@
   function statusBadge(s) { const k = L.statusKey(s); return h("span", { class: "badge " + k }, t(k)); }
 
   function renderResult(r) {
-    state.ccy = r.currency || "PLN";
+    state.ccy = r.currency || "EUR";
     const sec = $("view-result");
     const info = (topic, label) => infoButton(topic, label);
     const metrics = [

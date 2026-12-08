@@ -12,8 +12,8 @@ from prm.service.schemas import AllocateRequest, Options
 from test_service import ANCHORS, BEGINNER, EXPERT, Q
 
 METHODS = ("risk_budget", "equal_weight", "inverse_vol", "risk_parity", "min_variance", "hrp")
-INTERMEDIATE = {"horizon_years": 15, "max_loss": "minus_30", "needs_money_within_3y": False, "income_stability": "stable", "base_currency": "pln",
-                "emergency_fund": "gt6", "objective": "growth", "past_loss_experience": "held_calm", "fx_tolerance": "medium"}
+INTERMEDIATE = {"horizon_years": 15, "max_loss": "minus_30", "needs_money_within_3y": False, "income_stability": "stable",
+                "emergency_fund": "gt6", "objective": "growth", "past_loss_experience": "held_calm"}
 
 
 def req(level, answers, lang="en", **opt):
@@ -40,12 +40,11 @@ class TestNewQuestions(unittest.TestCase):
             self.assertEqual(map_answers(Q, "intermediate", a, ANCHORS).profile.name, "prudent", qid)
         self.assertEqual(map_answers(Q, "intermediate", INTERMEDIATE, ANCHORS).profile.name, "dynamic")
 
-    def test_currency_answer_sets_a_limit_not_a_rank(self):
-        for ans, cap in (("low", 0.15), ("medium", 0.30), ("high", 0.45)):
-            m = map_answers(Q, "intermediate", dict(INTERMEDIATE, fx_tolerance=ans), ANCHORS)
-            self.assertEqual(m.fx_cap, cap)
-            self.assertEqual(m.profile.name, "dynamic")                 # the rank is not touched
-        self.assertIsNone(map_answers(Q, "beginner", BEGINNER, ANCHORS).fx_cap)
+    def test_no_answer_sets_a_currency_limit_and_the_default_currency_is_eur(self):
+        m = map_answers(Q, "intermediate", INTERMEDIATE, ANCHORS)
+        self.assertIsNone(m.fx_cap)
+        self.assertEqual(m.currency, "EUR")
+        self.assertEqual(m.profile.name, "dynamic")
 
 
 class TestExplanationFile(unittest.TestCase):
@@ -109,17 +108,12 @@ class TestExplanationInTheAnswer(unittest.TestCase):
         self.assertIn("Dalle tue risposte", r.explanation.steps[0].title)
         self.assertIn("Come è stato costruito", r.explanation.title)
 
-    def test_the_currency_limit_chosen_by_the_user_is_used_and_flagged(self):
-        r = allocate_request(self.ctx, req("intermediate", dict(INTERMEDIATE, fx_tolerance="low")))
-        bound = fx_bound(0.15, r.profile.target_vol)             # 15% of a 15% reference volatility, scaled to the target
-        self.assertAlmostEqual(r.profile.fx_cap, bound)
+    def test_the_currency_limit_exists_only_for_a_non_eur_view_and_uses_the_default_tolerance(self):
+        eur = allocate_request(self.ctx, req("intermediate", INTERMEDIATE))
+        self.assertNotIn("fx_share", [x.id for x in eur.limits])
+        r = allocate_request(self.ctx, req("intermediate", INTERMEDIATE, currency="PLN"))
         row = next(x for x in r.limits if x.id == "fx_share")
-        self.assertAlmostEqual(row.upper, bound)
-        if r.risk.fx_share > bound:
-            self.assertEqual(row.status, "RED")
-            self.assertTrue(any("not forced" in w for w in r.warnings))
-        high = allocate_request(self.ctx, req("intermediate", dict(INTERMEDIATE, fx_tolerance="high")))
-        self.assertAlmostEqual(next(x for x in high.limits if x.id == "fx_share").upper, fx_bound(0.45, high.profile.target_vol))
+        self.assertAlmostEqual(row.upper, fx_bound(self.ctx.limits["fx_share"].upper, r.profile.target_vol))
         self.assertGreater(fx_bound(0.30, 0.06), fx_bound(0.30, 0.12))          # calmer portfolio: larger share allowed
 
     def test_placeholders_used_by_the_texts_are_all_supplied(self):

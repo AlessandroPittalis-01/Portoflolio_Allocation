@@ -97,7 +97,7 @@ class TestBrowser(unittest.TestCase):
         page.fill("#q-horizon_years", horizon)
         page.check(f"input[name=loss_reaction][value={reaction}]")
         page.check("input[name=needs_money_within_3y][value=false]")
-        for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth"), ("base_currency", "pln")):
+        for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth")):
             page.check(f"input[name={qid}][value={val}]")
 
     def test_landing_banners_modules_and_notice(self):
@@ -127,7 +127,7 @@ class TestBrowser(unittest.TestCase):
         self.assertEqual(page.inner_text("#weights-total"), "100.0%")
         self.assertGreaterEqual(page.locator("table.weights tbody tr").count(), 4)
         self.assertEqual(page.locator("#howto li").count(), 5)
-        self.assertEqual(page.locator("table.limits tbody tr").count(), 7)
+        self.assertEqual(page.locator("table.limits tbody tr").count(), 6)
         self.assertIn("Educational project", page.inner_text("#result-notice"))
         self.assertIn("DEMO DATA", page.inner_text("#warnings"))
         self.assertIn("Balanced", page.inner_text("#profile-name"))
@@ -141,7 +141,7 @@ class TestBrowser(unittest.TestCase):
         page.check("#level-beginner")
         page.wait_for_selector("#q-horizon_years")
         page.click("#submit")
-        self.assertEqual(page.locator(".q .error:not([hidden])").count(), 7)
+        self.assertEqual(page.locator(".q .error:not([hidden])").count(), 6)
         page.fill("#q-horizon_years", "99")
         page.click("#submit")
         self.assertIn("outside", page.inner_text("[data-q=horizon_years] .error"))
@@ -240,10 +240,9 @@ class TestBrowser(unittest.TestCase):
         page.fill("#q-var99_1d_tolerance", "1.5")
         page.fill("#q-max_drawdown_tolerance", "25")
         page.check("input[name=needs_money_within_3y][value=false]")
-        for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth"), ("base_currency", "pln")):
+        for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth")):
             page.check(f"input[name={qid}][value={val}]")
         page.check("input[name=past_loss_experience][value=held_calm]")
-        page.check("input[name=fx_tolerance][value=medium]")
         page.click("#submit")
         page.wait_for_selector("#weights-total")
         self.assertIn("Custom", page.inner_text("#profile-name"))
@@ -253,7 +252,7 @@ class TestBrowser(unittest.TestCase):
     def test_every_question_explains_itself_on_screen_at_every_level(self):
         page = self.open()
         page.click("#start")
-        expected = {"beginner": 7, "intermediate": 9, "expert": 12}
+        expected = {"beginner": 6, "intermediate": 7, "expert": 10}
         for level, n in expected.items():
             page.check(f"#level-{level}")
             page.wait_for_selector(f"#questions .q:nth-child({n})")
@@ -262,7 +261,7 @@ class TestBrowser(unittest.TestCase):
             for box in page.locator("#questions .why-ask").all():
                 self.assertTrue(box.is_visible())
                 self.assertGreater(len(box.inner_text()), 60)
-        self.assertIn("45%", page.inner_text("[data-q=fx_tolerance] .why-ask"))
+        self.assertEqual(page.locator("[data-q=fx_tolerance], [data-q=base_currency]").count(), 0)      # all numbers are in EUR
         self.assertEqual(self.errors, [])
 
     def _result_for_beginner(self, page):
@@ -367,11 +366,11 @@ class TestBrowser(unittest.TestCase):
         page.click("#submit")
         page.wait_for_selector("#limit-basis")
         rows = page.locator("#limit-basis tbody tr")
-        self.assertEqual(rows.count(), 7)                                          # PLN: seven limits, each with rule, reason and driver
+        self.assertEqual(rows.count(), 6)                                          # EUR: six limits, each with rule, reason and driver
         for i in range(rows.count()):
             self.assertEqual(rows.nth(i).locator("td").count(), 5)
             self.assertGreater(len(rows.nth(i).locator("td").nth(2).inner_text()), 10)
-        self.assertIn("PLN", page.inner_text("#view-result"))
+        self.assertIn("EUR", page.inner_text("#view-result"))
         page.click("#compare-toggle")
         page.wait_for_selector("table.compare-table")
         before = page.inner_text("#view-result")
@@ -381,27 +380,17 @@ class TestBrowser(unittest.TestCase):
         self.assertEqual(page.input_value("#method"), "equal_weight")
         self.assertEqual(self.errors, [])
 
-    def test_euro_removes_the_currency_limit_everywhere(self):
+    def test_numbers_are_in_eur_with_no_currency_question_or_limit(self):
         page = self.open()
         self.answer_beginner(page)
-        page.check("input[name=base_currency][value=eur]")
+        self.assertEqual(page.locator("input[name=base_currency]").count(), 0)
         page.click("#submit")
         page.wait_for_selector("#limit-basis")
         self.assertEqual(page.locator("#limit-basis tbody tr").count(), 6)
         self.assertEqual(page.locator("tr[data-basis=fx_share]").count(), 0)
-        self.assertIn("EUR", page.inner_text("#view-result"))
-        self.assertEqual(self.errors, [])
-
-    def test_usd_is_selectable_and_labels_say_eur_usd(self):
-        page = self.open()
-        self.answer_beginner(page)
-        page.check("input[name=base_currency][value=usd]")
-        page.click("#submit")
-        page.wait_for_selector("#limit-basis")
         text = page.inner_text("#view-result")
-        self.assertIn("EUR/USD", text)
+        self.assertIn("EUR", text)
         self.assertNotIn("EUR/PLN", text)
-        self.assertEqual(page.locator("tr[data-basis=fx_share]").count(), 1)
         self.assertEqual(self.errors, [])
 
     def test_service_down_shows_a_message(self):
@@ -459,7 +448,7 @@ class TestBrowserInvitationOnly(unittest.TestCase):
             page.fill("#q-horizon_years", "12")
             page.check("input[name=loss_reaction][value=wait]")
             page.check("input[name=needs_money_within_3y][value=false]")
-            for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth"), ("base_currency", "pln")):
+            for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth")):
                 page.check(f"input[name={qid}][value={val}]")
             page.click("#submit")
             page.wait_for_selector("#form-error:not([hidden])")

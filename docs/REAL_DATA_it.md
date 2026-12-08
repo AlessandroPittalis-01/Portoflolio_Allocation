@@ -85,7 +85,7 @@ Per mostrare il pulsante sul sito demo, nel comando di deploy aggiungi la tua em
 
 ## B3. La valuta USD sui dati reali
 
-La scelta "USD" nel sito usa la serie USD/PLN della NBP. Lo stage 03 la scarica sempre e scrive `data/processed/usdpln.csv`; lo stage 16 la copia nello snapshot. Se rifai snapshot con questa versione del codice, la scelta USD funziona anche sui dati reali (se manca la serie, il sito torna a PLN e lo dice).
+Dal 2026-12-08 il sito mostra sempre e solo EUR (decisione 54): la domanda sulla valuta non c'è più. La vista USD resta nel motore come opzione API (`options.currency`) e non è raggiungibile dal sito. Quanto segue vale solo se la riattivi: la vista "USD" usa la serie USD/PLN della NBP. Lo stage 03 la scarica sempre e scrive `data/processed/usdpln.csv`; lo stage 16 la copia nello snapshot. Se rifai snapshot con questa versione del codice, la scelta USD funziona anche sui dati reali (se manca la serie, il sito torna a PLN e lo dice).
 
 ## C. Cosa fa un utente
 

@@ -51,9 +51,9 @@ class TestSnapshot(unittest.TestCase):
         self.assertEqual(data.meta["core"].dtype, bool)
         self.assertIsNotNone(data.usdpln)                       # the dollar series travels with the snapshot
         self.assertEqual(len(data.usdpln), len(eng.usdpln))
-        req_usd = AllocateRequest(schema_version="1", level="beginner", answers={"horizon_years": 12, "loss_reaction": "wait", "needs_money_within_3y": False, "income_stability": "stable", "base_currency": "usd", "emergency_fund": "gt6", "objective": "growth"})
+        req_usd = AllocateRequest(schema_version="1", level="beginner", answers={"horizon_years": 12, "loss_reaction": "wait", "needs_money_within_3y": False, "income_stability": "stable", "emergency_fund": "gt6", "objective": "growth"}, options={"currency": "USD"})
         self.assertEqual(allocate_request(ServiceContext.from_config(data), req_usd).currency, "USD")
-        req = AllocateRequest(schema_version="1", level="beginner", answers={"horizon_years": 12, "loss_reaction": "wait", "needs_money_within_3y": False, "income_stability": "stable", "base_currency": "pln", "emergency_fund": "gt6", "objective": "growth"})
+        req = AllocateRequest(schema_version="1", level="beginner", answers={"horizon_years": 12, "loss_reaction": "wait", "needs_money_within_3y": False, "income_stability": "stable", "emergency_fund": "gt6", "objective": "growth"})
         a = allocate_request(ServiceContext.from_config(eng), req)
         b = allocate_request(ServiceContext.from_config(data), req)
         self.assertEqual([(w.asset_id, w.weight) for w in a.weights], [(w.asset_id, w.weight) for w in b.weights])

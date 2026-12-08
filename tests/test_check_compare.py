@@ -107,8 +107,14 @@ class TestBuyLines(Base):
 
 class TestCurrency(Base):
     def run_with(self, ccy, **kw):
-        a = dict(BEGINNER_ANSWERS, base_currency=ccy)
-        return self.client().post("/v1/allocate", json=body(answers=a, **kw)).json()
+        opts = {"options": {"currency": ccy.upper()}}               # no question asks for the currency any more: the site uses EUR
+        return self.client().post("/v1/allocate", json=body(answers=BEGINNER_ANSWERS, **opts, **kw)).json()
+
+    def test_the_default_is_eur_without_any_currency_option_or_question(self):
+        j = self.client().post("/v1/allocate", json=body(answers=BEGINNER_ANSWERS)).json()
+        self.assertEqual(j["currency"], "EUR")
+        self.assertEqual(j["risk"]["fx_share"], 0.0)
+        self.assertEqual(len(j["limits"]), 6)
 
     def test_eur_has_no_currency_share_and_no_fx_limit(self):
         j = self.run_with("eur")
@@ -165,7 +171,7 @@ class TestCurrency(Base):
             self.skipTest("no direct context in Base")
         ctx2 = dataclasses.replace(ctx, data=dataclasses.replace(ctx.data, usdpln=None))
         from prm.service.schemas import AllocateRequest
-        r = allocate_request(ctx2, AllocateRequest(**body(answers=dict(BEGINNER_ANSWERS, base_currency="usd"))))
+        r = allocate_request(ctx2, AllocateRequest(**body(answers=BEGINNER_ANSWERS, options={"currency": "USD"})))
         self.assertEqual(r.currency, "PLN")
         self.assertTrue(any("USD" in w for w in r.warnings))
 
