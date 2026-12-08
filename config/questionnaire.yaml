@@ -388,6 +388,12 @@ messages:
   error_mail_failed:
     en: "The request could not be sent right now. Please try again later."
     it: "Non è stato possibile inviare la richiesta in questo momento. Riprova più tardi."
+  error_real_data_building:
+    en: "The real data are being downloaded and prepared. Press Unlock again in a minute."
+    it: "I dati reali si stanno scaricando e preparando. Premi di nuovo Sblocca tra un minuto."
+  error_real_data_failed:
+    en: "Your token is valid, but the real data could not be downloaded right now. Press Unlock to try again."
+    it: "Il tuo token è valido, ma i dati reali non si sono potuti scaricare adesso. Premi Sblocca per riprovare."
   error_rate_limited:
     en: "Too many requests. Please wait a minute."
     it: "Troppe richieste. Attendi un minuto."

@@ -32,6 +32,7 @@ from prm.service.access import EMAIL_RE, MAX_JUSTIFICATION, MIN_JUSTIFICATION, A
 from prm.service.allocate import ServiceContext, allocate_request, questionnaire_for
 from prm.service.check import universe
 from prm.service.errors import ServiceError
+from prm.service.live import StaticReal
 from prm.service.info import info_for
 from prm.service.schemas import SCHEMA_VERSION, AllocateRequest
 from prm.service.snapshot import age_days
@@ -60,10 +61,11 @@ class _Headers(BaseHTTPMiddleware):
 def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None = None, require_token: bool = False,
                rate_per_minute: int = 30, manifest: dict | None = None, max_age_days: float | None = None,
                contact_email: str | None = None, access: AccessManager | None = None, real_ctx: ServiceContext | None = None,
-               real_manifest: dict | None = None, now_fn=lambda: datetime.now(timezone.utc), static_dir: Path = STATIC_DIR) -> Starlette:
+               real_manifest: dict | None = None, real_source=None, now_fn=lambda: datetime.now(timezone.utc), static_dir: Path = STATIC_DIR) -> Starlette:
     if require_token and tokens is None:
         raise ValueError("require_token needs a TokenStore")
     q = ctx.questionnaire
+    real = real_source or (StaticReal(real_ctx, real_manifest) if real_ctx is not None else None)    # where the real data come from
     limiter = RateLimiter(rate_per_minute)
     ask_limiter, ask_all_limiter = RateLimiter(5, 3600.0), RateLimiter(40, 3600.0)       # per visitor / whole site: no mail flood
 
@@ -86,9 +88,13 @@ def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None =
         tok = bearer(request)
         got = access.verify_token(tok, now_fn()) if (access and tok) else None
         if got:
-            if real_ctx is None:
+            if real is None:
                 return None, None, None, fail(503, "real_data_unavailable", lang)
-            return real_ctx, real_manifest, got[0], None
+            state = real.status()
+            if state != "ready":
+                return None, None, None, fail(503, "real_data_building" if state == "building" else "real_data_failed", lang)
+            use, use_manifest = real.get()
+            return use, use_manifest, got[0], None
         if require_token:
             who = tokens.verify(tok, now_fn())
             return (ctx, manifest, who, None) if who else (None, None, None, fail(401, "unauthorized", lang))
@@ -99,7 +105,7 @@ def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None =
     async def health(request: Request):
         return JSONResponse({"status": "stale" if stale() else "ok", "schema_version": SCHEMA_VERSION, "data_as_of": ctx.data.as_of,
                              "is_demo": ctx.data.is_demo, "requires_token": require_token, "contact_email": contact_email,
-                             "languages": q.languages, "access_requests": access is not None, "real_data_online": real_ctx is not None})
+                             "languages": q.languages, "access_requests": access is not None, "real_data_online": real is not None})
 
     async def questionnaire(request: Request):
         try:
@@ -215,15 +221,18 @@ def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None =
         return page("Approve real-data access?", f"Send a token valid for 24 hours to {email}. If you do nothing, nothing is sent.", form)
 
     async def access_verify(request: Request):
+        """Is the token good? For a good access token this is also the moment the real data are built (it can take minutes)."""
         lang = lang_of(request.query_params.get("language"))
         if not limiter.allow(client_ip(request)):
             return fail(429, "rate_limited", lang)
         tok = bearer(request)
         got = access.verify_token(tok, now_fn()) if (access and tok) else None
         if got:
-            return JSONResponse({"valid": True, "expires_at": got[1].isoformat(timespec="minutes"), "real_data_online": real_ctx is not None})
+            state = await run_in_threadpool(real.ensure_built) if real is not None else "off"
+            return JSONResponse({"valid": True, "expires_at": got[1].isoformat(timespec="minutes"), "real_data": state,
+                                 "real_data_online": state == "ready"})
         if tokens is not None and tokens.verify(tok, now_fn()):
-            return JSONResponse({"valid": True, "expires_at": None, "real_data_online": real_ctx is not None})
+            return JSONResponse({"valid": True, "expires_at": None, "real_data": "off", "real_data_online": False})
         return fail(401, "unauthorized", lang)
 
     async def index(request: Request):

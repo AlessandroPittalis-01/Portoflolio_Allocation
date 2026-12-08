@@ -503,7 +503,7 @@
     $("access-token-row").hidden = !(h_.requires_token || unlocked || state.tokenOpen);
     const real = $("access-real");
     real.hidden = true;
-    if (unlocked) $("access-text").textContent = t("unlocked_text");
+    if (unlocked) $("access-text").textContent = state.unlock.online ? t("unlocked_text") : t("unlocked_text_demo");
     else if (h_.requires_token) $("access-text").textContent = t("access_need") + " " + (h_.contact_email ? t("access_contact") + " " + h_.contact_email : t("access_noemail"));
     else if (h_.is_demo) {
       $("access-text").textContent = t("access_open");
@@ -513,16 +513,19 @@
   async function unlockWithToken() {
     const tok = ($("token").value || "").trim(), st = $("access-status");
     if (!tok) { st.textContent = t("unlock_enter"); return; }
+    const btn = $("token-unlock"); btn.disabled = true; st.textContent = t("unlock_building");
     try {
-      const r = await api.verify();
+      const r = await api.verify();                                    /* may take minutes the first time: the server downloads the data */
       store("prm_token", tok);
       state.unlock = { until: r.expires_at, online: !!r.real_data_online };
       state.universe = null;                                           /* the list of ETFs may differ with real data */
-      st.textContent = (r.real_data_online ? t("unlock_ok") : t("unlock_noreal")).replace("{until}", r.expires_at ? fmtUntil(r.expires_at) : "-");
+      const key = r.real_data_online ? "unlock_ok" : r.real_data === "failed" || r.real_data === "idle" ? "unlock_failed" : "unlock_noreal";
+      st.textContent = t(key).replace("{until}", r.expires_at ? fmtUntil(r.expires_at) : "-");
     } catch (e) {
       state.unlock = null; store("prm_token", "");
       st.textContent = e.status === 401 ? t("unlock_bad") : e.message;
     }
+    btn.disabled = false;
     renderAccess(); renderChrome();
   }
   function clearToken() {
@@ -559,8 +562,9 @@
     const saved = store("prm_token");
     if (saved) {
       $("token").value = saved;
-      try { const r = await api.verify(); state.unlock = { until: r.expires_at, online: !!r.real_data_online }; }
-      catch (e) { if (e.status === 401) { store("prm_token", ""); $("token").value = ""; } }
+      /* not awaited: the first check can take minutes (the server downloads the real data) and must not hold the page back */
+      api.verify().then((r) => { state.unlock = { until: r.expires_at, online: !!r.real_data_online }; renderAccess(); renderChrome(); })
+        .catch((e) => { if (e.status === 401) { store("prm_token", ""); $("token").value = ""; } });
     }
     renderChrome();
     try { await loadTexts(); } catch (e) { /* shown when the user starts */ }

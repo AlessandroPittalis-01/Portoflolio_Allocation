@@ -190,3 +190,9 @@ Playwright (landing, three levels, validation, info buttons, language switch, to
 - New endpoints: `POST /v1/access/request`, `GET|POST /v1/access/approve`, `GET /v1/access/verify`; `/v1/health` adds `access_requests` and `real_data_online`. `create_app(access=, real_ctx=, real_manifest=)`. Schema "1" unchanged.
 - A signed token (`prm1.<email>.<expiry>.<signature>`) selects the real data set; an invalid or expired token is a 401, never a silent fallback to the demo.
 - UI: popup (email, justification), token field with Unlock / Back to demo data. The `mailto:` button of v0.9 is gone.
+
+## v0.12 - live real data
+
+- `create_app(real_source=)`: `StaticReal` (data already in memory) or `LiveReal` (`PRM_REAL_LIVE=1`). `/v1/access/verify` returns `real_data`: ready | building | failed | idle | off (and `real_data_online` = ready) and, for a good token, triggers the build. `/v1/allocate` with a token while the data are not ready: 503 `real_data_building` / `real_data_failed`.
+- UI: Unlock shows a waiting message, then "Real data active until ..." only when the data are really there; otherwise "token valid, but you are still on demo data".
+- The Dockerfile now copies `pipeline/` (and `.dockerignore` no longer excludes it).

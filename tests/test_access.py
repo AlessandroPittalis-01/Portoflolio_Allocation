@@ -191,3 +191,88 @@ class TestTokenUnlocksRealData(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestLiveReal(Base):
+    """The server builds the real data itself when a token holder asks (fake runner and loader: no network)."""
+
+    def live(self, fail_times=0, clock=None):
+        from prm.service.live import LiveReal
+        calls = {"run": 0}
+
+        def runner(folder):
+            calls["run"] += 1
+            if calls["run"] <= fail_times:
+                raise RuntimeError("yahoo down")
+
+        data = dataclasses.replace(make_demo_engine(), is_demo=False, as_of="2026-12-08")
+        self.calls = calls
+        return LiveReal("unused", runner=runner, loader=lambda folder: (data, {"as_of": "2026-12-08"}), clock=clock or (lambda: 1000.0))
+
+    def app(self, live):
+        return TestClient(create_app(self.demo_ctx, topics=load_info(), access=self.access, real_source=live, now_fn=self.clock))
+
+    def token(self):
+        return {"Authorization": f"Bearer {self.access.make_token('ada@example.com', NOW)[0]}"}
+
+    def test_verification_builds_the_real_data_once_and_then_the_calculator_uses_them(self):
+        c = self.app(self.live())
+        before = c.post("/v1/allocate", json=body(), headers=self.token())
+        self.assertEqual(before.status_code, 503)                           # nothing built yet
+        j = c.get("/v1/access/verify", headers=self.token()).json()
+        self.assertEqual((j["real_data"], j["real_data_online"]), ("ready", True))
+        self.assertFalse(c.post("/v1/allocate", json=body(), headers=self.token()).json()["is_demo"])
+        c.get("/v1/access/verify", headers=self.token())
+        self.assertEqual(self.calls["run"], 1)                              # fresh data are not downloaded again
+
+    def test_first_build_failure_is_reported_and_retried_on_the_next_verification(self):
+        c = self.app(self.live(fail_times=1))
+        j = c.get("/v1/access/verify", headers=self.token()).json()
+        self.assertEqual((j["valid"], j["real_data"], j["real_data_online"]), (True, "failed", False))
+        self.assertNotIn("yahoo", repr(j).lower())
+        self.assertEqual(c.post("/v1/allocate", json=body(), headers=self.token()).status_code, 503)
+        self.assertEqual(c.get("/v1/access/verify", headers=self.token()).json()["real_data"], "ready")
+
+    def test_old_data_are_rebuilt_and_a_failed_rebuild_keeps_serving_the_old_data(self):
+        t = {"now": 1000.0}
+        live = self.live(clock=lambda: t["now"])
+        c = self.app(live)
+        c.get("/v1/access/verify", headers=self.token())
+        t["now"] += 25 * 3600
+        live.runner = lambda folder: (_ for _ in ()).throw(RuntimeError("down"))
+        j = c.get("/v1/access/verify", headers=self.token()).json()
+        self.assertEqual(j["real_data"], "ready")
+        self.assertFalse(c.post("/v1/allocate", json=body(), headers=self.token()).json()["is_demo"])
+
+    def test_only_one_build_runs_at_a_time(self):
+        import threading
+        from prm.service.live import LiveReal
+        gate, started, runs = threading.Event(), threading.Event(), []
+
+        def runner(folder):
+            runs.append(1)
+            started.set()
+            gate.wait(5)
+
+        data = dataclasses.replace(make_demo_engine(), is_demo=False)
+        live = LiveReal("unused", runner=runner, loader=lambda f: (data, {}), clock=lambda: 1.0)
+        results = []
+        t1 = threading.Thread(target=lambda: results.append(live.ensure_built()))
+        t1.start()
+        started.wait(5)
+        self.assertEqual(live.status(), "building")
+        t2 = threading.Thread(target=lambda: results.append(live.ensure_built()))
+        t2.start()
+        gate.set()
+        t1.join(5), t2.join(5)
+        self.assertEqual((len(runs), results), (1, ["ready", "ready"]))
+
+    def test_the_pipeline_runner_stops_at_the_first_failing_stage(self):
+        import subprocess
+        from unittest import mock
+        from prm.service.live import run_pipeline
+        done = subprocess.CompletedProcess([], 1, stdout="", stderr="boom")
+        with mock.patch("prm.service.live.subprocess.run", return_value=done) as m:
+            with self.assertRaises(RuntimeError):
+                run_pipeline("out")
+        self.assertEqual(m.call_count, 1)

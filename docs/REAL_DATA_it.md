@@ -113,11 +113,21 @@ gcloud run deploy portfolio-risk-demo \
   --set-secrets PRM_SMTP_PASSWORD=prm-smtp-password:latest,PRM_ACCESS_SECRET=prm-access-secret:latest
 ```
 
-### I dati reali in questa stessa istanza
+### I dati reali: li scarica il server (decisione 56)
 
-Lo snapshot reale (sezione A) **non va nel repository né nell'immagine**: va in un bucket privato montato nel servizio (`--add-volume name=real,type=cloud-storage,bucket=<bucket>,readonly=true --add-volume-mount volume=real,mount-path=/real` e `PRM_REAL_SNAPSHOT=/real`). Il sito usa i dati demo per tutti e lo snapshot reale solo per chi presenta un token valido. **Attenzione:** prima di farlo serve il controllo legale (termini di Yahoo Finance, MiFID II/KNF: `docs/WEB_DESIGN.md`, sezione 5). Finché non è fatto, lascia `PRM_REAL_SNAPSHOT` non impostato: il flusso di richiesta funziona comunque e puoi provarlo.
+Non devi preparare nessuno snapshot. Con `PRM_REAL_LIVE=1`, quando un utente con un token valido preme "Sblocca" il server esegue da solo le stesse fasi che faresti a mano (01 prezzi, 02 selezione, 03 cambi e rendimenti, 16 snapshot). La prima volta richiede circa 1-3 minuti (la pagina mostra "Sto scaricando…"); poi i dati restano in memoria nell'istanza e si riscaricano dopo 24 ore (`PRM_REAL_MAX_AGE_HOURS`). Chi non ha un token continua a vedere i dati demo. I dati sono usati solo per i calcoli: il sito restituisce soltanto risultati, mai i dati.
 
-Per provare tutto il flusso in locale senza mandare email vere c'è il test `tests/test_access.py`; per una prova a mano, avvia il sito con le variabili sopra e il tuo Gmail.
+Il download avviene dentro la richiesta di chi preme "Sblocca" (su Cloud Run il processore è pienamente disponibile solo mentre c'è una richiesta). Per questo il deploy aggiunge un tempo massimo più lungo e più memoria. Un solo download alla volta: chi arriva mentre un altro è in corso aspetta il suo risultato. Se un riscaricamento fallisce si continua a usare l'ultimo buono; se fallisce il primo, la pagina lo dice e "Sblocca" riprova.
+
+Nel deploy (stesso comando di prima) aggiungi `PRM_REAL_LIVE=1` alle variabili e queste due opzioni:
+
+`--memory 1Gi --timeout 600`
+
+(la riga `--memory 512Mi` va sostituita con `--memory 1Gi`).
+
+Limiti da conoscere: gli ETF e i cambi arrivano da Yahoo Finance e dalla NBP; se uno dei due blocca o cambia formato, il download fallisce e il sito lo dice senza mostrare dettagli (i dettagli sono nei log di Cloud Run). L'istanza è una sola (`--max-instances 1`) e si spegne quando non è usata: al risveglio i dati vanno riscaricati (altri 1-3 minuti per il primo token). L'uso dei dati Yahoo resta personale e didattico: finché il token lo usi solo tu va bene; se lo darai ad altri, riguarda i termini di Yahoo (`docs/WEB_DESIGN.md`, sezione 5).
+
+Alternativa: se preferisci uno snapshot già pronto (sezione A) montato da un bucket privato, usa `PRM_REAL_SNAPSHOT=/real` con `--add-volume name=real,type=cloud-storage,bucket=<bucket>,readonly=true --add-volume-mount volume=real,mount-path=/real` invece di `PRM_REAL_LIVE=1`.
 
 ## B3. La valuta USD sui dati reali
 
