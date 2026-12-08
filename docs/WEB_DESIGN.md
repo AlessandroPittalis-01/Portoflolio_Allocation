@@ -196,3 +196,7 @@ Playwright (landing, three levels, validation, info buttons, language switch, to
 - `create_app(real_source=)`: `StaticReal` (data already in memory) or `LiveReal` (`PRM_REAL_LIVE=1`). `/v1/access/verify` returns `real_data`: ready | building | failed | idle | off (and `real_data_online` = ready) and, for a good token, triggers the build. `/v1/allocate` with a token while the data are not ready: 503 `real_data_building` / `real_data_failed`.
 - UI: Unlock shows a waiting message, then "Real data active until ..." only when the data are really there; otherwise "token valid, but you are still on demo data".
 - The Dockerfile now copies `pipeline/` (and `.dockerignore` no longer excludes it).
+
+## v0.13 - profiles reach their targets in EUR
+
+- The service loads `config/profiles_eur.yaml` (targets 5 / 7.5 / 10%). `allocate_request` first calls `solve_equity_budget` and uses the solved budgets for the allocation, the class-risk limit and the explanation; `profile.why` gets `why_equity_budget` or `why_equity_budget_unreachable`. Schema "1" unchanged.

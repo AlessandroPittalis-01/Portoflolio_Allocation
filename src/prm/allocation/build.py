@@ -149,6 +149,44 @@ def equity_budget_curve(pln: pd.DataFrame, local: pd.DataFrame, meta: pd.DataFra
     return pd.DataFrame(rows)
 
 
+def solve_equity_budget(pln: pd.DataFrame, local: pd.DataFrame, meta: pd.DataFrame, spec: PortfolioSpec, profile: Profile,
+                        cov_kind: str, extra_ids: tuple[str, ...] = (), min_window: int = 500, hi: float = 0.999,
+                        tol: float = 0.0005, steps: int = 9) -> tuple[PortfolioSpec, float, str]:
+    """IPS decision 36 applied to ONE profile: the smallest equity risk budget whose final volatility reaches the target.
+
+    Keeps the planned budget when it already reaches the target (the targeting then dilutes it with cash). Otherwise the
+    equity budget is raised (bond : real keep their proportion) by bisection between the planned value and ``hi``, because
+    volatility only goes up with the equity share. Only the covariance is used: no returns, so nothing here can be tuned on
+    performance. Returns ``(spec with the solved budgets, equity budget, status)``; status is "planned" (no change),
+    "solved" or "unreachable" (even ``hi`` stays below the target: the profile limits, for example the equity cap, stop it).
+    """
+    base = float(spec.class_budgets["equity"])
+    others = {c: v for c, v in spec.class_budgets.items() if c != "equity"}
+    total_others = sum(others.values())
+
+    def with_budget(e: float) -> PortfolioSpec:
+        return replace(spec, class_budgets={"equity": e, **{c: v / total_others * (1.0 - e) for c, v in others.items()}})
+
+    def vol_at(e: float) -> float:
+        alloc = allocate(pln, local, meta, with_budget(e), profile, cov_kind, extra_ids=extra_ids, min_window=min_window,
+                         methods=("risk_budget",))
+        return portfolio_vol(alloc.weights["risk_budget"], alloc.cov)
+
+    if vol_at(base) >= profile.target_vol - tol:
+        return spec, base, "planned"
+    if vol_at(hi) < profile.target_vol - tol:
+        return with_budget(hi), hi, "unreachable"
+    lo_e, hi_e = base, hi
+    for _ in range(steps):
+        mid = (lo_e + hi_e) / 2.0
+        if vol_at(mid) >= profile.target_vol - tol:
+            hi_e = mid
+        else:
+            lo_e = mid
+    e = round(hi_e, 3)
+    return with_budget(e), e, "solved"
+
+
 def smallest_budget_reaching_target(curve: pd.DataFrame) -> float | None:
     """Smallest equity budget whose final volatility reaches the target, or ``None`` if none does."""
     ok = curve[curve["reaches_target"]]

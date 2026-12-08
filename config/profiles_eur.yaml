@@ -1,0 +1,36 @@
+# config/profiles_eur.yaml - anchor profiles of the WEB SERVICE, with every number measured in EUR (IPS decisions 54 and 57).
+#
+# Why a second file: config/profiles.yaml belongs to the PLN pipeline (decision 24), where the EUR/PLN rate alone adds 5-6% of
+# volatility and no target can be below about 6%. In EUR that floor disappears and the old targets (6.5 / 9 / 12%) became
+# unreachable: a portfolio of these ETFs has roughly volatility = 0.15 x equity weight (equity ~15%, bonds ~5%), so
+#   prudent  ~30% equity -> 5%      balanced ~50% equity -> 7.5%      dynamic ~70% equity -> 10%.
+# These are structural round numbers from that rule, written before looking at any backtest result. All values are [CALIBRATE]
+# and illustrative, not advice. Drawdown levels, equity caps and rebalance bands are unchanged.
+
+profiles:
+  prudent:
+    target_vol: 0.05          # EUR; about 30% equity, the rest bonds and cash
+    dd_alert: -0.07
+    dd_review: -0.12
+    max_weight_per_etf: 0.40
+    equity_cap: 0.30
+    rebalance_band_pp: 0.05
+    stop_contributing_dd: -0.12
+
+  balanced:
+    target_vol: 0.075         # EUR; about 50% equity
+    dd_alert: -0.12
+    dd_review: -0.20
+    max_weight_per_etf: 0.40
+    equity_cap: 0.60
+    rebalance_band_pp: 0.05
+    stop_contributing_dd: -0.20
+
+  dynamic:
+    target_vol: 0.10          # EUR; about 70% equity
+    dd_alert: -0.18
+    dd_review: -0.30
+    max_weight_per_etf: 0.60  # 0.50 stopped the global equity ETF at 50% and made 10% unreachable
+    equity_cap: 0.85
+    rebalance_band_pp: 0.07   # wider band: fewer taxable sales
+    stop_contributing_dd: -0.30

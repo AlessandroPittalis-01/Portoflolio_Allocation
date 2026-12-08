@@ -209,3 +209,62 @@ class TestEurAvailability(Base):
         self.assertFalse(_all_quoted_in_eur(data))
         data.meta.loc[data.pln.columns[0], "currency"] = ""
         self.assertFalse(_all_quoted_in_eur(data))
+
+
+class TestEurTargetsAreReachable(Base):
+    """IPS decisions 56-57: in EUR every anchor profile reaches its own target, with more equity as the target rises."""
+
+    ANSWERS = {"horizon_years": 15, "needs_money_within_3y": False, "income_stability": "stable", "emergency_fund": "gt6", "objective": "growth"}
+
+    def run_profile(self, reaction):
+        return self.client().post("/v1/allocate", json=body(answers={**self.ANSWERS, "loss_reaction": reaction})).json()
+
+    def test_each_profile_reaches_its_target_and_equity_rises_with_it(self):
+        out = [self.run_profile(r) for r in ("sell", "wait", "buy_more")]
+        for j in out:
+            self.assertAlmostEqual(j["risk"]["vol_model"], j["profile"]["target_vol"], delta=0.0015, msg=j["profile"]["name"])
+            row = next(x for x in j["limits"] if x["id"] == "portfolio_vol")
+            self.assertEqual(row["status"], "GREEN", j["profile"]["name"])
+        eq = [sum(w["weight"] for w in j["weights"] if w["asset_class"] == "equity") for j in out]
+        self.assertLess(eq[0], eq[1])
+        self.assertLess(eq[1], eq[2])
+        self.assertEqual([j["profile"]["target_vol"] for j in out], [0.05, 0.075, 0.10])
+
+    def test_raised_equity_budget_is_explained_and_is_the_planned_one_for_the_class_limit(self):
+        j = self.run_profile("buy_more")
+        self.assertTrue(any("risk budget was raised" in w for w in j["profile"]["why"]))
+        self.assertEqual(next(x for x in j["limits"] if x["id"] == "class_risk_share")["status"], "GREEN")
+        low = self.run_profile("sell")
+        self.assertFalse(any("risk budget was raised" in w for w in low["profile"]["why"]))      # the planned budget already got there
+
+
+from prm.service.allocate import ServiceContext  # noqa: E402
+
+
+class TestSolveEquityBudget(unittest.TestCase):
+    def setUp(self):
+        from prm.service.demo import make_demo_engine
+        self.d = make_demo_engine()
+        self.ctx = ServiceContext.from_config(self.d)
+
+    def solve(self, profile):
+        from prm.allocation.build import solve_equity_budget
+        d = self.d
+        return solve_equity_budget(d.local, d.local, d.meta, d.spec, profile, d.spec.covariance)
+
+    def test_planned_when_the_target_is_already_reached(self):
+        spec, e, status = self.solve(self.ctx.anchors["prudent"])
+        self.assertEqual((status, e), ("planned", self.d.spec.class_budgets["equity"]))
+
+    def test_solved_raises_equity_and_keeps_the_bond_to_gold_proportion(self):
+        spec, e, status = self.solve(self.ctx.anchors["dynamic"])
+        self.assertEqual(status, "solved")
+        self.assertGreater(e, self.d.spec.class_budgets["equity"])
+        b = spec.class_budgets
+        self.assertAlmostEqual(sum(b.values()), 1.0)
+        self.assertAlmostEqual(b["bond"] / b["real"], self.d.spec.class_budgets["bond"] / self.d.spec.class_budgets["real"])
+
+    def test_unreachable_target_is_reported_not_forced(self):
+        import dataclasses
+        p = dataclasses.replace(self.ctx.anchors["dynamic"], target_vol=0.14)
+        self.assertEqual(self.solve(p)[2], "unreachable")

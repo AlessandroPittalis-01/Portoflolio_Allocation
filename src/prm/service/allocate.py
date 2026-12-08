@@ -13,10 +13,10 @@ from statistics import NormalDist
 
 import pandas as pd
 
-from prm.allocation.build import Allocation, AllocationError, allocate
+from prm.allocation.build import Allocation, AllocationError, allocate, solve_equity_budget
 from prm.allocation.spec import PortfolioSpec
 from prm.allocation.targeting import portfolio_vol
-from prm.config import DEFAULT_PROFILES_PATH, Profile, load_profiles
+from prm.config import DEFAULT_EUR_PROFILES_PATH, Profile, load_profiles
 from prm.risk.contributions import fx_variance_share, risk_contributions
 from prm.risk.limits import DEFAULT_LIMITS_PATH, Limit, evaluate, load_limits, worst_status
 from prm.risk.metrics import hist_var_es, max_drawdown
@@ -27,7 +27,7 @@ from prm.service.explain import (
     load_explanation, load_theory, limit_basis, limit_note, outside_note, render as render_explanation, render_theory,
 )
 from prm.service.info import load_info
-from prm.service.mapping import Mapped, Note, map_answers
+from prm.service.mapping import _pct, Mapped, Note, map_answers
 from prm.service.questionnaire import Questionnaire, describe, load_questionnaire, validate_answers
 from prm.service.schemas import (
     SCHEMA_VERSION, AllocateRequest, AllocateResponse, CheckOut, CompareOut, ExplanationOut, LimitBasisOut, LimitOut, TheoryOut, ProfileOut, QuestionnaireOut, RiskOut, WeightOut,
@@ -67,7 +67,7 @@ class ServiceContext:
     limits: dict[str, Limit]
 
     @classmethod
-    def from_config(cls, data: EngineData, questionnaire_path=None, profiles_path=DEFAULT_PROFILES_PATH,
+    def from_config(cls, data: EngineData, questionnaire_path=None, profiles_path=DEFAULT_EUR_PROFILES_PATH,
                     limits_path=DEFAULT_LIMITS_PATH) -> "ServiceContext":
         q = load_questionnaire(questionnaire_path) if questionnaire_path else load_questionnaire()
         anchors = load_profiles(profiles_path)
@@ -234,12 +234,22 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
             base = usd_returns(data.pln, data.usdpln)                           # dollar view of the same ETFs
         else:
             currency, currency_fallback = "PLN", "warn_currency_fallback_usd"
+    extra = tuple(amounts.index) if amounts is not None else ()
     try:
-        alloc: Allocation = allocate(base, data.local, data.meta, data.spec, profile, data.spec.covariance, min_window=500,
-                                     extra_ids=tuple(amounts.index) if amounts is not None else ())
+        # IPS decisions 36 and 56: the equity risk budget is the smallest one whose final volatility reaches THIS profile's target
+        # (covariances only, no returns); the budgets of the other classes keep their proportion.
+        spec, equity_budget, budget_status = solve_equity_budget(base, data.local, data.meta, data.spec, profile, data.spec.covariance,
+                                                                 extra_ids=extra, min_window=500)
+        alloc: Allocation = allocate(base, data.local, data.meta, spec, profile, spec.covariance, min_window=500, extra_ids=extra)
     except AllocationError as exc:
         raise ServiceError("allocation_failed", q.message("error_allocation", lang, detail=str(exc))) from exc
 
+    planned = float(data.spec.class_budgets["equity"])
+    budget_notes: list[Note] = []
+    if budget_status == "solved":
+        budget_notes.append(("why_equity_budget", {"base": _pct(planned, 0), "solved": _pct(equity_budget, 0)}))
+    elif budget_status == "unreachable":
+        budget_notes.append(("why_equity_budget_unreachable", {"solved": _pct(equity_budget, 0)}))
     method = request.options.method
     w = alloc.weights[method]
     pln, local, cov = alloc.pln, alloc.local, alloc.cov          # 'pln' = the returns in the investor's currency (name kept)
@@ -251,7 +261,7 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
     classes = alloc.roles
     equity_w = float(sum(w[a] for a in alloc.ids if classes[a] == "equity"))
     max_w = float(w[alloc.risky_ids].max())
-    gap = class_risk_gap(rc["risk_share"], classes, data.spec.class_budgets)
+    gap = class_risk_gap(rc["risk_share"], classes, spec.class_budgets)
     vol = portfolio_vol(w, cov)
     fx = fx_variance_share(w, pln, local)
 
@@ -296,7 +306,7 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
     explanation = render_explanation(expl_raw, request.options.explain_level or request.level, lang, method, params, target_status)
     theory = TheoryOut(**render_theory(load_theory(), lang, params, target_status, expl_raw)) if request.options.theory else None
     limit_rows = lambda **kw: _limit_rows(ctx, profile, fx_cap=mapped.fx_cap, currency=currency, **kw)
-    basis = _limit_basis(q, expl_raw, mapped, request.level, profile, rows, lang, params, currency, ctx, data.spec.class_budgets)
+    basis = _limit_basis(q, expl_raw, mapped, request.level, profile, rows, lang, params, currency, ctx, spec.class_budgets)
     check = comparison = None
     if amounts is not None:
         check = CheckOut(**build_check(ctx, alloc, alloc.weights[method], amounts, request.new_cash_pln, profile, lang, limit_rows,
@@ -311,7 +321,7 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
         data_as_of=data.as_of or str(pln.index.max().date()), currency=currency, language=lang, level=request.level, method=method,
         profile=ProfileOut(name=profile.name, target_vol=profile.target_vol, equity_cap=profile.equity_cap,
                            max_weight_per_etf=profile.max_weight_per_etf, dd_alert=profile.dd_alert, dd_review=profile.dd_review, fx_cap=fx_limit,
-                           why=_render(q, mapped.why, lang, currency)),
+                           why=_render(q, mapped.why + budget_notes, lang, currency)),
         weights=weights,
         risk=RiskOut(vol_model=vol, fx_share=fx, var99_1d=var99, es99_1d=es99, max_dd_insample=max_dd,
                      risk_shares={a: float(rc.loc[a, "risk_share"]) for a in rounded.index}, risky_share=float(k),

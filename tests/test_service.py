@@ -210,11 +210,7 @@ class TestAllocateRequest(unittest.TestCase):
         other = next(x for a, x in w.items() if a != "eq_old")
         self.assertEqual((other.name, other.isin), (other.asset_id, None))
 
-    @unittest.expectedFailure
     def test_profiles_are_ordered_by_risk(self):
-        # KNOWN PROBLEM (IPS decision 54): the targets 6.5 / 9 / 12% were calibrated in PLN, where the exchange rate adds
-        # 5-6% of volatility. In EUR no profile can reach its target (risk-budget portfolios sit at about 4.5-5.5%), so the
-        # realised volatility no longer rises with the profile. Remove this marker when the owner decides the EUR targets.
         out = {}
         for reaction in ("sell", "wait", "buy_more"):
             r = allocate_request(self.ctx, req(answers={"horizon_years": 15, "loss_reaction": reaction, "needs_money_within_3y": False, "income_stability": "stable", "emergency_fund": "gt6", "objective": "growth"}))

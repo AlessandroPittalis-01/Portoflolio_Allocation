@@ -538,8 +538,8 @@ topics:
       en: Prudent profile
       it: Profilo prudente
     what:
-      en: Target volatility about 6.5%, equity up to 30%, alert at -7%, review at -12%.
-      it: Volatilità obiettivo circa 6,5%, azioni fino al 30%, allerta a -7%, revisione a -12%.
+      en: Target volatility about 5%, equity up to 30%, alert at -7%, review at -12%.
+      it: Volatilità obiettivo circa 5%, azioni fino al 30%, allerta a -7%, revisione a -12%.
     pros:
       en:
       - Smaller falls in the past data
@@ -567,8 +567,8 @@ topics:
       en: Balanced profile
       it: Profilo bilanciato
     what:
-      en: Target volatility about 9%, equity up to 60%, alert at -12%, review at -20%.
-      it: Volatilità obiettivo circa 9%, azioni fino al 60%, allerta a -12%, revisione a -20%.
+      en: Target volatility about 7.5%, equity up to 60%, alert at -12%, review at -20%.
+      it: Volatilità obiettivo circa 7,5%, azioni fino al 60%, allerta a -12%, revisione a -20%.
     pros:
       en:
       - Mix of growth and protection
@@ -596,8 +596,8 @@ topics:
       en: Dynamic profile
       it: Profilo dinamico
     what:
-      en: Target volatility about 12%, equity up to 85%, alert at -18%, review at -30%.
-      it: Volatilità obiettivo circa 12%, azioni fino all'85%, allerta a -18%, revisione a -30%.
+      en: Target volatility about 10%, equity up to 85%, alert at -18%, review at -30%.
+      it: Volatilità obiettivo circa 10%, azioni fino all'85%, allerta a -18%, revisione a -30%.
     pros:
       en:
       - Highest growth potential of the three

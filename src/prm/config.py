@@ -31,6 +31,7 @@ import yaml
 # Using a path relative to the file means the code works from any folder.
 REPO_ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_PROFILES_PATH = REPO_ROOT / "config" / "profiles.yaml"
+DEFAULT_EUR_PROFILES_PATH = REPO_ROOT / "config" / "profiles_eur.yaml"     # anchors of the web service, in EUR (IPS decision 57)
 DEFAULT_SETTINGS_PATH = REPO_ROOT / "config" / "settings.yaml"
 
 

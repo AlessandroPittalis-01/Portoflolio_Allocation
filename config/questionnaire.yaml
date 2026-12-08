@@ -334,6 +334,12 @@ messages:
   warn_fx_limit:
     en: "The share of risk from {pair} ({fx}) is above the limit you chose ({cap}). The limit is checked, not forced by the optimiser, so this result is outside it."
     it: "La quota di rischio dovuta a {pair} ({fx}) supera il limite che hai scelto ({cap}). Il limite è verificato, non imposto dall'ottimizzatore, quindi questo risultato è fuori limite."
+  why_equity_budget:
+    en: "To reach your target volatility the equity share of the risk budget was raised from {base} to {solved}: the smallest value that gets there, found from covariances only (no past returns), as in IPS decision 36."
+    it: "Per raggiungere la tua volatilità obiettivo la quota azionaria del budget di rischio è stata alzata da {base} a {solved}: il valore più piccolo che ci arriva, trovato solo dalle covarianze (nessun rendimento passato), come nella decisione IPS 36."
+  why_equity_budget_unreachable:
+    en: "Even with the equity share of the risk budget at {solved} your target volatility cannot be reached under your limits (equity cap, maximum weight per ETF) and without leverage: the result is the closest one."
+    it: "Anche con la quota azionaria del budget di rischio a {solved} la tua volatilità obiettivo non è raggiungibile con i tuoi limiti (tetto azionario, peso massimo per ETF) e senza leva: il risultato è il più vicino possibile."
   why_currency_eur:
     en: "All numbers are in EUR, the currency of the ETFs, so there is no exchange-rate risk to count and no currency limit."
     it: "Tutti i numeri sono in EUR, la valuta degli ETF, quindi non c'è rischio di cambio da contare né un limite sul cambio."
