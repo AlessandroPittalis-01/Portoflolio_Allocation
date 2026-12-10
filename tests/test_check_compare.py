@@ -67,7 +67,7 @@ class TestCheckCompare(Base):
         for lang in ("en", "it"):
             j = self.hold([60000, 30000, 10000], new_cash_pln=1000, language=lang, options={"compare": True}).json()
             text = repr(j["check"]["steps"]) + repr(j["comparison"]["reading"]) + repr(j["comparison"]["methods"])
-            self.assertIsNone(re.search(r"\{[a-z_0-9]+\}", text), text[:200])
+            self.assertIsNone(re.search(r"\{[a-z_0-9]+\}", re.sub(r"\$[^$]*\$", "", text)), text[:200])   # LaTeX between $ has its own braces
 
     def test_bad_holdings_are_400(self):
         a = self.ids[0]

@@ -640,6 +640,14 @@ Known consequence (honest note): with the fixed class budgets (60/28/12 of risk)
 
 For a dollar investor each ETF return is r_usd = (1 + r_pln) / (1 + r_USDPLN) − 1: a PLN return is the product of the asset return and the PLN price of its currency, so dividing by the PLN price of the dollar leaves the dollar value (exact, no log approximation needed). The FX variance share uses r_fx = r_usd − r_local: for an ETF quoted in EUR this is the EUR/USD move, for one quoted in USD it is zero. EUR/USD is obtained through the two NBP fixings, so it inherits their daily publication time (a small timing difference with the ETF closing prices, as for PLN). The FX limit and its honest consequences are those of section 15d. Not covered: the currencies hidden inside an ETF (a EUR World ETF still holds dollar assets), the same limit as for PLN.
 
+## 15e. The backtest shown on the site (web version, `prm.service.backtest`)
+
+Same engine as stage 06 (`prm.backtest.walk_forward`, `simulate`, `summarise`), applied to the profile of the request. At every month-end the choice of ETFs and the weights of the six methods are recomputed with the data up to that day (expanding window, at least 504 days). The equity risk budget of the profile is solved ONCE on all the data (decision 58): a mild look-ahead, because solving it at every date would be slow and would hide the rule. Trading: monthly dates, rebalance only outside the profile band, 10 bp per purchase or sale, money added each month (does not change time-weighted curves). All strategies are compared on the common period that starts when the 60/40 benchmark exists.
+
+Noise level of a return gap over $T$ years with yearly volatility $\sigma$: $\sigma/\sqrt{T}$ (standard error of a mean return). A gap smaller than that is reported as "not distinguishable". It is a rough guide, not a test.
+
+Reading rule written in advance: the portfolio is chosen by the risk rules (target volatility, caps), not by the backtest; the section never calls a method "best".
+
 ## 16. Where the methods are weak (summary)
 
 * **One history.** Backtest, bootstrap and VaR backtest all use the same sample; no hold-out; one 2022, one COVID.

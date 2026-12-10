@@ -88,3 +88,29 @@ table.basis-table td:first-child { min-width:120px; }
 #ask-dialog .row { margin-top:14px; }
 #access-actions { margin:10px 0; } #access-token-row .row input { flex:1 1 14rem; width:auto; }
 #access-status { margin:8px 0 0; font-weight:600; }
+
+/* charts */
+:root { --c-mine:#1f5fbf; --c-bench:#c27c00; --c-eq:#6b7686; --c-bond:#2a9d8f; --c-real:#c27c00; --c-cash:#9aa5b4; }
+@media (prefers-color-scheme: dark) { :root { --c-mine:#6aa5ff; --c-bench:#f0a73a; --c-eq:#a3adbb; --c-bond:#4cc5b6; --c-real:#f0a73a; --c-cash:#6b7686; } }
+.chartbox { margin:10px 0; } .chart { width:100%; height:auto; display:block; touch-action:pan-y; }
+.chart .grid { stroke:var(--line); stroke-width:1; } .chart .tick { fill:var(--muted); font-size:11px; }
+.chart .ln { fill:none; stroke-width:2.2; stroke-linejoin:round; } .chart .cursor { stroke:var(--muted); stroke-width:1; stroke-dasharray:3 3; }
+.ln.s-mine { stroke:var(--c-mine); stroke-width:3; } .ln.s-bench { stroke:var(--c-bench); } .ln.s-eq { stroke:var(--c-eq); stroke-dasharray:2 4; }
+.area.k-equity { fill:var(--c-mine); } .area.k-bond { fill:var(--c-bond); } .area.k-real { fill:var(--c-real); } .area.k-cash { fill:var(--c-cash); }
+.legend { list-style:none; display:flex; flex-wrap:wrap; gap:4px 16px; padding:0; margin:6px 0 0; font-size:.88rem; color:var(--muted); } .legend svg { vertical-align:middle; }
+.readout { min-height:1.4em; font-size:.88rem; color:var(--fg); font-variant-numeric:tabular-nums; }
+.splitbar { display:flex; height:22px; border-radius:6px; overflow:hidden; background:var(--line); } .seg.k-equity { background:var(--c-mine); } .seg.k-bond { background:var(--c-bond); } .seg.k-real { background:var(--c-real); } .seg.k-cash { background:var(--c-cash); }
+.dot { display:inline-block; width:10px; height:10px; border-radius:50%; vertical-align:baseline; } .dot.k-equity { background:var(--c-mine); } .dot.k-bond { background:var(--c-bond); } .dot.k-real { background:var(--c-real); } .dot.k-cash { background:var(--c-cash); } .dot.k-money { background:var(--c-mine); } .dot.k-risk { background:var(--c-bench); }
+.pairs-legend { display:flex; gap:16px; font-size:.88rem; color:var(--muted); margin-bottom:6px; }
+.prow { display:grid; grid-template-columns:minmax(120px,1fr) 2fr; gap:8px; align-items:center; margin:4px 0; } .pname { font-size:.92rem; overflow-wrap:anywhere; }
+.pbars { display:flex; flex-direction:column; gap:3px; } .pbar { display:flex; align-items:center; gap:6px; font-size:.8rem; } .pbar i { display:block; height:10px; border-radius:3px; min-width:2px; } .pbar i.k-money { background:var(--c-mine); } .pbar i.k-risk { background:var(--c-bench); }
+/* simple answer + details */
+.simple { border-left:5px solid var(--accent); } .simple .big { font-size:1.15rem; }
+.keys { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:10px; margin:12px 0; } .key { border:1px solid var(--line); border-radius:8px; padding:8px 10px; } .key b { display:block; font-size:1.3rem; } .key span { color:var(--muted); font-size:.85rem; }
+details.more { margin:14px 0; } details.more > summary { cursor:pointer; font-weight:600; padding:10px 14px; border:1px solid var(--accent); border-radius:8px; color:var(--accent); list-style:none; } details.more[open] > summary { margin-bottom:8px; }
+details.sub { margin:10px 0; } details.sub > summary { cursor:pointer; font-weight:600; color:var(--accent); }
+.bt-grid { display:grid; grid-template-columns:1fr; gap:6px; } .bt-note { font-size:.9rem; color:var(--muted); }
+.formula-block { overflow-x:auto; padding:6px 2px; margin:6px 0; } .formula-block math { font-size:1.15em; }
+math { font-size:1.08em; }
+
+table.bt-table th, table.bt-table td { white-space:nowrap; font-size:.88rem; } table.bt-table tr.model td { background:color-mix(in srgb, var(--accent) 10%, var(--card)); font-weight:600; }

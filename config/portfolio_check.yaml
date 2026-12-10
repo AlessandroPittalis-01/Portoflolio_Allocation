@@ -76,11 +76,11 @@ cash:
     en: "With {new_cash} of new money you cannot reach the target without selling. Buying only the ETFs below target, in proportion to their shortfall, closes about {closed} of the gap:\n{buy_lines}"
     it: "Con {new_cash} di denaro nuovo non puoi raggiungere l'obiettivo senza vendere. Comprando solo gli ETF sotto obiettivo, in proporzione al loro scarto, chiudi circa il {closed} del divario:\n{buy_lines}"
 formulas:
-- w_i = x_i / Σ_j x_j          (x_i = amount in ETF i, V = Σ x_i)
-- Δ_i = (t_i − w_i) · V          (t_i = target weight; > 0 buy, < 0 sell; with new money X use V + X)
-- turnover = ½ · Σ_i |t_i − w_i|          (share of the portfolio that changes hands)
-- 'buy only: s_i = max(0, t_i·(V + X) − x_i) ;   if Σ s_i > X, scale: s_i ← s_i · X / Σ s_i'
-- 'rule: rebalance if max_i |t_i − w_i| > band'
+- 'w_i = \frac{x_i}{\sum_j x_j} \quad (x_i = \text{amount in ETF } i,\ V = \textstyle\sum_i x_i)'
+- '\Delta_i = (t_i - w_i)\,V \quad (t_i = \text{target weight};\ >0 \text{ buy},\ <0 \text{ sell};\ \text{with new money } X \text{ use } V+X)'
+- '\text{turnover} = \tfrac12 \sum_i |t_i - w_i| \quad (\text{share of the portfolio that changes hands})'
+- '\text{buy only: } s_i = \max(0,\ t_i (V+X) - x_i);\quad \text{if } \textstyle\sum s_i > X:\ s_i \leftarrow s_i\,X/\textstyle\sum s_i'
+- '\text{rule: rebalance if } \max_i |t_i - w_i| > \text{band}'
 your_notes:
   max_weight:
     en: 'One of your ETFs is above the allowed weight. The model caps every ETF, but your own portfolio is not capped: this is a concentration the model would remove.'
@@ -100,8 +100,8 @@ methods:
       en: Every ETF gets the same money. It does not look at risk at all.
       it: Ogni ETF riceve lo stesso denaro. Non guarda affatto il rischio.
     math:
-      en: w_i = 1/n. Risk shares RC_i/σ_p vary with σ_i and ρ_ij, so the most volatile ETF dominates the risk. No estimation, so no estimation error.
-      it: w_i = 1/n. Le quote di rischio RC_i/σ_p variano con σ_i e ρ_ij, quindi l'ETF più volatile domina il rischio. Nessuna stima, quindi nessun errore di stima.
+      en: $w_i = 1/n$. Risk shares $RC_i/\sigma_p$ vary with $\sigma_i$ and $\rho_{ij}$, so the most volatile ETF dominates the risk. No estimation, so no estimation error.
+      it: $w_i = 1/n$. Le quote di rischio $RC_i/\sigma_p$ variano con $\sigma_i$ e $\rho_{ij}$, quindi l'ETF più volatile domina il rischio. Nessuna stima, quindi nessun errore di stima.
     assumes:
       en: Nothing about the future.
       it: Nulla sul futuro.
@@ -113,8 +113,8 @@ methods:
       en: Calmer ETFs get more money. It ignores how ETFs move together.
       it: Gli ETF più calmi ricevono più denaro. Ignora come gli ETF si muovono insieme.
     math:
-      en: w_i ∝ 1/σ_i. It equals equal risk contribution only when all correlations are the same constant (then w_iσ_i is equal for all i, so w_i(Σw)_i is equal). It uses only the diagonal of Σ.
-      it: w_i ∝ 1/σ_i. Coincide con il contributo al rischio uguale solo quando tutte le correlazioni sono la stessa costante (allora w_iσ_i è uguale per tutti, quindi w_i(Σw)_i è uguale). Usa solo la diagonale di Σ.
+      en: $w_i \propto 1/\sigma_i$. It equals equal risk contribution only when all correlations are the same constant (then $w_i\sigma_i$ is equal for all $i$, so $w_i(\Sigma w)_i$ is equal). It uses only the diagonal of $\Sigma$.
+      it: $w_i \propto 1/\sigma_i$. Coincide con il contributo al rischio uguale solo quando tutte le correlazioni sono la stessa costante (allora $w_i\sigma_i$ è uguale per tutti, quindi $w_i(\Sigma w)_i$ è uguale). Usa solo la diagonale di $\Sigma$.
     assumes:
       en: Correlations are similar across pairs.
       it: Le correlazioni sono simili tra le coppie.
@@ -126,8 +126,8 @@ methods:
       en: Every ETF carries the same share of total risk, taking correlations into account.
       it: Ogni ETF porta la stessa quota di rischio totale, tenendo conto delle correlazioni.
     math:
-      en: 'w_i(Σw)_i equal for all i: the solution of min ½wᵀΣw − (1/n)Σ ln w_i (convex), then rescaled. It is risk budgeting with b_i = 1/n.'
-      it: 'w_i(Σw)_i uguale per tutti gli i: la soluzione di min ½wᵀΣw − (1/n)Σ ln w_i (convesso), poi riscalata. È il budget di rischio con b_i = 1/n.'
+      en: '$w_i(\Sigma w)_i$ equal for all $i$: the solution of $\min \tfrac12 w^\top\Sigma w - \tfrac1n\sum_i \ln w_i$ (convex), then rescaled. It is risk budgeting with $b_i = 1/n$.'
+      it: '$w_i(\Sigma w)_i$ uguale per tutti gli $i$: la soluzione di $\min \tfrac12 w^\top\Sigma w - \tfrac1n\sum_i \ln w_i$ (convesso), poi riscalata. È il budget di rischio con $b_i = 1/n$.'
     assumes:
       en: All assets deserve the same risk.
       it: Tutti gli asset meritano lo stesso rischio.
@@ -139,8 +139,8 @@ methods:
       en: Each group of ETFs gets a planned share of the total risk, fixed in advance.
       it: Ogni gruppo di ETF riceve una quota pianificata del rischio totale, fissata in anticipo.
     math:
-      en: min ½wᵀΣw − Σ b_i ln w_i, giving w_i(Σw)_i = b_i; convex, unique solution. The budgets b_i are the class budgets (for example equity 60%, bonds 28%, gold 12%) split inside each class.
-      it: min ½wᵀΣw − Σ b_i ln w_i, che dà w_i(Σw)_i = b_i; convesso, soluzione unica. I budget b_i sono i budget di classe (per esempio azioni 60%, obbligazioni 28%, oro 12%) divisi dentro ogni classe.
+      en: $\min \tfrac12 w^\top\Sigma w - \sum_i b_i \ln w_i$, giving $w_i(\Sigma w)_i = b_i$; convex, unique solution. The budgets $b_i$ are the class budgets (for example equity 60%, bonds 28%, gold 12%) split inside each class.
+      it: $\min \tfrac12 w^\top\Sigma w - \sum_i b_i \ln w_i$, che dà $w_i(\Sigma w)_i = b_i$; convesso, soluzione unica. I budget $b_i$ sono i budget di classe (per esempio azioni 60%, obbligazioni 28%, oro 12%) divisi dentro ogni classe.
     assumes:
       en: The budgets are a sensible statement of how risk should be spread.
       it: I budget sono una dichiarazione sensata di come distribuire il rischio.
@@ -152,8 +152,8 @@ methods:
       en: It looks for the mix that swings the least, with a cap on each ETF.
       it: Cerca il mix che oscilla di meno, con un tetto per ogni ETF.
     math:
-      en: 'min wᵀΣw s.t. Σw = 1, 0 ≤ w_i ≤ cap. Without constraints w = Σ⁻¹1/(1ᵀΣ⁻¹1). It uses only Σ, but it inverts it: small errors in Σ become large changes in w, and it sits at the caps on the calmest assets.'
-      it: 'min wᵀΣw con Σw = 1, 0 ≤ w_i ≤ tetto. Senza vincoli w = Σ⁻¹1/(1ᵀΣ⁻¹1). Usa solo Σ, ma la inverte: piccoli errori in Σ diventano grandi cambiamenti in w, e si ferma ai tetti sugli asset più calmi.'
+      en: '$\min w^\top\Sigma w$ s.t. $\sum w = 1,\ 0 \le w_i \le \text{cap}$. Without constraints $w = \Sigma^{-1}\mathbf 1/(\mathbf 1^\top\Sigma^{-1}\mathbf 1)$. It uses only $\Sigma$, but it inverts it: small errors in $\Sigma$ become large changes in $w$, and it sits at the caps on the calmest assets.'
+      it: '$\min w^\top\Sigma w$ con $\sum w = 1,\ 0 \le w_i \le \text{tetto}$. Senza vincoli $w = \Sigma^{-1}\mathbf 1/(\mathbf 1^\top\Sigma^{-1}\mathbf 1)$. Usa solo $\Sigma$, ma la inverte: piccoli errori in $\Sigma$ diventano grandi cambiamenti in $w$, e si ferma ai tetti sugli asset più calmi.'
     assumes:
       en: Σ is estimated well.
       it: Σ è stimata bene.
@@ -165,8 +165,8 @@ methods:
       en: It groups similar ETFs in a tree and splits the money from the top.
       it: Raggruppa gli ETF simili in un albero e divide il denaro dall'alto.
     math:
-      en: Distance d_ij = √(½(1−ρ_ij)), clustering order, recursive bisection with α = 1 − V_L/(V_L+V_R), V = w̃ᵀΣw̃ with w̃ ∝ 1/diag. No inversion of Σ, so it is more stable than minimum variance; the result depends on the clustering choices.
-      it: Distanza d_ij = √(½(1−ρ_ij)), ordine del clustering, bisezione ricorsiva con α = 1 − V_L/(V_L+V_R), V = w̃ᵀΣw̃ con w̃ ∝ 1/diag. Nessuna inversione di Σ, quindi più stabile della minima varianza; il risultato dipende dalle scelte di clustering.
+      en: Distance $d_{ij} = \sqrt{\tfrac12(1-\rho_{ij})}$, clustering order, recursive bisection with $\alpha = 1 - V_L/(V_L+V_R)$, $V = \tilde w^\top\Sigma\tilde w$ with $\tilde w \propto 1/\operatorname{diag}$. No inversion of $\Sigma$, so it is more stable than minimum variance; the result depends on the clustering choices.
+      it: Distanza $d_{ij} = \sqrt{\tfrac12(1-\rho_{ij})}$, ordine del clustering, bisezione ricorsiva con $\alpha = 1 - V_L/(V_L+V_R)$, $V = \tilde w^\top\Sigma\tilde w$ con $\tilde w \propto 1/\operatorname{diag}$. Nessuna inversione di $\Sigma$, quindi più stabile della minima varianza; il risultato dipende dalle scelte di clustering.
     assumes:
       en: Similar assets should share a slice of the money.
       it: Gli asset simili devono condividere una fetta del denaro.

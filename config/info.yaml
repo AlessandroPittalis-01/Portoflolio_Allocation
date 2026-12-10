@@ -2033,3 +2033,28 @@ topics:
       - Picking a method because its past return is higher is data snooping
       it:
       - Scegliere un metodo perché ha rendimento passato più alto è data snooping
+  backtest:
+    category: strategies
+    kind: definition
+    title:
+      en: Backtest
+      it: Backtest
+    what:
+      en: A replay of the past, month by month. Each month the portfolio is rebuilt with only the data known that day, held for a month, and the result is recorded after trading costs. It tests the method, it does not forecast.
+      it: Un replay del passato, mese per mese. Ogni mese il portafoglio viene ricostruito con i soli dati noti quel giorno, tenuto per un mese, e il risultato è registrato dopo i costi di negoziazione. Mette alla prova il metodo, non prevede il futuro.
+    read:
+      en:
+      - 'The blue line is your portfolio, the amber line the classic 60/40 (60% world shares, 40% government bonds), the dotted line equal weight'
+      - 'The second chart shows how deep each fall was from the previous peak: a calmer line is the real aim of a risk-first portfolio'
+      - Differences in return smaller than the noise level cannot be told from luck
+      it:
+      - 'La linea blu è il tuo portafoglio, quella ambra il classico 60/40 (60% azioni mondiali, 40% titoli di stato), quella a puntini i pesi uguali'
+      - 'Il secondo grafico mostra quanto è stata profonda ogni discesa dal massimo precedente: una linea più calma è il vero scopo di un portafoglio basato sul rischio'
+      - Differenze di rendimento più piccole del livello di rumore non si distinguono dalla fortuna
+    watch:
+      en:
+      - One history only, with some look-ahead (equity share fixed on all the data, today's ETFs)
+      - Comparing six methods on the same data is data snooping: do not choose the method from the best number
+      it:
+      - Una sola storia, con un po' di look-ahead (quota azionaria fissata su tutti i dati, ETF di oggi)
+      - Confrontare sei metodi sugli stessi dati è data snooping: non scegliere il metodo dal numero migliore

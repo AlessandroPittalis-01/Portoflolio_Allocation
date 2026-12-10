@@ -200,3 +200,11 @@ Playwright (landing, three levels, validation, info buttons, language switch, to
 ## v0.13 - profiles reach their targets in EUR
 
 - The service loads `config/profiles_eur.yaml` (targets 5 / 7.5 / 10%). `allocate_request` first calls `solve_equity_budget` and uses the solved budgets for the allocation, the class-risk limit and the explanation; `profile.why` gets `why_equity_budget` or `why_equity_budget_unreachable`. Schema "1" unchanged.
+
+## v0.14 - short answer, backtest, charts, real formulas
+
+- The result page: (1) "Your answer in short" card (one sentence, four key numbers, class split bar, money-vs-risk bars), (2) warnings, (3) the backtest card, (4) four collapsible groups (numbers and limits / own portfolio / how it was built + mathematics / compare methods), (5) concepts and the notice. `Open all details` opens every group (flag `prm_expand` in sessionStorage, also used by the browser tests).
+- `POST /v1/backtest` takes the same body as `/v1/allocate` and returns curves sampled weekly (growth of 100, drawdown, class shares), a metrics table and the four "why" sentences. About 2 seconds on 8 years of demo data; computed in the thread pool; same rate limit as the allocation. Only results leave the server, never prices or returns. Texts: `config/backtest_text.yaml`.
+- Charts are hand-made SVG (`static/charts.js`, no library, no innerHTML), colours come from CSS variables (dark mode), every chart has an `aria-label` with its main numbers and a hover readout.
+- Formulas: LaTeX in the YAML files (`$...$` inside texts, whole lines in `formulas` lists), rendered by KaTeX 0.19.1 (MIT, copy in `static/vendor/katex/`) with `output: "mathml"`, so no CSS, no fonts and no inline style are needed. If KaTeX fails to load, the LaTeX source is shown as text.
+- Mobile layout: known to be rough on phones (tables, wide charts); postponed to "day 2".

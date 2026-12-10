@@ -18,6 +18,7 @@ import yaml
 from prm.allocation.build import METHODS, Allocation
 from prm.config import REPO_ROOT, Profile
 from prm.risk.contributions import fx_variance_share, risk_contributions
+from prm.service.explain import translate_formula
 from prm.risk.metrics import hist_var_es, max_drawdown
 from prm.risk.monitor import class_risk_gap
 from prm.service.errors import ServiceError
@@ -225,7 +226,7 @@ def build_check(ctx, alloc: Allocation, target: pd.Series, amounts: pd.Series, n
     return {"title": texts["check_title"][lang], "currency": currency, "total_pln": total, "new_cash_pln": float(new_cash), "window_start": w0, "window_end": w1,
             "rows": rows, "current": metrics_out(cur_s), "target": metrics_out(tgt_s), "limits": limits, "overall_status": overall,
             "turnover": turnover, "turnover_pln": float(turnover * grand), "band": band, "max_drift": max_drift,
-            "needs_rebalance": bool(needs), "steps": steps, "formulas": list(texts["formulas"])}
+            "needs_rebalance": bool(needs), "steps": steps, "formulas": [translate_formula(f, lang) for f in texts["formulas"]]}
 
 
 # ------------------------------------------------------------------ the comparison of the methods

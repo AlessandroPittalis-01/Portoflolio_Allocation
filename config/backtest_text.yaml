@@ -1,0 +1,39 @@
+# Texts of the backtest section (EN/IT). Placeholders are filled by src/prm/service/backtest.py.
+# Written BEFORE looking at results: the wording never says "best", because the portfolio is chosen by the risk rules, not by the backtest.
+title: {en: "Backtest: how this portfolio would have behaved", it: "Backtest: come si sarebbe comportato questo portafoglio"}
+intro:
+  en: "A backtest replays the past month by month: each month the portfolio is rebuilt using only the data available that day, then held. It is a test of the process, not a forecast."
+  it: "Un backtest rigioca il passato mese per mese: ogni mese il portafoglio viene ricostruito usando solo i dati disponibili quel giorno, poi tenuto. Serve a provare il metodo, non a prevedere il futuro."
+simple:
+  en: "Over {years} years ({start} – {end}) your portfolio would have grown {twr} a year with a worst fall of {dd}; the classic 60/40 would have given {b_twr} with a worst fall of {b_dd}."
+  it: "In {years} anni ({start} – {end}) il tuo portafoglio sarebbe cresciuto del {twr} l'anno, con la peggiore discesa a {dd}; il classico 60/40 avrebbe dato {b_twr} con la peggiore discesa a {b_dd}."
+why_title: {en: "Why this portfolio and not another", it: "Perché questo portafoglio e non un altro"}
+why:
+  principle:
+    en: "The portfolio is not chosen because it won this test. It is chosen because it keeps the risk you accepted (target volatility {target}, caps on equity and on single ETFs). The backtest only checks that the rules behave sensibly."
+    it: "Il portafoglio non è scelto perché ha vinto questo test. È scelto perché rispetta il rischio che hai accettato (volatilità obiettivo {target}, tetti su azioni e singoli ETF). Il backtest controlla solo che le regole si comportino in modo sensato."
+  risk:
+    en: "Realised volatility was {vol} against a target of {target}. Its worst fall ({dd}) ranks {dd_rank} of {n} among the methods tried (1 = mildest fall); the 60/40 benchmark fell {b_dd} with volatility {b_vol}."
+    it: "La volatilità realizzata è stata {vol} contro un obiettivo di {target}. La sua peggiore discesa ({dd}) è al posto {dd_rank} su {n} tra i metodi provati (1 = discesa più lieve); il 60/40 è sceso del {b_dd} con volatilità {b_vol}."
+  noise_big:
+    en: "The yearly return differs from the 60/40 by {diff} points, more than the noise level (about {noise} points over this length of history): worth noticing, still not proof."
+    it: "Il rendimento annuo differisce dal 60/40 di {diff} punti, più del livello di rumore (circa {noise} punti su questa lunghezza di storia): da notare, ma non è una prova."
+  noise_small:
+    en: "The yearly return differs from the 60/40 by only {diff} points, less than the noise level (about {noise} points over this length of history): the data cannot tell the two apart on return. The real difference is in risk."
+    it: "Il rendimento annuo differisce dal 60/40 di soli {diff} punti, meno del livello di rumore (circa {noise} punti su questa lunghezza di storia): sul rendimento i dati non distinguono i due. La differenza vera è nel rischio."
+  costs:
+    en: "Costs ({bps} bp on every trade) took about {cost} a year; turnover (money sold) was {turn} of the portfolio a year."
+    it: "I costi ({bps} punti base su ogni operazione) sono costati circa {cost} l'anno; il turnover (denaro venduto) è stato il {turn} del portafoglio all'anno."
+limits_title: {en: "What this test cannot tell you", it: "Cosa questo test non può dirti"}
+limits:
+  - en: "One history only: one set of crises. A different past would give different numbers."
+    it: "Una sola storia: un solo insieme di crisi. Un passato diverso darebbe numeri diversi."
+  - en: "The equity share is fixed from all the data (a mild look-ahead); the ETFs on offer are the ones that exist today (survivorship)."
+    it: "La quota azionaria è fissata guardando tutti i dati (un leggero look-ahead); gli ETF disponibili sono quelli che esistono oggi (survivorship)."
+  - en: "Six methods compared on the same data: the best one in the table is partly luck (data snooping). That is why the method is not picked from this table."
+    it: "Sei metodi confrontati sugli stessi dati: il migliore in tabella è in parte fortuna (data snooping). Per questo il metodo non si sceglie da questa tabella."
+  - en: "No taxes, no bid-ask changes over time, no real-life execution."
+    it: "Niente tasse, niente variazioni dello spread nel tempo, niente esecuzione reale."
+demo_note:
+  en: "These data are synthetic (demo): the numbers show how the tool works, not how markets behaved."
+  it: "Questi dati sono sintetici (demo): i numeri mostrano come funziona lo strumento, non come si sono comportati i mercati."

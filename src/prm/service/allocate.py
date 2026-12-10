@@ -215,6 +215,19 @@ def _all_quoted_in_eur(data: EngineData) -> bool:
     return bool((cur.fillna("").astype(str).str.upper() == "EUR").all())
 
 
+def base_returns(data: EngineData, wanted: str) -> tuple[str, pd.DataFrame, str | None]:
+    """(currency really used, returns in that currency, warning id when the wanted currency was not possible)."""
+    if wanted == "EUR":
+        if _all_quoted_in_eur(data):
+            return "EUR", data.local, None                                      # EUR returns: no exchange rate in the numbers
+        return "PLN", data.pln, "warn_currency_fallback"
+    if wanted == "USD":
+        if data.usdpln is not None:
+            return "USD", usd_returns(data.pln, data.usdpln), None              # dollar view of the same ETFs
+        return "PLN", data.pln, "warn_currency_fallback_usd"
+    return wanted, data.pln, None
+
+
 def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateResponse:
     """The whole calculation for one request. Raises ServiceError (bad answers, allocation not possible)."""
     q, data, lang = ctx.questionnaire, ctx.data, request.language
@@ -223,17 +236,7 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
     profile = mapped.profile
 
     amounts = validate_holdings(ctx, request.holdings, lang) if request.holdings else None
-    currency, base, currency_fallback = mapped.currency, data.pln, None
-    if currency == "EUR":
-        if _all_quoted_in_eur(data):
-            base = data.local                                                  # EUR returns: no exchange rate in the numbers
-        else:
-            currency, currency_fallback = "PLN", "warn_currency_fallback"
-    elif currency == "USD":
-        if data.usdpln is not None:
-            base = usd_returns(data.pln, data.usdpln)                           # dollar view of the same ETFs
-        else:
-            currency, currency_fallback = "PLN", "warn_currency_fallback_usd"
+    currency, base, currency_fallback = base_returns(data, mapped.currency)
     extra = tuple(amounts.index) if amounts is not None else ()
     try:
         # IPS decisions 36 and 56: the equity risk budget is the smallest one whose final volatility reaches THIS profile's target

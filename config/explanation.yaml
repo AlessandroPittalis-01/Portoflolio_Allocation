@@ -1,5 +1,5 @@
 # config/explanation.yaml - the final explanation under the result: how the portfolio was built, at three levels (beginner / intermediate / expert), English and Italian.
-# Placeholders {name} are filled by prm.service.explain with numbers of the result. Math is plain text (no formula renderer).
+# Placeholders {name} are filled by prm.service.explain with numbers of the result. Math is LaTeX between $ signs, drawn by the page.
 # Honest about weaknesses; 'best' means best for the stated criterion and limits, never best expected return.
 version: '1'
 levels:
@@ -220,41 +220,41 @@ methods:
       en: It gives each group of ETFs a planned share of the total risk (for example shares 60%, bonds 28%, gold 12%) and finds the weights that deliver exactly those shares. The group shares were decided in advance and are not tuned on results.
       it: Assegna a ogni gruppo di ETF una quota pianificata del rischio totale (per esempio azioni 60%, obbligazioni 28%, oro 12%) e trova i pesi che danno esattamente quelle quote. Le quote dei gruppi sono state decise in anticipo e non sono regolate sui risultati.
     formula:
-      en: Find weights so that the risk share of each ETF equals its planned share b_i.
-      it: Trova i pesi in modo che la quota di rischio di ogni ETF sia uguale alla sua quota pianificata b_i.
+      en: Find weights so that the risk share of each ETF equals its planned share $b_i$.
+      it: Trova i pesi in modo che la quota di rischio di ogni ETF sia uguale alla sua quota pianificata $b_i$.
     detail:
-      en: 'Solve min over w > 0 of 0.5 w'' Sigma w - sum_i b_i ln w_i (convex, L-BFGS-B with analytic gradient); first-order condition w_i (Sigma w)_i = b_i; then rescale to sum 1. Class budgets are split inside the class: the first ETF gets (1 - s) of the class budget and the others share s equally.'
-      it: 'Si risolve min su w > 0 di 0,5 w'' Sigma w - somma_i b_i ln w_i (convesso, L-BFGS-B con gradiente analitico); condizione del primo ordine w_i (Sigma w)_i = b_i; poi si riscala a somma 1. I budget di classe sono divisi dentro la classe: il primo ETF prende (1 - s) del budget e gli altri si dividono s in parti uguali.'
+      en: 'Solve $\min_{w>0}\ \tfrac12 w^\top\Sigma w - \sum_i b_i \ln w_i$ (convex, L-BFGS-B with analytic gradient); first-order condition $w_i(\Sigma w)_i = b_i$; then rescale to sum 1. Class budgets are split inside the class: the first ETF gets (1 - s) of the class budget and the others share s equally.'
+      it: 'Si risolve $\min_{w>0}\ \tfrac12 w^\top\Sigma w - \sum_i b_i \ln w_i$ (convesso, L-BFGS-B con gradiente analitico); condizione del primo ordine $w_i(\Sigma w)_i = b_i$; poi si riscala a somma 1. I budget di classe sono divisi dentro la classe: il primo ETF prende (1 - s) del budget e gli altri si dividono s in parti uguali.'
   equal_weight:
     idea:
       en: Every ETF gets the same share of money. Simple and hard to get wrong, but it ignores how risky each one is.
       it: Ogni ETF riceve la stessa quota di denaro. Semplice e difficile da sbagliare, ma ignora quanto è rischioso ciascuno.
     formula:
-      en: Each of n ETFs gets 1/n.
-      it: Ognuno degli n ETF riceve 1/n.
+      en: Each of $n$ ETFs gets $1/n$.
+      it: Ognuno degli $n$ ETF riceve $1/n$.
     detail:
-      en: w_i = 1/n. No estimation at all, so no estimation error; but risk is dominated by the most volatile assets.
-      it: w_i = 1/n. Nessuna stima, quindi nessun errore di stima; ma il rischio è dominato dagli asset più volatili.
+      en: $w_i = 1/n$. No estimation at all, so no estimation error; but risk is dominated by the most volatile assets.
+      it: $w_i = 1/n$. Nessuna stima, quindi nessun errore di stima; ma il rischio è dominato dagli asset più volatili.
   inverse_vol:
     idea:
       en: Calmer ETFs get more money and more volatile ones less, so that each one contributes a similar amount of swing. It ignores how ETFs move together.
       it: Gli ETF più calmi ricevono più denaro e quelli più volatili meno, così che ognuno contribuisca con un'oscillazione simile. Ignora come gli ETF si muovono insieme.
     formula:
-      en: Weight proportional to 1 / volatility of each ETF.
-      it: Peso proporzionale a 1 / volatilità di ciascun ETF.
+      en: Weight proportional to $1/\sigma_i$ (one over the volatility of each ETF).
+      it: Peso proporzionale a $1/\sigma_i$ (uno su volatilità di ciascun ETF).
     detail:
-      en: w_i proportional to 1 / sigma_i. Ignores correlations; it equals risk parity only if all correlations are equal.
-      it: w_i proporzionale a 1 / sigma_i. Ignora le correlazioni; coincide con il risk parity solo se tutte le correlazioni sono uguali.
+      en: $w_i \propto 1/\sigma_i$. Ignores correlations; it equals risk parity only if all correlations are equal.
+      it: $w_i \propto 1/\sigma_i$. Ignora le correlazioni; coincide con il risk parity solo se tutte le correlazioni sono uguali.
   risk_parity:
     idea:
       en: Every ETF carries the same share of the total risk. It takes into account how ETFs move together, not only how volatile each is.
       it: Ogni ETF porta la stessa quota del rischio totale. Tiene conto di come gli ETF si muovono insieme, non solo di quanto è volatile ciascuno.
     formula:
-      en: Weights such that all risk shares are equal (1/n each).
-      it: Pesi tali che tutte le quote di rischio siano uguali (1/n ciascuna).
+      en: Weights such that all risk shares are equal ($1/n$ each).
+      it: Pesi tali che tutte le quote di rischio siano uguali ($1/n$ ciascuna).
     detail:
-      en: 'Risk budgeting with b_i = 1/n: w_i (Sigma w)_i equal for all i (equal risk contribution). Solved with the same convex problem as the risk budget.'
-      it: 'Budget di rischio con b_i = 1/n: w_i (Sigma w)_i uguale per tutti gli i (contributo al rischio uguale). Risolto con lo stesso problema convesso del budget di rischio.'
+      en: 'Risk budgeting with $b_i = 1/n$: $w_i(\Sigma w)_i$ equal for all $i$ (equal risk contribution). Solved with the same convex problem as the risk budget.'
+      it: 'Budget di rischio con $b_i = 1/n$: $w_i(\Sigma w)_i$ uguale per tutti gli $i$ (contributo al rischio uguale). Risolto con lo stesso problema convesso del budget di rischio.'
   min_variance:
     idea:
       en: It looks for the mix that swings the least, with a cap on each ETF. It can concentrate in a few calm assets and is sensitive to estimation errors.
@@ -263,8 +263,8 @@ methods:
       en: Minimise the total swing, with no ETF above the cap.
       it: Minimizza l'oscillazione totale, con nessun ETF sopra il tetto.
     detail:
-      en: min w' Sigma w subject to sum w = 1 and 0 <= w_i <= cap (SLSQP). Without the cap it concentrates in one or two assets; with it, it sits at the cap on the calmest ones.
-      it: min w' Sigma w con somma w = 1 e 0 <= w_i <= tetto (SLSQP). Senza tetto si concentra in uno o due asset; con il tetto si ferma al tetto sui più calmi.
+      en: $\min w^\top\Sigma w$ subject to $\sum w = 1$ and $0 \le w_i \le \text{cap}$ (SLSQP). Without the cap it concentrates in one or two assets; with it, it sits at the cap on the calmest ones.
+      it: $\min w^\top\Sigma w$ con $\sum w = 1$ e $0 \le w_i \le \text{tetto}$ (SLSQP). Senza tetto si concentra in uno o due asset; con il tetto si ferma al tetto sui più calmi.
   hrp:
     idea:
       en: 'It groups ETFs that behave alike into a tree, then splits the money from the top: similar ETFs share a slice, different groups get slices according to their risk. No heavy mathematics, so it is stable.'
@@ -273,8 +273,8 @@ methods:
       en: Cluster by correlation, then split risk down the tree.
       it: Raggruppa per correlazione, poi dividi il rischio scendendo lungo l'albero.
     detail:
-      en: 'Hierarchical Risk Parity (Lopez de Prado 2016): distance d_ij = sqrt(0.5 (1 - rho_ij)); single-linkage ordering; recursive bisection with inverse-variance weights inside each half, V_L = w_L'' Sigma_LL w_L, alpha = 1 - V_L / (V_L + V_R); weights of L multiplied by alpha, those of R by 1 - alpha. No matrix inversion.'
-      it: 'Hierarchical Risk Parity (Lopez de Prado 2016): distanza d_ij = radice(0,5 (1 - rho_ij)); ordinamento single-linkage; bisezione ricorsiva con pesi a varianza inversa dentro ogni metà, V_L = w_L'' Sigma_LL w_L, alpha = 1 - V_L / (V_L + V_R); i pesi di L moltiplicati per alpha, quelli di R per 1 - alpha. Nessuna inversione di matrice.'
+      en: 'Hierarchical Risk Parity (Lopez de Prado 2016): distance $d_{ij} = \sqrt{\tfrac12(1-\rho_{ij})}$; single-linkage ordering; recursive bisection with inverse-variance weights inside each half, $V_L = w_L^\top\Sigma_{LL}w_L$, $\alpha = 1 - V_L/(V_L+V_R)$; weights of $L$ multiplied by $\alpha$, those of $R$ by $1-\alpha$. No matrix inversion.'
+      it: 'Hierarchical Risk Parity (Lopez de Prado 2016): distanza $d_{ij} = \sqrt{\tfrac12(1-\rho_{ij})}$; ordinamento single-linkage; bisezione ricorsiva con pesi a varianza inversa dentro ogni metà, $V_L = w_L^\top\Sigma_{LL}w_L$, $\alpha = 1 - V_L/(V_L+V_R)$; i pesi di $L$ moltiplicati per $\alpha$, quelli di $R$ per $1-\alpha$. Nessuna inversione di matrice.'
 target_notes:
   on_target:
     en: The target is reached.

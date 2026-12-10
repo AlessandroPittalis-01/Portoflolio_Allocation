@@ -50,6 +50,7 @@ class Server:
 
 
 def make_app(**kw):
+    kw.setdefault("rate_per_minute", 600)                      # many browser tests share one address
     return create_app(ServiceContext.from_config(make_demo_engine()), topics=load_info(), **kw)
 
 
@@ -81,6 +82,7 @@ class TestBrowser(unittest.TestCase):
 
     def open(self, lang="en", url=None):
         ctx = self.browser.new_context(locale=lang, viewport={"width": 1100, "height": 900})
+        ctx.add_init_script("try { sessionStorage.setItem('prm_expand', '1'); } catch (e) {}")      # open every details group
         page = ctx.new_page()
         self.errors = []
         page.on("pageerror", lambda e: self.errors.append(str(e)))
@@ -291,9 +293,12 @@ class TestBrowser(unittest.TestCase):
         page.click("#theory-toggle")
         page.wait_for_selector("#theory .tstep")
         self.assertEqual(page.locator("#theory .tstep").count(), 12)
-        self.assertGreaterEqual(page.locator("#theory pre.formula").count(), 11)
+        self.assertGreaterEqual(page.locator("#theory .formula-block").count(), 30)
+        self.assertGreaterEqual(page.locator("#theory .formula-block math").count(), 30)               # real MathML formulas, not plain text
         self.assertIn("teaching project", page.inner_text("#theory"))
-        self.assertIn("w_i (Σw)_i = b_i", page.inner_text("[data-tstep=risk_budget]"))
+        self.assertGreaterEqual(page.locator("[data-tstep=risk_budget] math").count(), 5)
+        self.assertNotIn("\\frac", page.inner_text("#theory"))                                          # no raw LaTeX on the page
+        self.assertNotIn("\\Sigma", page.inner_text("#theory"))
         self.assertIn("σ_p = ", page.inner_text("[data-tstep=portfolio_risk] .example"))       # the numbers of the result
         self.assertGreaterEqual(page.locator("#theory button.info").count(), 1)
         page.click("#theory-toggle")
@@ -402,6 +407,88 @@ class TestBrowser(unittest.TestCase):
         self.assertIn("not reachable", page.inner_text("#form-error"))
 
 
+@unittest.skipUnless(browser_available(), "Playwright / Chromium not installed")
+class TestBrowserSimpleAnswerAndBacktest(unittest.TestCase):
+    """No expand flag here: this is what a first-time visitor sees."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.pw = sync_playwright().start()
+        cls.browser = cls.pw.chromium.launch()
+        cls.srv = Server(make_app())
+        cls.url = cls.srv.__enter__()
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.__exit__(None, None, None)
+        cls.browser.close()
+        cls.pw.stop()
+
+    def result_page(self, lang="en"):
+        ctx = self.browser.new_context(locale=lang, viewport={"width": 1100, "height": 900})
+        self.addCleanup(ctx.close)
+        page = ctx.new_page()
+        self.errors = []
+        page.on("pageerror", lambda e: self.errors.append(str(e)))
+        page.on("console", lambda m: self.errors.append(m.text) if m.type == "error" else None)
+        page.goto(self.url)
+        page.wait_for_selector("body[data-ready='1']")
+        page.click("#start")
+        page.check("#level-beginner")
+        page.wait_for_selector("#q-horizon_years")
+        page.fill("#q-horizon_years", "12")
+        page.check("input[name=loss_reaction][value=wait]")
+        page.check("input[name=needs_money_within_3y][value=false]")
+        for qid, val in (("income_stability", "stable"), ("emergency_fund", "gt6"), ("objective", "growth")):
+            page.check(f"input[name={qid}][value={val}]")
+        page.click("#submit")
+        page.wait_for_selector("#simple")
+        return page
+
+    def test_first_screen_is_short_and_details_are_closed(self):
+        page = self.result_page()
+        self.assertTrue(page.is_visible("#simple-text"))
+        self.assertTrue(page.is_visible("#simple .splitbar"))
+        self.assertTrue(page.is_visible("#simple .pairs"))
+        self.assertFalse(page.is_visible("#weights-total"))                       # the full table is behind a section
+        self.assertFalse(page.is_visible("#limit-notes"))
+        page.click("#g-numbers > summary")
+        self.assertTrue(page.is_visible("#weights-total"))
+        page.click("#expand-all")
+        self.assertTrue(page.is_visible("#explain"))
+        self.assertEqual(self.errors, [])
+
+    def test_backtest_section_has_charts_and_the_reasons(self):
+        page = self.result_page()
+        page.wait_for_selector("#bt-simple")
+        self.assertEqual(page.locator("#backtest svg.chart").count(), 3)
+        self.assertGreaterEqual(page.locator("#backtest path.ln").count(), 6)
+        self.assertEqual(page.locator("#bt-why li").count(), 4)
+        self.assertIn("not chosen because it won", page.inner_text("#bt-why"))
+        self.assertTrue(page.locator("#backtest").get_by_text("DEMO").count() or page.locator("#backtest .warn-inline").count())
+        page.hover("#backtest svg.chart >> nth=0")                                 # the readout follows the pointer
+        box = page.locator("#backtest svg.chart >> nth=0").bounding_box()
+        page.mouse.move(box["x"] + box["width"] * 0.6, box["y"] + box["height"] * 0.5)
+        page.wait_for_selector("#backtest .readout:has-text('20')")
+        self.assertEqual(self.errors, [])
+
+    def test_backtest_in_italian_and_follows_the_language_switch(self):
+        page = self.result_page("it")
+        page.wait_for_selector("#bt-simple:has-text('anni')")
+        page.click("button[data-lang=en]")
+        page.wait_for_selector("#bt-simple:has-text('years')")
+
+    def test_formulas_are_real_mathematics_not_text(self):
+        page = self.result_page()
+        page.click("#expand-all")
+        page.click("#compare-toggle")
+        page.wait_for_selector("table.compare-table")
+        self.assertGreaterEqual(page.locator(".mstep math").count(), 6)
+        self.assertNotIn("\\top", page.inner_text("#compare"))
+        self.assertNotIn("$", page.inner_text("#compare"))
+        self.assertEqual(self.errors, [])
+
+
 class _Outbox:
     def __init__(self):
         self.sent = []
@@ -508,6 +595,8 @@ class TestBrowserInvitationOnly(unittest.TestCase):
             self.assertIn("invitation", page.inner_text("#form-error"))
             page.evaluate(f"document.getElementById('token').value = '{good}'")
             page.click("#submit")
+            page.wait_for_selector("#simple")
+            page.click("#expand-all")
             page.wait_for_selector("#weights-total")
             b.close()
 

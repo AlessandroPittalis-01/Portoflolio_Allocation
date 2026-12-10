@@ -29,6 +29,7 @@ from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
 from prm.service.access import EMAIL_RE, MAX_JUSTIFICATION, MIN_JUSTIFICATION, AccessManager
+from prm.service.backtest import run_backtest
 from prm.service.allocate import ServiceContext, allocate_request, questionnaire_for
 from prm.service.check import universe
 from prm.service.errors import ServiceError
@@ -67,6 +68,8 @@ def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None =
     q = ctx.questionnaire
     real = real_source or (StaticReal(real_ctx, real_manifest) if real_ctx is not None else None)    # where the real data come from
     limiter = RateLimiter(rate_per_minute)
+    bt_limiter = RateLimiter(max(10, rate_per_minute // 3))        # a backtest costs a couple of seconds of CPU
+    bt_cache: dict = {}                                            # (data, request) -> result: language switches and re-draws do not recompute
     ask_limiter, ask_all_limiter = RateLimiter(5, 3600.0), RateLimiter(40, 3600.0)       # per visitor / whole site: no mail flood
 
     def lang_of(value) -> str:
@@ -126,7 +129,7 @@ def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None =
             return err
         return JSONResponse({"etfs": universe(use.data), "is_demo": use.data.is_demo})
 
-    async def allocate(request: Request):
+    async def solve(request: Request, compute, kind: str):
         lang = lang_of(request.query_params.get("language"))
         raw = await request.body()
         if len(raw) > MAX_BODY:
@@ -135,7 +138,7 @@ def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None =
         if err:
             return err
         key = who or (request.client.host if request.client else "anonymous")
-        if not limiter.allow(key):
+        if not limiter.allow(key) or (kind == "backtest" and not bt_limiter.allow(key)):
             return fail(429, "rate_limited", lang)
         try:
             payload = json.loads(raw or b"{}")
@@ -150,13 +153,28 @@ def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None =
                         detail=f"{'.'.join(str(p) for p in first['loc'])}: {first['msg']}")
         if stale(use_manifest):
             return fail(503, "stale_data", lang)
+        cache_key = (id(use), req.model_dump_json(exclude={"holdings", "new_cash_pln"})) if kind == "backtest" else None
+        hit = bt_cache.get(cache_key) if cache_key else None
         try:
-            resp = await run_in_threadpool(allocate_request, use, req)
+            resp = hit[1] if hit and hit[0] is use else await run_in_threadpool(compute, use, req)
+            if cache_key and not (hit and hit[0] is use):
+                if len(bt_cache) >= 32:
+                    bt_cache.pop(next(iter(bt_cache)))
+                bt_cache[cache_key] = (use, resp)
         except ServiceError as exc:
             status = 503 if exc.code == "allocation_failed" else 400
             return JSONResponse(exc.to_dict(), status_code=status)
+        if kind == "backtest":
+            log.info("backtest level=%s method=%s", req.level, req.options.method)
+            return JSONResponse(resp)
         log.info("allocate request_id=%s level=%s profile=%s status=%s", resp.request_id, resp.level, resp.profile.name, resp.overall_status)
         return JSONResponse(resp.model_dump(mode="json"))
+
+    async def allocate(request: Request):
+        return await solve(request, allocate_request, "allocate")
+
+    async def backtest(request: Request):
+        return await solve(request, run_backtest, "backtest")
 
     # --- real-data access by request (no database: see prm.service.access) -----------------------------
     def client_ip(request: Request) -> str:
@@ -241,7 +259,7 @@ def create_app(ctx: ServiceContext, *, topics: dict, tokens: TokenStore | None =
     routes = [Route("/v1/health", health), Route("/v1/questionnaire", questionnaire), Route("/v1/info", info),
               Route("/v1/universe", universe_route),
               Route("/v1/access/request", access_request, methods=["POST"]), Route("/v1/access/approve", access_approve, methods=["GET", "POST"]),
-              Route("/v1/access/verify", access_verify), Route("/v1/allocate", allocate, methods=["POST"]), Route("/", index), Mount("/static", StaticFiles(directory=static_dir), name="static")]
+              Route("/v1/access/verify", access_verify), Route("/v1/allocate", allocate, methods=["POST"]), Route("/v1/backtest", backtest, methods=["POST"]), Route("/", index), Mount("/static", StaticFiles(directory=static_dir), name="static")]
     app = Starlette(routes=routes)
     app.add_middleware(_Headers)
     return app

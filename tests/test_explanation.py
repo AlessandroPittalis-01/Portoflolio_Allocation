@@ -80,7 +80,7 @@ class TestExplanationInTheAnswer(unittest.TestCase):
                     self.assertEqual(ex.level, level)
                     self.assertEqual(len(ex.steps), 8)
                     text = " ".join(" ".join(s.body) for s in ex.steps)
-                    self.assertNotRegex(text, r"\{[a-z_]+\}", f"{method}/{level}/{lang}")
+                    self.assertNotRegex(re.sub(r"\$[^$]*\$", "", text), r"\{[a-z_]+\}", f"{method}/{level}/{lang}")   # LaTeX between $ signs has its own braces
                     self.assertNotIn("{{", text)
 
     def test_the_default_level_is_the_level_of_the_questionnaire(self):
@@ -141,19 +141,19 @@ class TestTheory(unittest.TestCase):
                 for s in th.steps:
                     self.assertTrue(s.words, s.id)
                     text = " ".join(s.words) + (s.example or "")
-                    self.assertNotRegex(text, r"\{[a-z_]+\}", s.id)
+                    self.assertNotRegex(re.sub(r"\$[^$]*\$", "", text), r"\{[a-z_]+\}", s.id)
                 if method == "risk_budget":
                     self.assertGreaterEqual(sum(1 for s in th.steps if s.formulas), 11)
 
     def test_the_key_formulas_are_present(self):
         th = allocate_request(self.ctx, req("beginner", BEGINNER, theory=True)).theory
         by = {s.id: " ".join(s.formulas) for s in th.steps}
-        self.assertIn("ln(w_i)", by["risk_budget"])
-        self.assertIn("w_i (Σw)_i = b_i", by["risk_budget"])
+        self.assertIn(r"\ln w_i", by["risk_budget"])
+        self.assertIn(r"w_i(\Sigma w)_i = b_i", by["risk_budget"])
         self.assertIn("RC_i", by["euler"])
-        self.assertIn("Σ̂", by["covariance"])
-        self.assertIn("σ_VaR", by["profile_math"])
-        self.assertIn("quantile", by["risk_numbers_math"])
+        self.assertIn(r"\hat\Sigma", by["covariance"])
+        self.assertIn(r"\sigma_{\text{VaR}}", by["profile_math"])
+        self.assertIn(r"q_{1\%}", by["risk_numbers_math"])
 
     def test_the_worked_example_of_risk_budgeting_is_numerically_true(self):
         """w = (1/3, 2/3), sigma = (10%, 5%), no correlation: both risk contributions are 0.001111."""
@@ -195,3 +195,28 @@ class TestWhyOutside(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestFormulaWords(unittest.TestCase):
+    """The formulas are LaTeX written once; the words inside \\text{} follow the page language."""
+
+    def test_every_word_in_a_formula_has_an_italian_version_or_is_a_symbol(self):
+        import re
+        import yaml
+        from prm.service.explain import _formula_words, translate_formula
+        table = _formula_words()["it"]
+        formulas = [f for s in load_theory()["steps"] for f in s["formulas"]]
+        formulas += yaml.safe_load(open("config/portfolio_check.yaml", encoding="utf-8"))["formulas"]
+        for f in formulas:
+            for w in re.findall(r"\\text\{([^{}]*)\}", f):
+                if re.search(r"[a-z]{4,}", w):                                  # a real word, not a symbol like pln or hist
+                    self.assertIn(w, table, f"no Italian for '{w}' in {f[:60]}")
+            it = translate_formula(f, "it")
+            self.assertEqual(translate_formula(f, "en"), f)
+            self.assertEqual(it.count("{"), it.count("}"), it)                    # still balanced LaTeX
+
+    def test_the_italian_page_gets_italian_words_in_the_formulas(self):
+        th = allocate_request(TestTheory.ctx, req("beginner", BEGINNER, "it", theory=True)).theory
+        text = " ".join(" ".join(s.formulas) for s in th.steps)
+        self.assertIn("gradiente", text)
+        self.assertNotIn("gradient:", text)

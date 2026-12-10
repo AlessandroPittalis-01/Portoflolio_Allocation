@@ -6,6 +6,7 @@ the result. Nothing here computes risk.
 
 from __future__ import annotations
 
+import re
 import string
 from functools import lru_cache
 from pathlib import Path
@@ -157,6 +158,22 @@ def load_theory(path: Path | str = DEFAULT_THEORY_PATH) -> dict:
     return _load_theory(str(path))
 
 
+FORMULA_WORDS_PATH = REPO_ROOT / "config" / "formula_words.yaml"
+
+
+@lru_cache(maxsize=1)
+def _formula_words() -> dict:
+    return (yaml.safe_load(FORMULA_WORDS_PATH.read_text(encoding="utf-8")) or {})
+
+
+def translate_formula(latex: str, lang: str) -> str:
+    """Swap the English words inside \\text{...} for ``lang`` (English stays as written). Symbols are never touched."""
+    table = _formula_words().get(lang)
+    if not table:
+        return latex
+    return re.sub(r"\\text\{([^{}]*)\}", lambda m: "\\text{" + table.get(m.group(1), m.group(1)) + "}", latex)
+
+
 def theory_placeholders(raw: dict) -> set[str]:
     found: set[str] = set()
     for s in raw["steps"]:
@@ -174,5 +191,5 @@ def render_theory(raw: dict, lang: str, params: dict[str, str], target_status: s
     steps = []
     for s in raw["steps"]:
         steps.append({"id": s["id"], "title": s["title"][lang], "words": [w.format(**values) for w in s["words"][lang]],
-                      "formulas": list(s["formulas"]), "example": s["example"][lang].format(**values) if s.get("example") else None})
+                      "formulas": [translate_formula(f, lang) for f in s["formulas"]], "example": s["example"][lang].format(**values) if s.get("example") else None})
     return {"title": raw["title"][lang], "intro": raw["intro"][lang][0] if isinstance(raw["intro"][lang], list) else raw["intro"][lang], "steps": steps}
