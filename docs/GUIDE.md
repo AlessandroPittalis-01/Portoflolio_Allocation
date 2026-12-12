@@ -2,7 +2,7 @@
 
 *Version 0.53. Educational and methodological project, not investment advice. On the public site all prices are synthetic (demo) and the site says so on every page. Every number is computed on past data and is not a forecast.*
 
-**How to read this guide.** Sections 1–3 explain what the system does and how data flow through it. Sections 4–12 give the mathematics of every step: definitions, derivations, and the exact choices made in the code. Section 13 explains the backtest and its statistical limits. Section 14 explains the discipline behind the numbers (frozen parameters, in-sample versus out-of-sample) and the research stages. Sections 15–17 cover architecture, security and operation. Section 18 is a tour of the website, and Section 19 explains how to present the project to a portfolio-allocation manager (one-minute pitch, the equations to know, likely questions and honest answers). Section 20 is the glossary. The **Appendices** are a complete reference: A code map (every file), B configuration (every parameter), C the technical risk toolkit (VaR models, backtests of VaR, factors, stress tests), D the decision log. Each step names the module that implements it, so the text can be checked against the code. Notation: vectors are columns, $\top$ is transpose, $\mathbf 1$ is a vector of ones, $\operatorname{diag}(\Sigma)$ is the vector of diagonal entries.
+**How to read this guide.** Sections 1–3 explain what the system does and how data flow through it. Sections 4–12 give the mathematics of every step: definitions, derivations, and the exact choices made in the code. **Sections 6–9 (covariance, risk decomposition, the six allocation methods, volatility targeting) are written for a first reading: each topic starts with the idea in plain words, then a worked example with numbers on one small invented universe of four funds, and only then the formulas.** Section 13 explains the backtest and its statistical limits. Section 14 explains the discipline behind the numbers (frozen parameters, in-sample versus out-of-sample) and the research stages. Sections 15–17 cover architecture, security and operation. Section 18 is a tour of the website, and Section 19 explains how to present the project to a portfolio-allocation manager (one-minute pitch, the equations to know, likely questions and honest answers). Section 20 is the glossary. The **Appendices** are a complete reference: A code map (every file), B configuration (every parameter), C the technical risk toolkit (VaR models, backtests of VaR, factors, stress tests), D the decision log. Each step names the module that implements it, so the text can be checked against the code. Notation: vectors are columns, $\top$ is transpose, $\mathbf 1$ is a vector of ones, $\operatorname{diag}(\Sigma)$ is the vector of diagonal entries.
 
 ---
 
@@ -173,94 +173,247 @@ Ties are broken by id, which hides an arbitrary choice; this is written in the e
 
 ## 6. Estimating risk: the covariance matrix
 
+Every method in this guide needs one object: a table that says **how much each fund moves and how much the funds move together**. This table is the *covariance matrix*, written $\Sigma$. This section builds it from zero, explains why it is noisy, and shows the fix the project uses.
+
+**A small invented universe used in Sections 6–9.** To follow the calculations with a pencil, Sections 6–9 reuse one toy universe of four funds. The numbers are **invented** (they look like real markets but are not real data); they are only there so that every result in the text can be checked.
+
+| Fund | Volatility (per year) | World | EM | Bond | Gold |
+|---|---|---|---|---|---|
+| World equity | 15% | 1 | 0.8 | 0.1 | 0.05 |
+| EM equity | 18% | 0.8 | 1 | 0.1 | 0.1 |
+| Bond | 5% | 0.1 | 0.1 | 1 | 0.2 |
+| Gold | 14% | 0.05 | 0.1 | 0.2 | 1 |
+
+(The last four columns are the **correlations**. All examples below were computed with the project code on this toy universe.)
+
+### 6.0 The three building blocks, in plain words
+
+**Volatility** is the typical size of a fund's moves. Take the daily returns of a fund and compute their standard deviation: that is the *daily volatility*. A fund with daily volatility $0.95\%$ typically moves about $1\%$ up or down in a day, with bigger days now and then.
+
+**Why we multiply by $\sqrt{252}$.** A year has about 252 trading days. If the daily moves are independent, their *variances* (the squares of the volatilities) add up over days, so the yearly variance is $252$ times the daily one, and the yearly volatility is $\sqrt{252}\approx15.9$ times the daily one. Example: daily $0.95\%$ becomes $0.95\%\times15.87\approx15\%$ per year. (Real daily returns are not perfectly independent, so this is an approximation.)
+
+**Correlation** says whether two funds move together. It is a number between $-1$ and $+1$:
+- $+1$: when one rises the other rises by a proportional amount, always;
+- $0$: no link;
+- $-1$: they move in opposite directions.
+
+**Covariance** puts volatilities and correlation in one number:
+$$\Sigma_{ij}=\rho_{ij}\,\sigma_i\,\sigma_j .$$
+Example from the toy table: World and EM have $\rho=0.8$, $\sigma=15\%$ and $18\%$, so $\Sigma_{\text{World,EM}}=0.8\times0.15\times0.18=0.0216$. On the diagonal the correlation is 1, so $\Sigma_{ii}=\sigma_i^2$: the **variance** of the fund (World: $0.15^2=0.0225$).
+
+The matrix $\Sigma$ is simply the table of all these numbers: variances on the diagonal, covariances outside it. With $p$ funds it has $p\times p$ entries, symmetric.
+
 ### 6.1 Sample covariance and why it is not enough
 
-With $T$ daily observations $x_t\in\mathbb R^p$,
-$$S=\frac1{T-1}\sum_{t=1}^T (x_t-\bar x)(x_t-\bar x)^\top .$$
-$S$ is unbiased but noisy: its eigenvalues are spread too far apart (the largest too large, the smallest too small), and the inverse $S^{-1}$ amplifies this. With $p/T$ not small the error is large; even with few ETFs it matters for methods that invert $\Sigma$.
+We do not know $\Sigma$. We **estimate** it from past returns. With $T$ daily observations $x_t\in\mathbb R^p$ the standard estimate is the *sample covariance*
+$$S=\frac1{T-1}\sum_{t=1}^T (x_t-\bar x)(x_t-\bar x)^\top ,$$
+where $\bar x$ is the average return. In words: for each day, take how far each fund was from its average; multiply the deviations of two funds; average over days.
+
+$S$ is **unbiased** (right on average) but **noisy** (wrong by a random amount in any single sample).
+
+**How big is the noise?** A useful rule: if two funds are really uncorrelated, the sample correlation measured on $T$ days has a typical error of about $1/\sqrt T$. A simulation on random data gives $0.130$ for $T=60$ days and $0.045$ for $T=504$ days. So with two years of data, a *true* correlation of 0 will often show up as $+0.05$ or $-0.05$, and with three months of data as $\pm0.13$. The data contain relationships that are only luck.
+
+**Why noise matters more than it seems.** Some methods turn a small input error into a large weight error. The clearest case is minimum variance (Section 8.4), which needs the *inverse* of $\Sigma$. Two funds with volatility 10% and 8%:
+
+| Correlation used | 0.80 | 0.85 | 0.90 | 0.95 |
+|---|---|---|---|---|
+| Minimum-variance weight in the 10% fund | 0% | −14% | −40% | −100% |
+
+A change of 0.05 in one input moves the weights by 14 points or more. The project is long-only, so negative weights are cut at 0 and 100%, but the lesson stays: **an optimiser works as an "error maximiser"**: it puts large weights exactly where the estimate happens to be wrong.
+
+**A direct test.** I drew 200 artificial histories from the toy $\Sigma$ (each with $T=504$ days), estimated $\Sigma$ each time, and computed the weights. The *spread* (standard deviation) of the weight of the Bond fund was 2.2 percentage points for minimum variance and 1.2 points for risk budgeting; for EM it was 0.8 and 0.2. With only $T=126$ days the spreads roughly doubled. Methods that invert $\Sigma$ are more fragile; methods that only need volatilities and rough correlations are more stable. (This is a simulation on an invented universe, not a measurement on real ETFs.)
 
 ### 6.2 Ledoit–Wolf shrinkage
 
-Shrink towards a well-conditioned target, here the scaled identity $\mu I$ with $\mu=\operatorname{tr}(S)/p$ (the average variance):
-$$\hat\Sigma=(1-\delta)\,S+\delta\,\mu I,\qquad \delta\in[0,1].$$
-Ledoit and Wolf choose $\delta$ to minimise the expected Frobenius loss $\mathbb E\,\|\hat\Sigma-\Sigma\|_F^2$. Writing $\|A\|_F^2=\operatorname{tr}(A^\top A)$, their consistent estimator is
-$$d^2=\|S-\mu I\|_F^2,\qquad b^2=\frac1{T^2}\sum_{t=1}^T\big\|x_tx_t^\top-S\big\|_F^2,\qquad \delta=\frac{\min(b^2,d^2)}{d^2}$$
-(data are centred). Interpretation: $d^2$ is how far $S$ is from the target (dispersion of eigenvalues), $b^2$ estimates the *noise variance* of $S$. The more noise relative to dispersion, the larger $\delta$. The resulting $\hat\Sigma$ is positive definite (every eigenvalue is at least $\delta\mu>0$).
+**The idea in plain words.** Suppose a basketball player makes 4 of 5 shots in his first game. Do you believe he is an 80% shooter? No: you mix his result with what you know about players in general, and you trust his own number more as he plays more games. *Shrinkage* does the same for $\Sigma$: it mixes the noisy estimate $S$ with a very simple, stable model (the "target"). Few data: lean on the simple model. Many data: lean on $S$.
 
-An EWMA estimator (weights $\propto\lambda^{k}$) is also available for expert use; the site default is Ledoit–Wolf.
+The target used here is the **scaled identity**: all funds have the same variance $\mu$ and **zero correlation** with each other. It is an obviously wrong model of the world, but it has no noise at all, so mixing a little of it reduces the total error. This trade (accept a small systematic error to remove a large random error) is the **bias–variance trade-off**.
+
+The formulas, with $\mu=\operatorname{tr}(S)/p$ the average variance (the sum of the diagonal divided by the number of funds) and $I$ the identity matrix (1 on the diagonal, 0 elsewhere):
+$$\hat\Sigma=(1-\delta)\,S+\delta\,\mu I,\qquad \delta\in[0,1].$$
+Example, toy universe: the diagonal is $0.0225,\ 0.0324,\ 0.0025,\ 0.0196$, so $\mu=0.01925$ (a volatility of 13.9%). With $\delta=0.10$ the World variance becomes $0.9\times0.0225+0.1\times0.01925=0.0222$ and the World–EM covariance becomes $0.9\times0.0216=0.0194$: variances move towards the average, covariances towards zero.
+
+**How is $\delta$ chosen?** Ledoit and Wolf give a formula that uses only the data. It needs the **Frobenius norm** $\|A\|_F^2=\sum_i\sum_jA_{ij}^2$ (square every entry of the matrix and add: a "size" of a matrix; $\|S-\mu I\|_F$ is then the distance between two matrices). With centred data:
+$$d^2=\|S-\mu I\|_F^2,\qquad b^2=\frac1{T^2}\sum_{t=1}^T\big\|x_tx_t^\top-S\big\|_F^2,\qquad \delta=\frac{\min(b^2,d^2)}{d^2}.$$
+- $d^2$: how far $S$ is from the simple target (how spread out the entries are).
+- $b^2$: how noisy $S$ is (how much it would change from one sample to another).
+- $\delta$ grows when noise is large compared with the distance. It is **not tuned by us**: there is no number to adjust until the results look good, which fits the "frozen parameters" discipline of Section 14.
+
+(The code divides by $T$ rather than $T-1$ and returns $\delta$ together with the matrix: `ledoit_wolf` in `risk/covariance.py`.) $\hat\Sigma$ is always invertible: every eigenvalue is at least $\delta\mu>0$.
+
+**What it does in practice (honest numbers).** On the toy universe, averaged over 200 simulated histories: $\delta\approx0.012$ with $T=504$ days and $\delta\approx0.049$ with $T=126$ days. So with four funds and two years of data the shrinkage is **tiny**: it matters when the number of funds is large compared with the number of days, and here it is not. In the simulation it also did *not* reduce the spread of the weights (it shifted the average minimum-variance Bond weight from 87.6% to 81.2% at $T=126$ because of the bias). Practical conclusion: Ledoit–Wolf is a safe default with nothing to tune, mostly useful as protection for the methods that invert $\Sigma$; do not expect it to change the default method (risk budgeting) in a visible way. The actual $\delta$ can be printed from the code on any data set.
+
+**A weak point to know.** The target $\mu I$ treats a 5%-volatility bond fund like a 15%-volatility equity fund. With a small $\delta$ the effect is small; with a large $\delta$ it would distort the variances. A target that keeps each fund's own variance (constant correlation) would be more natural here.
+
+### 6.3 EWMA: giving recent days more weight
+
+EWMA (*exponentially weighted moving average*, the RiskMetrics method) gives day $T-k$ a weight proportional to $\lambda^k$, with $\lambda=0.94$ for daily data. The weights fall by 6% per day, so the **half-life** is $\ln0.5/\ln0.94\approx11$ days: a day 11 days ago counts half as much as today. The estimate follows the *current* level of volatility: after a calm month the matrix is calm, after a crash it jumps. The price is more noise (it effectively uses a few dozen days). EWMA is available for expert use; the site default is Ledoit–Wolf on the full training window (504 days).
+
+### 6.4 What to remember
+
+| Question | Answer |
+|---|---|
+| What is $\Sigma$? | The table of variances (diagonal) and covariances; $\Sigma_{ij}=\rho_{ij}\sigma_i\sigma_j$. |
+| Why not use $S$ directly? | It is noisy, and optimisers amplify noise. |
+| What does Ledoit–Wolf do? | Mixes $S$ with a simple target; the mix is computed from the data, no parameter to tune. |
+| How big is the effect here? | Small with few funds and two years of data ($\delta\approx0.01$). |
 
 ---
 
 ## 7. Portfolio risk and its decomposition
 
+### 7.0 Why portfolio risk is not an average
+
+If you hold 60% of a fund with volatility 15% and 40% of a fund with volatility 5%, you might expect $0.6\times15+0.4\times5=11\%$. That is only true if the two funds always move together ($\rho=1$). When they do not, **good days of one offset bad days of the other**, and the portfolio is calmer than the average. Same two funds, same weights, changing only the correlation:
+
+| Correlation | 1 | 0.2 | −0.5 |
+|---|---|---|---|
+| Portfolio volatility | 11.00% | 9.60% | 8.19% |
+
+This effect is called **diversification**. It is the main reason to hold several funds, and the matrix $\Sigma$ is what measures it.
+
 ### 7.1 Volatility
 
+With weights $w$ (a column of numbers summing to 1) the portfolio variance is
 $$\sigma_p^2=w^\top\Sigma w=\sum_i\sum_j w_iw_j\Sigma_{ij},\qquad \Sigma_{ij}=\rho_{ij}\sigma_i\sigma_j .$$
-Annual volatility is the daily value times $\sqrt{252}$ (valid if daily returns are uncorrelated through time, an approximation). For two assets,
+In words: take every pair of funds $(i,j)$ (including each fund with itself), multiply their weights by their covariance, and add. The pairs $(i,i)$ are the funds alone; the pairs $(i,j)$ with $i\neq j$ are the interactions and are the only place where correlation enters. Annual volatility is the daily value times $\sqrt{252}$ (an approximation, valid if daily returns are uncorrelated through time). For two funds,
 $$\sigma_p^2=w_1^2\sigma_1^2+w_2^2\sigma_2^2+2w_1w_2\rho\sigma_1\sigma_2\ \le\ (w_1\sigma_1+w_2\sigma_2)^2,$$
-with equality only if $\rho=1$: this inequality *is* diversification.
+with equality only if $\rho=1$: this inequality *is* diversification. Check with the numbers above ($w=(0.6,0.4)$, $\sigma=(15\%,5\%)$, $\rho=0.2$): $0.36\times0.0225+0.16\times0.0025+2\times0.24\times0.2\times0.0075=0.0081+0.0004+0.00072=0.00922$, and $\sqrt{0.00922}=9.60\%$.
 
 ### 7.2 Euler decomposition (contributions to risk)
 
-$\sigma_p(w)=\sqrt{w^\top\Sigma w}$ is **homogeneous of degree 1**: $\sigma_p(\lambda w)=\lambda\sigma_p(w)$. Euler's theorem for homogeneous functions then gives
+**The question.** Portfolio volatility is 9.60%. *Which fund is responsible for how much of it?* "60% of the money" does not mean "60% of the risk". We want numbers $RC_i$ such that $RC_1+RC_2=9.60\%$.
+
+**The idea in plain words.** For each fund ask: *if I add a tiny extra amount of this fund, how much does the portfolio volatility rise?* That rate is the fund's **marginal risk**. Multiply it by the amount you actually hold, and you get the fund's share of the risk. A beautiful property of volatility (it is *homogeneous of degree 1*: doubling all weights doubles the volatility, $\sigma_p(\lambda w)=\lambda\sigma_p(w)$) makes these shares add up **exactly** to the total (Euler's theorem):
 $$\sigma_p=\sum_i w_i\frac{\partial\sigma_p}{\partial w_i},\qquad \frac{\partial\sigma_p}{\partial w_i}=\frac{(\Sigma w)_i}{\sigma_p}.$$
-So the **risk contribution** and **risk share** of asset $i$ are
+So the **risk contribution** and the **risk share** of fund $i$ are
 $$RC_i=\frac{w_i(\Sigma w)_i}{\sigma_p},\qquad \sum_iRC_i=\sigma_p,\qquad s_i=\frac{RC_i}{\sigma_p}=\frac{w_i(\Sigma w)_i}{w^\top\Sigma w},\qquad\sum_i s_i=1 .$$
-The site's first screen plots $w_i$ (money) against $s_i$ (risk): they differ whenever assets differ in volatility or correlation. Example: weights $(1/3,2/3)$, volatilities $(10\%,5\%)$, $\rho=0$: $RC\propto w_i^2\sigma_i^2=(1/9)(0.01)=(4/9)(0.0025)=0.001111$ for both, so both assets carry 50% of the risk with one third and two thirds of the money.
+Here $(\Sigma w)_i$ is the $i$-th entry of the vector $\Sigma w$: it measures how much fund $i$ moves together with the whole portfolio.
+
+**Example 1 (the 60/40 portfolio above).** $RC=(8.81\%,\ 0.79\%)$, which add to 9.60%. The risk shares are **91.8% and 8.2%**: 60% of the money carries 92% of the risk. This is why a "60/40" portfolio is, in risk terms, almost an equity portfolio.
+
+**Example 2 (a case where money and risk differ the other way).** Weights $(1/3,2/3)$, volatilities $(10\%,5\%)$, $\rho=0$: $RC_i\propto w_i^2\sigma_i^2$: $(1/9)(0.01)=(4/9)(0.0025)=0.001111$ for both, so both funds carry 50% of the risk with one third and two thirds of the money.
+
+The site's first screen plots $w_i$ (money) against $s_i$ (risk) for exactly this reason: they differ whenever funds differ in volatility or correlation.
 
 ### 7.3 Effective number of risk bets
 
-$N_{\text{eff}}=1/\sum_i s_i^2$ (inverse Herfindahl of risk shares) is reported in the comparison: it is the number of equally risky positions that would give the same concentration.
+$N_{\text{eff}}=1/\sum_i s_i^2$ (the inverse of the sum of squared risk shares) says **how many equally risky positions** would give the same concentration of risk. If all $n$ risk shares are equal to $1/n$, $N_{\text{eff}}=n$; if one fund carries everything, $N_{\text{eff}}=1$. Examples: the 60/40 portfolio has shares $(0.918,0.082)$ and $N_{\text{eff}}=1.18$: two funds, but about one bet. In the toy universe, **equal weight (25% each) looks like four positions but has $N_{\text{eff}}=2.95$**, because the two equity funds carry 34% and 43% of the risk and the bond only 4%. It is reported in the comparison table.
 
 ---
 
 ## 8. The six allocation methods
 
-All return long-only weights summing to 1 on the *risky* ETFs, before volatility targeting.
+All six methods answer the same question: **given $\Sigma$ (and sometimes my preferences), what share of the money goes to each fund?** They return long-only weights (no negative weights) summing to 1 on the *risky* ETFs, **before** volatility targeting (Section 9).
+
+### 8.0 The six methods side by side, on the toy universe
+
+| Method | One-line idea | World | EM | Bond | Gold | Volatility | Risk share (W / EM / B / G) |
+|---|---|---|---|---|---|---|---|
+| Equal weight | the same money in each | 25.0% | 25.0% | 25.0% | 25.0% | 9.13% | 34 / 43 / 4 / 18 |
+| Inverse volatility | less money to the more volatile | 16.9% | 14.1% | 50.8% | 18.2% | 6.58% | 29 / 30 / 21 / 20 |
+| Risk parity | the same risk from each | 14.9% | 12.1% | 53.5% | 19.5% | 6.26% | 25 / 25 / 25 / 25 |
+| Risk budgeting (default) | the risk I choose (here 48/12/28/12) | 24.7% | 5.7% | 57.3% | 12.4% | 6.14% | 48 / 12 / 28 / 12 |
+| Minimum variance | the calmest possible portfolio | 7.1% | 0.0% | 87.7% | 5.2% | 4.81% | 7 / 0 / 88 / 5 |
+| Hierarchical risk parity | split the weight down a tree of similar funds | 5.6% | 3.9% | 80.2% | 10.2% | 4.92% | 7 / 6 / 74 / 14 |
+
+(Toy numbers, computed with the project functions. Note how different the answers are: *the methods do not agree because they do not answer the same question.* There is no "right" row.)
+
+| Method | Needs correlations? | Inverts $\Sigma$? | Lets me set class budgets? |
+|---|---|---|---|
+| Equal weight | no | no | no |
+| Inverse volatility | no | no | no |
+| Risk parity | yes | no (iterative) | no |
+| Risk budgeting | yes | no (iterative) | **yes** |
+| Minimum variance | yes | yes (fragile) | no (only caps) |
+| HRP | yes (distances) | no | no |
 
 ### 8.1 Equal weight
-$w_i=1/n$. No estimation, hence no estimation error; risk is dominated by the most volatile assets.
+
+$w_i=1/n$. In plain words: split the money evenly. There is **nothing to estimate**, hence no estimation error, and it is hard to beat in practice for that reason. The weakness is that money is not risk: in the toy universe the bond fund holds 25% of the money and only 4% of the risk, while the two equity funds carry 77% of the risk.
 
 ### 8.2 Inverse volatility
+
 $$w_i=\frac{1/\sigma_i}{\sum_j1/\sigma_j}.$$
-It equalises $w_i\sigma_i$. It equals risk parity only when all pairwise correlations are the same constant $\rho$: then $(\Sigma w)_i=\sigma_i\big[(1-\rho)w_i\sigma_i+\rho\sum_jw_j\sigma_j\big]$, and with $w_i\sigma_i=c$ for all $i$ we get $w_i(\Sigma w)_i=\sigma_iw_i\big[(1-\rho)c+\rho nc\big]=c^2\,[(1-\rho)+\rho n]$, equal for all $i$.
+In plain words: the more a fund moves, the less money it gets, in exact proportion. It equalises the quantity $w_i\sigma_i$ (the "stand-alone risk" of each position). Toy universe: the bond ($\sigma=5\%$) gets $1/0.05=20$ against $1/0.15=6.7$ for World, so after normalising 50.8% against 16.9%.
+
+It ignores correlations. That is why the risk shares in the table are close to equal but not equal (World and EM, being correlated at 0.8, together carry 59%). It equals risk parity only when all pairwise correlations are the same constant $\rho$: then $(\Sigma w)_i=\sigma_i\big[(1-\rho)w_i\sigma_i+\rho\sum_jw_j\sigma_j\big]$, and with $w_i\sigma_i=c$ for all $i$ we get $w_i(\Sigma w)_i=\sigma_iw_i\big[(1-\rho)c+\rho nc\big]=c^2\,[(1-\rho)+\rho n]$, equal for all $i$.
 
 ### 8.3 Risk budgeting (default) and risk parity
 
-Choose target risk shares $b_i>0$, $\sum_ib_i=1$. We want $s_i=b_i$, i.e. $w_i(\Sigma w)_i=b_i\,w^\top\Sigma w$. Spinu (2013) shows this is the first-order condition of a convex problem:
+**The idea in plain words.** Instead of deciding how much *money* each fund gets, decide how much *risk* each one may carry, then let the computer find the money that produces exactly that risk. The target risk shares $b_i$ are called the **risk budget** ($b_i>0$, $\sum_ib_i=1$). **Risk parity** is the special case where every fund gets the same budget $b_i=1/n$; the project default is a budget **per asset class** (equity 60%, bond 28%, real assets 12%).
+
+**A two-fund example with an exact answer.** Funds A ($\sigma=10\%$) and B ($\sigma=5\%$), uncorrelated. With $\rho=0$ the risk share of a fund is proportional to $w_i^2\sigma_i^2$, so asking for budgets $(60\%,40\%)$ needs $w_i\sigma_i\propto\sqrt{b_i}$, i.e. $w_A\propto\sqrt{0.6}/0.10=7.75$ and $w_B\propto\sqrt{0.4}/0.05=12.65$. After normalising: **$w_A=38.0\%$, $w_B=62.0\%$**, and the risk shares come out at exactly 60.0% and 40.0%. With more funds and real correlations there is no closed formula, so we solve a numerical problem.
+
+**The mathematics.** We want $s_i=b_i$, i.e. $w_i(\Sigma w)_i=b_i\,w^\top\Sigma w$. Spinu (2013) shows that this is the first-order condition of a convex problem:
 $$\min_{w>0}\ f(w)=\tfrac12\,w^\top\Sigma w-\sum_ib_i\ln w_i .$$
 
-**Derivation.** $\nabla f=\Sigma w-b/w$ (division element-wise). Setting $\nabla f=0$:
+*How to read $f$.* The first term is half the variance: it pushes all weights down. The second term, $-b_i\ln w_i$, becomes huge if a weight gets close to zero and is bigger for funds with a bigger budget: it **prevents any weight from vanishing, in proportion to its budget**. The balance between "less variance" and "keep every fund in proportion to its budget" is reached exactly when each fund carries its budget.
+
+**Derivation.** $\nabla f=\Sigma w-b/w$ (division element by element). Setting $\nabla f=0$:
 $$\Sigma w=\frac bw\ \Longleftrightarrow\ w_i(\Sigma w)_i=b_i\ \ \forall i.$$
-Multiplying by $w_i$ and summing gives $w^\top\Sigma w=\sum_ib_i=1$, so the solution has variance 1 and $s_i=b_i/1=b_i$ exactly. Rescaling $w\leftarrow w/\sum_jw_j$ keeps all risk shares (they are scale invariant) and gives weights summing to 1.
+Multiplying by $w_i$ and summing gives $w^\top\Sigma w=\sum_ib_i=1$, so the solution has variance 1 and $s_i=b_i/1=b_i$ exactly. Rescaling $w\leftarrow w/\sum_jw_j$ keeps all risk shares (they do not depend on the scale) and gives weights summing to 1.
 
-**Convexity and uniqueness.** The Hessian is $\nabla^2f=\Sigma+\operatorname{diag}(b_i/w_i^2)$; $\Sigma\succeq0$ and the diagonal is strictly positive, so $\nabla^2f\succ0$ on $w>0$. A strictly convex function has at most one stationary point; since $f\to+\infty$ as any $w_i\to0^+$ (the $-\ln$ term) and as $\|w\|\to\infty$ (the quadratic), a minimiser exists. Hence **the solution exists, is unique, and is long-only automatically.** The code uses L-BFGS-B with the analytic gradient.
+**Convexity and uniqueness.** The Hessian (matrix of second derivatives) is $\nabla^2f=\Sigma+\operatorname{diag}(b_i/w_i^2)$; $\Sigma\succeq0$ and the diagonal is strictly positive, so $\nabla^2f\succ0$ on $w>0$. A strictly convex function has at most one stationary point; since $f\to+\infty$ as any $w_i\to0^+$ (the $-\ln$ term) and as $\|w\|\to\infty$ (the quadratic), a minimiser exists. Hence **the solution exists, is unique, and is long-only automatically.** The code uses L-BFGS-B (a standard optimiser) with the analytic gradient.
 
-**Risk parity** is the case $b_i=1/n$ (equal risk contribution).
+**Class budgets, with numbers.** The budget is set per *class* ($B_{\text{equity}},B_{\text{bond}},B_{\text{real}}$) and split inside the class: with $m$ ETFs in a class, the first (most representative) takes $(1-s)B_{\text{class}}$ and each other takes $sB_{\text{class}}/(m-1)$ (`secondary_share` $s$: 0.2 for equity, 0.3 for bond). With the project budgets: equity $0.60$ splits into $0.80\times0.60=48\%$ and $0.20\times0.60=12\%$; bond $0.28$ splits into $0.70\times0.28=19.6\%$ and $0.30\times0.28=8.4\%$; real $12\%$. They add up to 100%. A class with no eligible ETF is dropped and the remaining budgets are rescaled to sum to 1.
 
-**Class budgets.** Budgets are set per *class* ($B_{\text{equity}},B_{\text{bond}},B_{\text{real}}$) and split inside the class: with $m$ ETFs in a class, the first (most representative) takes $(1-s)B_{\text{class}}$ and each other takes $sB_{\text{class}}/(m-1)$ (`secondary_share` $s$: 0.2 equity, 0.3 bond). A class with no eligible ETF is dropped and the remaining budgets are rescaled to sum to 1.
+On the toy universe with budgets $(48,12,28,12)$ the solution is **World 24.7%, EM 5.7%, Bond 57.3%, Gold 12.4%**, with risk shares exactly $(48,12,28,12)$ and volatility 6.14%. Notice: EM holds 5.7% of the money and carries 12% of the risk.
 
 ### 8.4 Minimum variance
+
+**In plain words.** Find the weights that give the **lowest possible volatility**, with no opinion about anything else. The question it answers is: *what is the calmest portfolio I can build from these funds?*
 $$\min_w\ w^\top\Sigma w\quad\text{s.t.}\ \mathbf 1^\top w=1,\ \ 0\le w_i\le c .$$
-Without inequality constraints the Lagrangian $\mathcal L=w^\top\Sigma w-\lambda(\mathbf 1^\top w-1)$ gives $2\Sigma w=\lambda\mathbf 1$, so
+(The constraints: weights sum to 1, none negative, none above the cap $c$.) Without the inequality constraints the Lagrangian $\mathcal L=w^\top\Sigma w-\lambda(\mathbf 1^\top w-1)$ gives $2\Sigma w=\lambda\mathbf 1$, so
 $$w=\frac{\Sigma^{-1}\mathbf 1}{\mathbf 1^\top\Sigma^{-1}\mathbf 1}.$$
-With the constraints it is solved numerically (SLSQP). It inverts $\Sigma$: a relative error $\varepsilon$ in $\Sigma$ becomes an error of order $\kappa(\Sigma)\varepsilon$ in $w$, where $\kappa$ is the condition number. This is why minimum-variance weights are unstable and tend to sit at the caps on the calmest assets.
+With the constraints it is solved numerically (SLSQP). On the toy universe the result is **World 7.1%, EM 0%, Bond 87.7%, Gold 5.2%** with the lowest volatility of all methods (4.81%): the bond fund is by far the calmest, so it takes almost everything.
+
+**Why it is fragile.** The formula contains $\Sigma^{-1}$ (the inverse matrix). A relative error $\varepsilon$ in $\Sigma$ becomes an error of order $\kappa(\Sigma)\varepsilon$ in $w$, where $\kappa$ is the **condition number** (the ratio of the largest to the smallest eigenvalue: it measures how nearly singular the matrix is). Funds that are almost copies of each other make $\kappa$ large. In the simulation of Section 6.1 its weights moved about twice as much as the risk-budgeting weights. Two further honest remarks: the method uses no expected return, so it happily puts everything in the lowest-risk fund; and it does not respect class budgets (only the cap $c$ limits it).
 
 ### 8.5 Hierarchical Risk Parity (López de Prado 2016)
 
-1. Distance $d_{ij}=\sqrt{\tfrac12(1-\rho_{ij})}$ (a proper metric).
-2. Single-linkage clustering and quasi-diagonalisation (reordering assets so that similar ones are adjacent).
-3. Recursive bisection: for a cluster split into halves $L,R$, compute inverse-variance weights *inside* each half, $\tilde w_L\propto 1/\operatorname{diag}(\Sigma_{LL})$, the half's variance $V_L=\tilde w_L^\top\Sigma_{LL}\tilde w_L$, and
+**The idea in plain words.** Draw a *family tree* of the funds, where funds that move together sit on the same branch, and then divide the weight by walking down the tree: first between big branches, then inside each branch. At every split, the *calmer* side gets more. It never inverts $\Sigma$, which is why it is more stable than minimum variance.
+
+**The three steps.**
+1. *Distance* between funds: $d_{ij}=\sqrt{\tfrac12(1-\rho_{ij})}$ (a proper metric): 0 for twins ($\rho=1$), about 0.71 for unrelated funds, 1 for opposites.
+2. *Cluster and reorder.* Single-linkage clustering (the distance between two groups is the distance between their closest members) joins the closest funds first; then the funds are listed in the order of the tree so that similar ones are adjacent (*quasi-diagonalisation*).
+3. *Recursive bisection.* Cut the list into two halves $L$ and $R$. Inside each half compute inverse-variance weights $\tilde w_L\propto 1/\operatorname{diag}(\Sigma_{LL})$ and the half's variance $V_L=\tilde w_L^\top\Sigma_{LL}\tilde w_L$ (same for $R$). Then
 $$\alpha=1-\frac{V_L}{V_L+V_R},\qquad w_L\leftarrow\alpha\,w_L,\quad w_R\leftarrow(1-\alpha)\,w_R .$$
-The calmer half receives more. No matrix inversion is required, so HRP is more stable than minimum variance; it does not control the risk of each *class*.
+Repeat inside each half until one fund remains.
+
+**Worked example, toy universe.** Distances: World–EM $0.316$ (very close), Bond–Gold $0.632$, and $0.67$–$0.69$ between the equity and the other funds. The tree joins World with EM first, then Bond with Gold, then the two pairs. The order is World, EM, Bond, Gold.
+- First cut: $L=\{$World, EM$\}$ with $V_L=0.02373$; $R=\{$Bond, Gold$\}$ with $V_R=0.0025$. So $\alpha=1-0.02373/(0.02373+0.0025)=0.095$: the equity pair receives **9.5%** and the bond–gold pair **90.5%**.
+- Inside $L$: variances $0.0225$ and $0.0324$ give $\alpha=0.59$: World $=0.59\times9.5\%=5.6\%$, EM $=3.9\%$.
+- Inside $R$: variances $0.0025$ and $0.0196$ give $\alpha=0.887$: Bond $=0.887\times90.5\%=80.2\%$, Gold $=10.2\%$.
+
+This matches the code output exactly.
+
+**Honest limits.** HRP does not control the risk of each *class* (here it gave the bond fund 74% of the risk, far from any 28% budget), and with only 4–6 funds the tree is shallow, so its advantage over simpler methods is small. Its advantages in the original paper come mostly from simulations; I use it as a stable alternative to compare against, not as a better method.
 
 ### 8.6 Why the methods are compared only against noise
 
-The comparison table reports each method's volatility, historical VaR/ES, drawdown, risk concentration, turnover against the chosen one, and a **noise band** (Section 13.5). The method is never chosen from this table (Section 13.6).
+The comparison table reports each method's volatility, historical VaR/ES, drawdown, risk concentration, turnover against the chosen one, and a **noise band** (Section 13.5). The method is never chosen from this table (Section 13.6): choosing the best-looking row on the same past data would be data snooping.
+
+Which question does each method answer?
+
+| If you care about… | …the method that fits |
+|---|---|
+| no estimation at all | equal weight |
+| volatilities only | inverse volatility |
+| every fund carrying the same risk | risk parity |
+| a risk allocation you decided in advance (IPS) | **risk budgeting (default)** |
+| the lowest possible volatility | minimum variance |
+| stability with many similar funds | HRP |
 
 ---
 
 ## 9. Reaching the target volatility
+
+### 9.0 Two dials, in plain words
+
+The methods of Section 8 give weights that sum to 1, but nothing says that the resulting portfolio has the volatility the investor asked for. Two dials fix this, always using $\Sigma$ only (never returns):
+1. the **equity risk budget** $b_{\text{eq}}$: how much of the risk comes from the equity class (more equity risk, more volatility);
+2. the **cash-like mix** $k$: how much of the portfolio sits in the risky funds and how much in the cash-like ETF (less $k$, less volatility). No leverage: $k\le1$.
 
 ### 9.1 Equity risk budget solved per profile (decision 58)
 
@@ -268,17 +421,34 @@ The planned budget is $B_{\text{equity}}=0.60$ with bond:real kept in proportion
 $$b_{\text{bond}}=0.7(1-b_{\text{eq}}),\qquad b_{\text{real}}=0.3(1-b_{\text{eq}}).$$
 If $\sigma_p(0.60)\ge\sigma^*$ it stays at 0.60. Otherwise it uses **bisection**: the function $b_{\text{eq}}\mapsto\sigma_p$ is increasing in practice (more risk assigned to the most volatile class, within caps), so the interval $[lo,hi]$ is halved until the volatility matches. The status is `planned`, `solved` or `unreachable`; an unreachable target is reported and never forced (no leverage). Only covariances are used, never returns: this step cannot be tuned on performance.
 
+**Bisection in plain words.** It is the "higher or lower" guessing game. Guess the middle of the interval; if the volatility is too low, the answer must be above the guess; if too high, below; repeat. Each guess halves the uncertainty, so a few dozen guesses give an accurate answer.
+
+**Example, toy universe, target 7.5%.** With the planned budget 0.60 the volatility is 6.14%, too low. Volatility as a function of the equity budget: 0.60 → 6.14%, 0.70 → 6.64%, 0.80 → 7.41%, 0.90 → 8.81%, 0.95 → 10.22%. Bisection on $[0.6,\,0.999]$:
+
+| Step | Guess $b_{\text{eq}}$ | Volatility | Decision |
+|---|---|---|---|
+| 1 | 0.7995 | 7.41% | too low, go up |
+| 2 | 0.8992 | 8.80% | too high, go down |
+| 3 | 0.8494 | 7.98% | too high, go down |
+| 4 | 0.8244 | 7.67% | too high, go down |
+| … | … | … | … |
+| final | **0.809** | **7.50%** | stop |
+
+The final weights are World 35.6%, EM 8.3%, Bond 46.1%, Gold 10.1%. The class risk shares are 80.9% equity, 13.4% bond and 5.7% real.
+
 ### 9.2 Mixing with the cash-like ETF
+
+**In plain words.** The cash-like ETF has almost zero volatility. If the risky portfolio has volatility $\sigma_r$ and we want $\sigma^*<\sigma_r$, put a fraction $k$ in the risky funds and $1-k$ in the cash-like ETF. As a first approximation, $k\approx\sigma^*/\sigma_r$. Example: risky portfolio 12%, target 7.5%: $k\approx0.625$, i.e. 62.5% risky and 37.5% cash-like. If the risky portfolio is already below the target, $k$ cannot exceed 1 (no leverage) and the status says the target is not reachable.
 
 Let $w_r$ be the risky weights (summing to 1) and $e_c$ the unit vector of the cash-like ETF. For $k\in[0,1]$:
 $$w(k)=k\,w_r+(1-k)\,e_c,\qquad \sigma^2(k)=k^2\sigma_r^2+2k(1-k)\,c_{rc}+(1-k)^2\sigma_c^2,$$
-with $\sigma_r^2=w_r^\top\Sigma w_r$, $c_{rc}=w_r^\top\Sigma e_c$, $\sigma_c^2=\Sigma_{cc}$. The condition $\sigma(k)=\sigma^*$ is a quadratic in $k$. The code takes
+with $\sigma_r^2=w_r^\top\Sigma w_r$, $c_{rc}=w_r^\top\Sigma e_c$, $\sigma_c^2=\Sigma_{cc}$ (the exact formula keeps the small volatility of the cash-like fund). The condition $\sigma(k)=\sigma^*$ is a quadratic in $k$. The code takes
 $$k^\star=\max\{k\in[0,1]:\sigma(k)\le\sigma^*\}$$
 on a grid of 1001 values with the exact covariance. If $\sigma(1)<\sigma^*$ then the target is **not reachable without leverage** (status `below_target`).
 
 ### 9.3 Caps
 
-Caps (ETF cap, equity cap) are applied afterwards; excess weight goes to the cash-like ETF, so risk can only decrease. If volatility then falls short of the target, the status says so.
+Caps (the ETF cap and the equity cap) limit the weight of a single fund and of the whole equity class. They are applied afterwards; the excess weight goes to the cash-like ETF, so risk can only decrease. Example: with a 40% cap and a bond fund weight of 46.1%, the 6.1 points above the cap move to the cash-like ETF. If volatility then falls short of the target, the status says so: the cap is a hard rule and wins over the target.
 
 ---
 
