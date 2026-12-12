@@ -123,7 +123,7 @@
     let control;
     if (q.type === "choice") {
       control = h("div", { class: "choices", role: "radiogroup", "aria-labelledby": id + "-l" },
-        ...q.options.map((o, i) => h("label", { class: "choice" }, h("input", { type: "radio", name: q.id, value: o.id, id: i === 0 ? id : null }), " ", o.text)));
+        ...q.options.map((o, i) => h("label", { class: "choice" }, h("input", { type: "radio", name: q.id, value: o.id, id: i === 0 ? id : null, checked: q.default === o.id }), " ", o.text)));
       label.id = id + "-l"; label.removeAttribute("for");
     } else if (q.type === "boolean") {
       control = h("div", { class: "choices", role: "radiogroup", "aria-labelledby": id + "-l" },
@@ -136,15 +136,29 @@
         b.suffix ? h("span", {}, b.suffix) : (q.unit === "years" ? h("span", {}, state.lang === "it" ? "anni" : "years") : null),
         h("span", { class: "muted" }, t("range_hint") + " " + b.min + " - " + b.max));
     }
-    return h("div", { class: "card q", "data-q": q.id },
+    return h("div", { class: "card q", "data-q": q.id, "data-showif": q.show_if ? JSON.stringify(q.show_if) : null },
       h("div", { class: "row between" }, label, infoButton(q.id, q.text)),
       q.help ? h("p", { class: "muted" }, q.help) : null,
       q.explain ? h("div", { class: "why-ask", "data-explain": q.id }, h("strong", {}, t("why_ask") + " "), q.explain) : null, control, h("div", { class: "error", id: id + "-e", role: "alert", hidden: true }));
   }
 
+  /* a question with show_if (e.g. the currency-risk question) is shown only when the answers it depends on match */
+  function isShown(q) {
+    if (!q.show_if) return true;
+    return Object.entries(q.show_if).every(([dep, ok]) => { const c = document.querySelector('input[name="' + dep + '"]:checked'); return !!c && ok.includes(c.value); });
+  }
+  function applyShowIf() {
+    for (const q of state.questionnaire.questions) {
+      if (!q.show_if) continue;
+      const card = document.querySelector('[data-q="' + q.id + '"]');
+      if (card) card.hidden = !isShown(q);
+    }
+  }
+
   function readValues() {
     const v = {};
     for (const q of state.questionnaire.questions) {
+      if (!isShown(q)) continue;
       if (q.type === "choice" || q.type === "boolean") {
         const c = document.querySelector('input[name="' + q.id + '"]:checked');
         if (c) v[q.id] = q.type === "boolean" ? c.value === "true" : c.value;
@@ -169,6 +183,9 @@
       state.questionnaire = await api.questionnaire();
     } catch (e) { return formError(e.message); }
     $("questions").replaceChildren(...state.questionnaire.questions.map(fieldFor));
+    state.formKey = level + "/" + state.lang;
+    $("questions").addEventListener("change", applyShowIf);
+    applyShowIf();
     $("submit").hidden = false;
     renderMethods();
     formError(null);
@@ -229,8 +246,9 @@
       const first = await call("/v1/questionnaire?level=" + (state.level || "beginner") + "&language=" + state.lang);
       renderLevels(first.levels);
       if (state.level) { const keep = state.level; state.questionnaire = first; if (keep !== first.level) await chooseLevel(keep); else { state.questionnaire = first; } }
-      if (state.level) { const q = await api.questionnaire(); state.questionnaire = q; $("questions").replaceChildren(...q.questions.map(fieldFor)); }
-      else { $("questions").replaceChildren(); }
+      /* going back from a result keeps the answers: the questions are drawn again only for another level or language */
+      if (!state.level) { $("questions").replaceChildren(); }
+      else if (state.formKey !== state.level + "/" + state.lang) { const q = await api.questionnaire(); state.questionnaire = q; $("questions").replaceChildren(...q.questions.map(fieldFor)); state.formKey = state.level + "/" + state.lang; applyShowIf(); }
       $("submit").hidden = !state.level;
     } catch (e) { formError(e.message); }
     renderMethods();

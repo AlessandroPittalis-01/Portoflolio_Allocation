@@ -254,16 +254,17 @@ class TestBrowser(unittest.TestCase):
     def test_every_question_explains_itself_on_screen_at_every_level(self):
         page = self.open()
         page.click("#start")
-        expected = {"beginner": 6, "intermediate": 7, "expert": 10}
+        expected = {"beginner": 8, "intermediate": 9, "expert": 12}      # with the currency question and the (conditional) currency-risk question
         for level, n in expected.items():
             page.check(f"#level-{level}")
-            page.wait_for_selector(f"#questions .q:nth-child({n})")
+            page.wait_for_selector(f"#questions .q:nth-child({n})", state="attached")
             self.assertEqual(page.locator("#questions .q").count(), n)
             self.assertEqual(page.locator("#questions .why-ask").count(), n)          # visible, not hidden behind a click
-            for box in page.locator("#questions .why-ask").all():
+            self.assertTrue(page.locator("[data-q=fx_hedge]").is_hidden())            # asked only when the currency is not EUR
+            for box in page.locator("#questions .q:not([hidden]) .why-ask").all():
                 self.assertTrue(box.is_visible())
                 self.assertGreater(len(box.inner_text()), 60)
-        self.assertEqual(page.locator("[data-q=fx_tolerance], [data-q=base_currency]").count(), 0)      # all numbers are in EUR
+        self.assertEqual(page.locator("[data-q=fx_tolerance]").count(), 0)
         self.assertEqual(self.errors, [])
 
     def _result_for_beginner(self, page):
@@ -385,10 +386,36 @@ class TestBrowser(unittest.TestCase):
         self.assertEqual(page.input_value("#method"), "equal_weight")
         self.assertEqual(self.errors, [])
 
-    def test_numbers_are_in_eur_with_no_currency_question_or_limit(self):
+    def test_currency_question_defaults_to_eur_and_the_hedge_question_appears_only_for_other_currencies(self):
         page = self.open()
         self.answer_beginner(page)
-        self.assertEqual(page.locator("input[name=base_currency]").count(), 0)
+        self.assertTrue(page.is_checked("input[name=base_currency][value=eur]"))             # default: EUR
+        self.assertTrue(page.locator("[data-q=fx_hedge]").is_hidden())
+        page.check("input[name=base_currency][value=pln]")
+        self.assertTrue(page.locator("[data-q=fx_hedge]").is_visible())
+        self.assertTrue(page.is_checked("input[name=fx_hedge][value=keep]"))
+        page.check("input[name=base_currency][value=eur]")
+        self.assertTrue(page.locator("[data-q=fx_hedge]").is_hidden())
+
+    def test_pln_with_and_without_the_currency_hedge(self):
+        page = self.open()
+        self.answer_beginner(page)
+        page.check("input[name=base_currency][value=pln]")
+        page.click("#submit")
+        page.wait_for_selector("#weights-total")
+        self.assertIn("PLN", page.inner_text("#view-result"))
+        self.assertGreaterEqual(page.locator("tr[data-basis=fx_share]").count(), 1)            # the currency limit is there
+        self.assertNotIn("hedge", page.inner_text("#warnings").lower())
+        page.click("#back")
+        page.check("input[name=fx_hedge][value=remove]")
+        page.click("#submit")
+        page.wait_for_selector("#warnings:has-text('hedge')")
+        self.assertIn("model, not a product", page.inner_text("#warnings"))
+        self.assertEqual(self.errors, [])
+
+    def test_numbers_are_in_eur_by_default_and_have_no_currency_limit(self):
+        page = self.open()
+        self.answer_beginner(page)
         page.click("#submit")
         page.wait_for_selector("#limit-basis")
         self.assertEqual(page.locator("#limit-basis tbody tr").count(), 6)

@@ -208,3 +208,9 @@ Playwright (landing, three levels, validation, info buttons, language switch, to
 - Charts are hand-made SVG (`static/charts.js`, no library, no innerHTML), colours come from CSS variables (dark mode), every chart has an `aria-label` with its main numbers and a hover readout.
 - Formulas: LaTeX in the YAML files (`$...$` inside texts, whole lines in `formulas` lists), rendered by KaTeX 0.19.1 (MIT, copy in `static/vendor/katex/`) with `output: "mathml"`, so no CSS, no fonts and no inline style are needed. If KaTeX fails to load, the LaTeX source is shown as text.
 - Mobile layout: known to be rough on phones (tables, wide charts); postponed to "day 2".
+
+## v0.15 - currency and currency-risk questions
+
+- Two optional questions in every level: `base_currency` (preselected EUR) and `fx_hedge` (preselected "keep"). A question can carry `show_if: {question: [options]}` in questionnaire.yaml; the API passes it through and the page hides the card (and leaves it out of the request) until the condition holds. Questionnaire sizes are now 8 / 9 / 12 including the conditional one.
+- The server reads the currency from the answer; `options.currency` stays as the default for API users.
+- `fx_hedge = remove`: `base_returns(data, currency, hedge=True)` applies `hedged_pln_returns` with the ratios and cost of the `site` block of `config/fx_hedge.yaml`. Allocation, limits, comparison, check and backtest all use the hedged series.

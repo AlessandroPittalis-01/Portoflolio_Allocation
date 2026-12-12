@@ -97,8 +97,8 @@ def _check(raw: dict) -> None:
                 raise ValueError(f"questionnaire.yaml: question '{qid}' needs at least 2 options with different ids")
             for o in opts:
                 need_langs(o["text"], f"questions.{qid}.options.{o['id']}.text")
-                if "rank" not in o and "fx_cap" not in o and "ccy" not in o:
-                    raise ValueError(f"questionnaire.yaml: option '{o['id']}' of '{qid}' needs a rank, an fx_cap or a ccy")
+                if "rank" not in o and "fx_cap" not in o and "ccy" not in o and "hedge" not in o:
+                    raise ValueError(f"questionnaire.yaml: option '{o['id']}' of '{qid}' needs a rank, an fx_cap, a ccy or a hedge flag")
                 if "rank" in o and o["rank"] not in range(len(raw["rank_profiles"])):
                     raise ValueError(f"questionnaire.yaml: option '{o['id']}' of '{qid}' needs a rank in 0..{len(raw['rank_profiles']) - 1}")
                 if "fx_cap" in o and not 0 < o["fx_cap"] < 1:
@@ -125,7 +125,8 @@ def describe(q: Questionnaire, level: str, lang: str) -> dict:
         item = {"id": qid, "type": spec["type"], "required": bool(spec.get("required", True)), "text": q.text(spec["text"], lang),
                 "help": q.text(spec["help"], lang) if "help" in spec else None,
                 "explain": q.text(spec["explain_expert"] if level == "expert" and "explain_expert" in spec else spec["explain"], lang), "unit": spec.get("unit"),
-                "min": spec.get("min"), "max": spec.get("max"), "options": None}
+                "min": spec.get("min"), "max": spec.get("max"), "options": None,
+                "default": spec.get("default"), "show_if": spec.get("show_if")}
         if spec["type"] == "choice":
             item["options"] = [{"id": o["id"], "text": q.text(o["text"], lang)} for o in spec["options"]]
         out.append(item)

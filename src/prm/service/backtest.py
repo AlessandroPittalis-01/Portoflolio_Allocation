@@ -63,7 +63,7 @@ def run_backtest(ctx: ServiceContext, request: AllocateRequest) -> dict:
     answers = validate_answers(q, request.level, request.answers, lang)
     mapped = map_answers(q, request.level, answers, ctx.anchors, request.options.currency)
     profile, method = mapped.profile, request.options.method
-    currency, base, _ = base_returns(data, mapped.currency)
+    currency, base, _ = base_returns(data, mapped.currency, mapped.hedge)
     bt = load_backtest()
     bt = replace(bt, methods=tuple(METHODS))
     try:

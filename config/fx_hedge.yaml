@@ -17,3 +17,10 @@ scenarios:
   bonds_full:      {equity: 0.0, bond: 1.0, real: 0.0}
   bonds_eq_half:   {equity: 0.5, bond: 1.0, real: 0.0}
   all_full:        {equity: 1.0, bond: 1.0, real: 1.0}
+
+# Used by the WEB SITE when the visitor asks to remove the currency risk (IPS decision 60). [ASSUMPTION]
+# Hedge ratio by class, and the carry assumed in the daily hedge return. Carry 0 is the cautious choice: the real interest
+# differential changes sign with the currency and the period, so the model charges only the cost (cost_annual above).
+site:
+  ratios: {equity: 1.0, bond: 1.0, real: 1.0}
+  carry_annual: 0.0

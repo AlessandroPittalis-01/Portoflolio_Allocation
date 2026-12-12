@@ -92,6 +92,64 @@ topics:
       it:
       - La conversione da VaR a volatilità assume rendimenti normali e sottostima il rischio di coda
       - Il rapporto drawdown/volatilità (1,8) è una regola pratica, non una stima
+  base_currency:
+    category: questionnaire
+    title:
+      en: Currency of your money
+      it: Valuta dei tuoi soldi
+    what:
+      en: Asks in which currency you spend or measure this money (optional, EUR if skipped). With EUR the risk numbers are in EUR and there is no currency limit. With PLN or USD the exchange-rate swings are counted and limited.
+      it: Chiede in quale valuta spendi o misuri questi soldi (facoltativa, EUR se salti). Con EUR i numeri di rischio sono in EUR e non c'è limite sul cambio. Con PLN o USD le oscillazioni di cambio sono contate e limitate.
+    pros:
+      en:
+      - Numbers are in the currency you really use
+      - Removes a risk that does not exist for you when you choose EUR
+      it:
+      - I numeri sono nella valuta che usi davvero
+      - Toglie un rischio che per te non esiste se scegli EUR
+    assumptions:
+      en:
+      - The ETFs are quoted in EUR
+      - You do not plan to convert the money to another currency soon
+      it:
+      - Gli ETF sono quotati in EUR
+      - Non pensi di convertire a breve i soldi in un'altra valuta
+    cons:
+      en:
+      - It is the currency of spending, not a forecast of exchange rates
+      - A different choice changes the numbers, so compare only within one currency
+      it:
+      - È la valuta di spesa, non una previsione dei cambi
+      - Una scelta diversa cambia i numeri, quindi confronta solo nella stessa valuta
+  fx_hedge:
+    category: questionnaire
+    title:
+      en: Remove the currency risk?
+      it: Eliminare il rischio di cambio?
+    what:
+      en: Asked only when your currency is not EUR. 'Remove' computes the numbers as if the exchange-rate risk of the ETFs (shares, bonds, gold) were hedged, with an assumed yearly cost; the cash-like ETF stays unhedged. 'Keep' leaves the swings in.
+      it: Si chiede solo se la tua valuta non è l'EUR. 'Elimina' calcola i numeri come se il rischio di cambio degli ETF (azioni, obbligazioni, oro) fosse coperto, con un costo annuo assunto; l'ETF monetario resta non coperto. 'Tieni' lascia dentro le oscillazioni.
+    pros:
+      en:
+      - The result depends on the assets, not on the exchange rate
+      - The currency limit is no longer a problem
+      it:
+      - Il risultato dipende dagli asset, non dal cambio
+      - Il limite sul cambio non è più un problema
+    assumptions:
+      en:
+      - Hedge ratio 100% for shares, bonds and real assets; the cost per year is assumed (config/fx_hedge.yaml); the interest differential is not credited
+      - The hedge follows the position value every day
+      it:
+      - Copertura al 100% per azioni, obbligazioni e beni reali; il costo annuo è assunto (config/fx_hedge.yaml); il differenziale di interesse non è accreditato
+      - La copertura segue ogni giorno il valore della posizione
+    cons:
+      en:
+      - It is a model, not a product; real hedges have margins, taxes and tracking differences, and hedged ETFs for your currency may not exist
+      - It removes the EUR/currency risk, not the dollar risk inside gold or global equities
+      it:
+      - È un modello, non un prodotto; le coperture vere hanno margini, tasse e scarti di replica, e ETF coperti per la tua valuta potrebbero non esistere
+      - Toglie il rischio EUR/valuta, non il rischio dollaro dentro oro o azioni globali
   horizon_years:
     category: questionnaire
     title:

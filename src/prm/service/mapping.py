@@ -18,6 +18,8 @@ from prm.config import Profile
 from prm.config import _validate as validate_profile
 from prm.service.questionnaire import Questionnaire
 
+from prm.fx.hedge import hedge_site
+
 Note = tuple[str, dict]          # (message code, parameters); rendered later in the user's language
 
 
@@ -29,6 +31,7 @@ class Mapped:
     warnings: list[Note]
     fx_cap: float | None = None  # limit on the EUR/PLN share chosen by the investor (None = default of limits.yaml)
     currency: str = "PLN"        # currency in which the investor measures the money (EUR = no currency risk)
+    hedge: bool = False          # the investor asked to remove the exchange-rate risk (only meaningful when currency is not EUR)
 
 
 def _pct(x: float, digits: int = 1) -> str:
@@ -78,20 +81,41 @@ def _ranks(q: Questionnaire, level: str, a: dict) -> tuple[list[int], list[Note]
     return ranks, why
 
 
+def _currency(q: Questionnaire, level: str, a: dict, default: str) -> tuple[str, bool, list[Note]]:
+    """Currency of the numbers and whether to remove the exchange-rate risk, from the two optional answers.
+
+    No answer = ``default`` (the API option, EUR on the site) and no hedge. A 'remove' answer with EUR as currency is
+    not used and says so (the ETFs are priced in EUR: nothing to hedge)."""
+    spec = q.questions_for(level)
+    currency = default
+    if "base_currency" in a and "base_currency" in spec:
+        currency = next(o["ccy"] for o in spec["base_currency"]["options"] if o["id"] == a["base_currency"])
+    asked = "fx_hedge" in a and "fx_hedge" in spec and next(o["hedge"] for o in spec["fx_hedge"]["options"] if o["id"] == a["fx_hedge"])
+    if asked and currency == "EUR":
+        return currency, False, [("warn_fx_hedge_eur", {})]
+    if asked:
+        cfg = hedge_site()
+        return currency, True, [("why_fx_hedge", {"ccy": currency, "cost": _pct(cfg["cost_annual"], 2)})]
+    return currency, False, []
+
+
 def map_answers(q: Questionnaire, level: str, answers: dict, anchors: dict[str, Profile], currency: str = "EUR") -> Mapped:
     """``answers`` must already be validated (``validate_answers``)."""
     names = q.rank_profiles
     ranks, why = _ranks(q, level, answers)
     rank = min(ranks)
     ceiling = anchors[names[rank]]
+    currency, hedge, currency_notes = _currency(q, level, answers, currency)
     why.append((f"why_currency_{currency.lower()}", {}))
+    why += [n for n in currency_notes if n[0].startswith("why_")]
+    warnings0 = [n for n in currency_notes if n[0].startswith("warn_")]
     fx_cap = None                                                   # no question sets it any more: the default of limits.yaml applies when a non-EUR view is asked
     if level != "expert":
         why.append(("why_most_prudent", {"profile": names[rank]}))
-        return Mapped(ceiling, rank, why, [], fx_cap, currency)
+        return Mapped(ceiling, rank, why, warnings0, fx_cap, currency, hedge)
 
     p = q.expert
-    warnings: list[Note] = []
+    warnings: list[Note] = list(warnings0)
     vol_var = var_to_vol(answers["var99_1d_tolerance"], p["var_level"])
     dd = float(answers["max_drawdown_tolerance"])
     vol_dd = abs(dd) / p["dd_to_vol_ratio"]
@@ -123,4 +147,4 @@ def map_answers(q: Questionnaire, level: str, answers: dict, anchors: dict[str, 
         equity_cap=round(float(equity), 4), rebalance_band_pp=ceiling.rebalance_band_pp, stop_contributing_dd=dd,
     )
     validate_profile(profile)
-    return Mapped(profile, rank, why, warnings, fx_cap, currency)
+    return Mapped(profile, rank, why, warnings, fx_cap, currency, hedge)

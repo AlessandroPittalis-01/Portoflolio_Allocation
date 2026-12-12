@@ -238,6 +238,8 @@ class QuestionOut(BaseModel):
     min: float | None
     max: float | None
     options: list[OptionOut] | None
+    default: str | None = None                         # option preselected on the page (optional choice questions)
+    show_if: dict[str, list[str]] | None = None        # shown only when these answers match, e.g. {"base_currency": ["pln", "usd"]}
 
 
 class LevelOut(BaseModel):

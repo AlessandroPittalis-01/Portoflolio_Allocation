@@ -79,3 +79,15 @@ def hedge_effect(weights: pd.Series, ratios: pd.Series, carry_annual: float, cos
     h = ratios.reindex(weights.index).fillna(0.0)
     notional = float((weights * h).sum())
     return {"hedged_notional": notional, "carry_minus_cost_pa": notional * (carry_annual - cost_annual)}
+
+
+def hedge_site(path: Path | str = DEFAULT_HEDGE_PATH) -> dict:
+    """Settings of the hedge the web site models (block ``site`` of fx_hedge.yaml): ratios by class, assumed carry, cost."""
+    raw = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+    site, cost = raw.get("site"), raw.get("cost_annual")
+    if not isinstance(site, dict) or not isinstance(cost, (int, float)) or cost < 0:
+        raise HedgeConfigError("fx_hedge.yaml needs a 'site' block and cost_annual >= 0")
+    ratios = site.get("ratios") or {}
+    if set(ratios) != set(CLASSES) or not all(isinstance(v, (int, float)) and 0 <= v <= 1 for v in ratios.values()):
+        raise HedgeConfigError(f"site.ratios needs the classes {CLASSES} with values in [0, 1]")
+    return {"ratios": {k: float(v) for k, v in ratios.items()}, "carry_annual": float(site.get("carry_annual", 0.0)), "cost_annual": float(cost)}

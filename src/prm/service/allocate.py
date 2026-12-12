@@ -27,6 +27,7 @@ from prm.service.explain import (
     load_explanation, load_theory, limit_basis, limit_note, outside_note, render as render_explanation, render_theory,
 )
 from prm.service.info import load_info
+from prm.fx.hedge import daily_net_carry, hedge_ratios, hedge_site, hedged_pln_returns
 from prm.service.mapping import _pct, Mapped, Note, map_answers
 from prm.service.questionnaire import Questionnaire, describe, load_questionnaire, validate_answers
 from prm.service.schemas import (
@@ -215,8 +216,20 @@ def _all_quoted_in_eur(data: EngineData) -> bool:
     return bool((cur.fillna("").astype(str).str.upper() == "EUR").all())
 
 
-def base_returns(data: EngineData, wanted: str) -> tuple[str, pd.DataFrame, str | None]:
-    """(currency really used, returns in that currency, warning id when the wanted currency was not possible)."""
+def base_returns(data: EngineData, wanted: str, hedge: bool = False) -> tuple[str, pd.DataFrame, str | None]:
+    """(currency really used, returns in that currency, warning id when the wanted currency was not possible).
+
+    ``hedge``: the exchange-rate risk between the EUR ETFs and a non-EUR currency is removed by the model of
+    ``prm.fx.hedge`` (ratios and cost of fx_hedge.yaml, block ``site``); it has no effect in EUR."""
+    currency, base, warn = _unhedged_returns(data, wanted)
+    if hedge and currency != "EUR":
+        cfg = hedge_site()
+        ratios = hedge_ratios(data.meta, cfg["ratios"], base.columns)
+        base = hedged_pln_returns(base, data.local, ratios, daily_net_carry(cfg["carry_annual"], cfg["cost_annual"]))
+    return currency, base, warn
+
+
+def _unhedged_returns(data: EngineData, wanted: str) -> tuple[str, pd.DataFrame, str | None]:
     if wanted == "EUR":
         if _all_quoted_in_eur(data):
             return "EUR", data.local, None                                      # EUR returns: no exchange rate in the numbers
@@ -236,7 +249,7 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
     profile = mapped.profile
 
     amounts = validate_holdings(ctx, request.holdings, lang) if request.holdings else None
-    currency, base, currency_fallback = base_returns(data, mapped.currency)
+    currency, base, currency_fallback = base_returns(data, mapped.currency, mapped.hedge)
     extra = tuple(amounts.index) if amounts is not None else ()
     try:
         # IPS decisions 36 and 56: the equity risk budget is the smallest one whose final volatility reaches THIS profile's target
@@ -291,6 +304,8 @@ def allocate_request(ctx: ServiceContext, request: AllocateRequest) -> AllocateR
     fx_upper = fx_bound(mapped.fx_cap if mapped.fx_cap is not None else ctx.limits["fx_share"].upper, profile.target_vol)
     if currency_fallback:
         warn.append((currency_fallback, {}))
+    if mapped.hedge and currency != "EUR":
+        warn.append(("warn_fx_hedge_model", {"ccy": currency}))
     if currency != "EUR" and fx > fx_upper:
         warn.append(("warn_fx_limit", {"fx": f"{fx * 100:.0f}%", "cap": f"{fx_upper * 100:.0f}%"}))
     elif currency != "EUR" and fx > FX_WARN_SHARE:

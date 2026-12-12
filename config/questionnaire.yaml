@@ -233,16 +233,56 @@ questions:
       - {id: moderate, rank: 1, text: {en: "Grow it moderately, accepting some falls", it: "Farlo crescere in modo moderato, accettando qualche calo"}}
       - {id: growth, rank: 2, text: {en: "Grow it as much as possible, accepting large falls", it: "Farlo crescere il più possibile, accettando cali grandi"}}
 
+  base_currency:
+    levels: [beginner, intermediate, expert]
+    type: choice
+    required: false
+    default: eur
+    short: {en: "currency of your money", it: "valuta dei tuoi soldi"}
+    explain:
+      en: "The ETFs in this tool are priced in EUR. If you spend or measure your money in EUR, there is no exchange-rate risk to count. If you choose PLN or USD, the exchange rate (EUR/PLN or EUR/USD) adds ups and downs that have nothing to do with the assets: the result then shows how much they weigh and checks them against a limit. If you skip the question, EUR is used."
+      it: "Gli ETF di questo strumento sono quotati in EUR. Se spendi o misuri i tuoi soldi in EUR, non c'è rischio di cambio da contare. Se scegli PLN o USD, il cambio (EUR/PLN o EUR/USD) aggiunge oscillazioni che non c'entrano con gli asset: il risultato mostra quanto pesano e le verifica con un limite. Se salti la domanda si usa l'EUR."
+    explain_expert:
+      en: "Reference currency of every risk number. EUR: returns are the EUR returns of the ETFs, the FX share is 0 by construction. PLN or USD: r = (1 + r_EUR)(1 + r_fx) - 1 with r_fx the EUR/PLN or EUR/USD move, and the FX share limit applies. Default EUR."
+      it: "Valuta di riferimento di ogni numero di rischio. EUR: i rendimenti sono quelli in EUR degli ETF, la quota FX è 0 per costruzione. PLN o USD: r = (1 + r_EUR)(1 + r_fx) - 1 con r_fx la variazione di EUR/PLN o EUR/USD, e vale il limite sulla quota FX. Predefinita EUR."
+    text:
+      en: "In which currency do you spend or measure this money?"
+      it: "In quale valuta spendi o misuri questi soldi?"
+    options:
+      - {id: eur, ccy: EUR, text: {en: "Euro (EUR)", it: "Euro (EUR)"}}
+      - {id: pln, ccy: PLN, text: {en: "Polish zloty (PLN)", it: "Zloty polacco (PLN)"}}
+      - {id: usd, ccy: USD, text: {en: "US dollar (USD)", it: "Dollaro USA (USD)"}}
+
+  fx_hedge:
+    levels: [beginner, intermediate, expert]
+    type: choice
+    required: false
+    default: keep
+    show_if: {base_currency: [pln, usd]}
+    short: {en: "currency risk", it: "rischio di cambio"}
+    explain:
+      en: "Only asked when your currency is not EUR. 'Keep' leaves the exchange-rate swings in the result. 'Remove' computes everything as if the currency risk of the ETFs were hedged (shares, bonds and gold; the cash-like ETF stays unhedged). It is a model with an assumed yearly hedge cost, not a real product: hedged ETFs for your currency may not exist and a real hedge has margins and taxes. The dollar risk inside gold or global equities is not removed by a EUR hedge."
+      it: "Si chiede solo se la tua valuta non è l'EUR. 'Tieni' lascia nel risultato le oscillazioni di cambio. 'Elimina' calcola tutto come se il rischio di cambio degli ETF fosse coperto (azioni, obbligazioni e oro; l'ETF monetario resta non coperto). È un modello con un costo annuo di copertura assunto, non un prodotto reale: ETF coperti per la tua valuta potrebbero non esistere e una copertura vera ha margini e tasse. Il rischio dollaro dentro oro o azioni globali non viene tolto da una copertura sull'EUR."
+    explain_expert:
+      en: "remove: returns r = (1 + r_EUR)(1 + (1 - h)·r_fx + h·c) - 1 with hedge ratio h = 1 for equity, bond and real ETFs, 0 for cash, and c = -(assumed hedge cost)/252 per day (carry assumed 0). Model of config/fx_hedge.yaml, IPS decision 60. keep: unhedged."
+      it: "elimina: rendimenti r = (1 + r_EUR)(1 + (1 - h)·r_fx + h·c) - 1 con rapporto di copertura h = 1 per ETF azionari, obbligazionari e reali, 0 per il monetario, e c = -(costo di copertura assunto)/252 al giorno (carry assunto 0). Modello di config/fx_hedge.yaml, decisione IPS 60. tieni: non coperto."
+    text:
+      en: "Do you want to remove the exchange-rate risk between the ETFs (EUR) and your currency?"
+      it: "Vuoi eliminare il rischio di cambio tra gli ETF (EUR) e la tua valuta?"
+    options:
+      - {id: keep, hedge: false, text: {en: "Keep it (no hedge)", it: "Tienilo (nessuna copertura)"}}
+      - {id: remove, hedge: true, text: {en: "Remove it (model of a currency hedge)", it: "Eliminalo (modello di copertura del cambio)"}}
+
 levels:
   beginner:
     label: {en: "I am new to investing", it: "Sono alle prime armi"}
-    description: {en: "Six simple questions, no technical terms.", it: "Sei domande semplici, senza termini tecnici."}
+    description: {en: "Six simple questions, no technical terms, plus your currency (optional).", it: "Sei domande semplici, senza termini tecnici, più la tua valuta (facoltativa)."}
   intermediate:
     label: {en: "I have some experience", it: "Ho un po' di esperienza"}
-    description: {en: "Seven questions: adds the loss you could accept and past experience.", it: "Sette domande: aggiunge la perdita accettabile e l'esperienza passata."}
+    description: {en: "Seven questions: adds the loss you could accept and past experience, plus your currency (optional).", it: "Sette domande: aggiunge la perdita accettabile e l'esperienza passata, più la tua valuta (facoltativa)."}
   expert:
     label: {en: "I am an experienced investor", it: "Sono un investitore esperto"}
-    description: {en: "You state VaR, drawdown and caps directly, inside fixed bounds, plus your situation (10 questions).", it: "Indichi direttamente VaR, drawdown e limiti, entro confini fissi, più la tua situazione (10 domande)."}
+    description: {en: "You state VaR, drawdown and caps directly, inside fixed bounds, plus your situation (10 questions), plus your currency (optional).", it: "Indichi direttamente VaR, drawdown e limiti, entro confini fissi, più la tua situazione (10 domande), più la tua valuta (facoltativa)."}
 
 notices:
   edu-v1:
@@ -340,6 +380,15 @@ messages:
   why_equity_budget_unreachable:
     en: "Even with the equity share of the risk budget at {solved} your target volatility cannot be reached under your limits (equity cap, maximum weight per ETF) and without leverage: the result is the closest one."
     it: "Anche con la quota azionaria del budget di rischio a {solved} la tua volatilità obiettivo non è raggiungibile con i tuoi limiti (tetto azionario, peso massimo per ETF) e senza leva: il risultato è il più vicino possibile."
+  why_fx_hedge:
+    en: "You asked to remove the exchange-rate risk: the numbers are computed as if shares, bonds and gold were hedged into {ccy} (model, assumed cost {cost} a year). The cash-like ETF stays unhedged."
+    it: "Hai chiesto di eliminare il rischio di cambio: i numeri sono calcolati come se azioni, obbligazioni e oro fossero coperti in {ccy} (modello, costo assunto {cost} l'anno). L'ETF monetario resta non coperto."
+  warn_fx_hedge_model:
+    en: "The currency hedge is a model, not a product: a real hedge has margins, taxes and tracking differences, and hedged ETFs for {ccy} may not exist. It removes the EUR/{ccy} risk of the ETFs, not the dollar risk inside gold or global equities."
+    it: "La copertura del cambio è un modello, non un prodotto: una copertura vera ha margini, tasse e scarti di replica, e ETF coperti per {ccy} potrebbero non esistere. Toglie il rischio EUR/{ccy} degli ETF, non il rischio dollaro dentro oro o azioni globali."
+  warn_fx_hedge_eur:
+    en: "You answered that you want to remove the currency risk, but your currency is EUR, the currency of the ETFs: there is no exchange-rate risk to remove and the answer is not used."
+    it: "Hai risposto che vuoi eliminare il rischio di cambio, ma la tua valuta è l'EUR, la valuta degli ETF: non c'è rischio di cambio da eliminare e la risposta non è usata."
   why_currency_eur:
     en: "All numbers are in EUR, the currency of the ETFs, so there is no exchange-rate risk to count and no currency limit."
     it: "Tutti i numeri sono in EUR, la valuta degli ETF, quindi non c'è rischio di cambio da contare né un limite sul cambio."

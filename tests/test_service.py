@@ -42,13 +42,15 @@ class TestQuestionnaireFile(unittest.TestCase):
         self.assertNotIn("max_loss", ids["beginner"])
         self.assertIn("var99_1d_tolerance", ids["expert"])
         self.assertNotIn("var99_1d_tolerance", ids["beginner"] + ids["intermediate"])
-        self.assertEqual(len(ids["beginner"]), 6)
-        self.assertEqual(len(ids["intermediate"]), 7)
-        self.assertEqual(len(ids["expert"]), 10)
+        self.assertEqual(len(ids["beginner"]), 8)                  # 6 + currency + currency risk (both optional)
+        self.assertEqual(len(ids["intermediate"]), 9)
+        self.assertEqual(len(ids["expert"]), 12)
         for new in ("past_loss_experience", "income_stability", "emergency_fund", "objective"):
             self.assertIn(new, ids["expert"])
-        for gone in ("fx_tolerance", "base_currency"):               # removed: all numbers are in EUR (decision 54)
-            self.assertNotIn(gone, ids["expert"])
+        self.assertNotIn("fx_tolerance", ids["expert"])              # removed in decision 54
+        for lv in ids:                                                # back in decision 60, both optional
+            self.assertIn("base_currency", ids[lv])
+            self.assertIn("fx_hedge", ids[lv])
 
     def test_broken_file_is_rejected(self):
         bad = Path(tempfile.mkdtemp()) / "q.yaml"

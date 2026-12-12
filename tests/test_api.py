@@ -210,13 +210,13 @@ class TestUiFlows(Base):
                             j = r.json()
                             self.assertAlmostEqual(sum(w["weight"] for w in j["weights"]), 1.0, places=9)
                             self.assertEqual(j["language"], lang)
-                            self.assertEqual(len(j["limits"]), 6)
+                            self.assertEqual(len(j["limits"]), 6 if j["currency"] == "EUR" else 7)          # the currency limit exists only outside EUR
                             self.assertTrue(j["disclaimer"])
 
     def test_optional_questions_can_be_left_out(self):
         qn = self.client().get("/v1/questionnaire", params={"level": "expert"}).json()
         optional = [q["id"] for q in qn["questions"] if not q["required"]]
-        self.assertEqual(set(optional), {"equity_cap", "max_weight_per_etf"})
+        self.assertEqual(set(optional), {"equity_cap", "max_weight_per_etf", "base_currency", "fx_hedge"})
         answers = {"horizon_years": 15, "var99_1d_tolerance": 0.015, "max_drawdown_tolerance": -0.25, "needs_money_within_3y": False, "income_stability": "stable", "emergency_fund": "gt6", "objective": "growth", "past_loss_experience": "held_calm"}
         self.assertEqual(self.client().post("/v1/allocate", json=body("expert", answers)).status_code, 200)
 
