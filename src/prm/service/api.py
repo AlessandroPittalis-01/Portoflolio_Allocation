@@ -56,6 +56,8 @@ class _Headers(BaseHTTPMiddleware):
                 resp.headers[k] = v
         if request.url.path.startswith("/v1/"):
             resp.headers["Cache-Control"] = "no-store"
+        elif request.url.path.startswith("/static/"):
+            resp.headers["Cache-Control"] = "no-cache"          # the browser asks again every time (ETag), so a new deploy shows at once
         return resp
 
 

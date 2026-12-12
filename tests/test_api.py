@@ -263,3 +263,18 @@ class TestUiFlows(Base):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestStaticCaching(unittest.TestCase):
+    def test_static_files_are_revalidated_so_a_new_deploy_shows_at_once(self):
+        from starlette.testclient import TestClient
+        from test_service import Q  # noqa: F401
+        from prm.service.allocate import ServiceContext
+        from prm.service.api import create_app
+        from prm.service.demo import make_demo_engine
+        from prm.service.info import load_info
+        c = TestClient(create_app(ServiceContext.from_config(make_demo_engine()), topics=load_info()))
+        r = c.get("/static/app.js")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.headers["cache-control"], "no-cache")
+        self.assertIn("Version", c.get("/").text)
