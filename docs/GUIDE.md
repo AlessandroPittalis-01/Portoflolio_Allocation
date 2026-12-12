@@ -721,14 +721,14 @@ Deployment on Google Cloud Run (region `europe-central2`) is a source build with
 
 The site is one page with a few views. Nothing you type is stored: every request carries all the information it needs and the server forgets it afterwards (a *stateless* design).
 
-### 17.1 The landing page
+### 18.1 The landing page
 
 - **Header:** language switch **EN / IT**, a **glossary** button (every term explained), and the **notice** button (what the project is and is not).
 - **Banners:** one says the project is educational; another says the numbers come from **synthetic demo data** (invented but realistic prices). The public demo never shows real market data.
 - **Modules:** a short list of what the system does.
 - **Real data:** a button *"Request real data"* opens a window where you write why you want it and give an email. If the owner approves, an email arrives with a **token** valid for 24 hours; pasting it into the token field unlocks live real data for that browser session. The token is checked on the server (it is signed with a secret and cannot be forged) and is never shown again.
 
-### 17.2 The questionnaire
+### 18.2 The questionnaire
 
 1. **Level.** *Beginner* (8 questions), *Intermediate* (9) or *Expert* (12). More advanced levels ask for numbers directly (for example the 1-day loss you can tolerate, VaR) instead of words.
 2. **Currency and FX risk.** Optional (Section 10.4).
@@ -736,7 +736,7 @@ The site is one page with a few views. Nothing you type is stored: every request
 4. **Questions.** Each has an **"i"** button (what the term means) and a **"why we ask"** line saying which part of the profile it changes (risk rank, caps, drawdown, currency). Answers map to a **rank** 0, 1 or 2 and the profile takes the *minimum* (Section 4): one cautious answer is enough to make the profile cautious. A need for the money within three years forces rank 0.
 5. **Advanced.** You can pick the allocation method (default: risk budgeting).
 
-### 17.3 The result page
+### 18.3 The result page
 
 From top to bottom:
 
@@ -748,11 +748,11 @@ From top to bottom:
 6. **Portfolio check** (only if you entered holdings): your weights against the target, the trades to make, turnover, and whether the rebalancing band is exceeded.
 7. **Print** and **Back** (your answers are kept when you go back).
 
-### 17.4 What happens behind the scenes (one request)
+### 18.4 What happens behind the scenes (one request)
 
 The browser sends the answers to `/v1/allocate`. The server maps them to a profile, chooses the ETFs, estimates $\hat\Sigma$, solves the equity budget, builds the weights, scales the volatility, applies the caps, computes the limits, writes the explanation in the chosen language and returns **one JSON** that the page only draws. The backtest has its own endpoint `/v1/backtest`. Limits: a rate limiter per client (protects the small server) and a short cache for the backtest so that switching language does not recompute it. Security is strict by design: the page contains no inline script, no external resource and no tracking.
 
-### 17.5 What to do with it
+### 18.5 What to do with it
 
 Read the simple answer first; open the details only for the point you want to challenge; use the backtest to see **how the rules behave in good and bad years**, never to decide which method is "the best" (Section 13.6).
 
@@ -760,11 +760,11 @@ Read the simple answer first; open the details only for the point you want to ch
 
 ## 19. Explaining the project to a portfolio-allocation manager
 
-### 18.1 The one-minute version
+### 19.1 The one-minute version
 
 > "It is a risk-first allocator for a small multi-asset UCITS ETF universe. The client's answers are turned into one number, a target volatility, plus a few caps. I estimate the covariance matrix with Ledoit–Wolf shrinkage, split the risk budget between equity, bond and real assets, and solve for the long-only weights whose **risk contributions** match that budget (risk budgeting, Spinu's convex formulation). Then I scale to the target volatility with a cash-like ETF, so there is no leverage. I never forecast returns. Everything is checked against traffic-light limits and a walk-forward backtest with costs, which I use to understand behaviour, not to pick the method, because a six-way comparison on one history is mostly noise."
 
-### 18.2 The story in six steps (with the equation to quote)
+### 19.2 The story in six steps (with the equation to quote)
 
 | # | Step | What you say | Key equation |
 |---|---|---|---|
@@ -775,7 +775,7 @@ Read the simple answer first; open the details only for the point you want to ch
 | 5 | Target risk | Mix risky weights $w_r$ with the cash-like ETF until volatility reaches $\sigma^*$; if it cannot, say so. | $w(k)=k\,w_r+(1-k)e_c$, largest $k$ with $\sigma(k)\le\sigma^*$ |
 | 6 | Control | Traffic lights, drawdown, VaR/ES, FX share, and a walk-forward backtest with 10 bp costs. | $RC_i=\dfrac{w_i(\Sigma w)_i}{\sigma_p}$ |
 
-### 18.3 The ten ideas to know cold
+### 19.3 The ten ideas to know cold
 
 1. **Diversification is an inequality.** $\sigma_p^2=\sum_{ij}w_iw_j\rho_{ij}\sigma_i\sigma_j\le(\sum_iw_i\sigma_i)^2$, with equality only when all $\rho=1$.
 2. **Money weight is not risk weight.** Euler's theorem on the degree-1 homogeneous function $\sigma_p(w)$ gives $\sum_iRC_i=\sigma_p$. A 10% position in a volatile asset can carry 40% of the risk.
@@ -788,7 +788,7 @@ Read the simple answer first; open the details only for the point you want to ch
 9. **Walk-forward means no look-ahead in the allocation:** at each month-end only past data are used and the whole procedure is repeated. Two mild exceptions are declared: the equity budget solved once, and today's ETF universe (survivorship).
 10. **Data snooping.** With $N$ equal methods the best observed one beats the rest by about $\operatorname{SE}\cdot m_N$ by luck alone; therefore the method is fixed in advance (decision log), never picked from the table.
 
-### 18.4 Questions a manager is likely to ask, and honest answers
+### 19.4 Questions a manager is likely to ask, and honest answers
 
 **Why not mean–variance or Black–Litterman?** Because inputs for $\mu$ are the weakest link (idea 5). Black–Litterman is a natural extension if explicit views exist; the structure (a risk model plus a small tilt) allows it, but it is not in the current version.
 
@@ -810,7 +810,7 @@ Read the simple answer first; open the details only for the point you want to ch
 
 **What would you improve first?** Better data (the demo is synthetic and free real data have gaps), a regime or volatility-forecast overlay (GARCH/EWMA with a light touch), CVaR optimisation, a transaction-cost model with market impact, and out-of-sample tests on more than one history.
 
-### 18.5 What not to claim
+### 19.5 What not to claim
 
 - Not that it "beats the market": nothing is optimised for return.
 - Not that the risk numbers are forecasts: they are historical, in-sample.
@@ -950,24 +950,24 @@ Also in `src/prm`: `config.py` (loads and validates `profiles.yaml` and `setting
 
 Run in order; each reads the files written by the previous ones (all under `data/processed/`, not committed to git).
 
-| Stage | Purpose | Reads → writes (summary) |
+| Stage | Purpose | Reads → writes (main files) |
 |---|---|---|
-| `01_sourcing` | Sourcing. |  →  |
-| `02_selection` | choose ONE ETF per category, by criteria only (never by performance). | config/universe_candidates.yaml, data/processed/quality_report.csv (from stage 01) → data/processed/selection.csv           every candidate with its rank and the reason data/processed/selected_as |
-| `03_fx_returns` | PLN exchange rates (NBP) and returns in PLN. | data/processed/prices_selected.csv  (stage 02), quality_report.csv (quote currency per asset) → data/processed/usdpln.csv            daily return of PLN per 1 USD (USD view of the site) data/processed/fx_ra |
-| `04_risk_analysis` | risk analysis of the selected ETFs, in PLN. | data/processed/returns_pln.csv, returns_local.csv, fx_rates.csv, fx_decomposition.csv (stage 03) → data/processed/risk_summary.csv      one row per asset: volatility, drawdown, VaR/ES, tails, dollar beta data/ |
-| `05_allocation` | allocation methods under the SAME volatility target and the SAME limits. | data/processed/returns_pln.csv, returns_local.csv (stage 03), selection.csv (stage 02), config/universe_candid → data/processed/etf_choice.csv            which ETFs were chosen in each class, and why (rules: choose.py) data |
-| `06_backtest` | walk-forward backtest with monthly contributions, a rebalancing band and costs. | data/processed/returns_pln.csv, returns_local.csv (stage 03), selection.csv (stage 02), config/universe_candid → data/processed/backtest_summary_full.csv     each strategy from its own first date data/processed/backtest_sum |
-| `07_bootstrap` | stationary block bootstrap of the backtest returns. | data/processed/backtest_returns_full.csv (stage 06), config/bootstrap.yaml, config/profiles.yaml → data/processed/bootstrap_summary.csv       quantiles and threshold probabilities per strategy data/processed/b |
-| `08_fx_hedge` | what would an EUR/PLN hedge do to the portfolio? | data/processed/returns_pln.csv, returns_local.csv (stage 03), selection.csv (stage 02), config/fx_hedge.yaml ( → data/processed/fx_hedge_summary.csv   one row per scenario x assumed carry data/processed/fx_hedge_assets.csv  |
-| `09_market_risk` | VaR and ES of the allocated portfolio with several models. | data/processed/allocation_weights.csv (stage 05), returns_pln.csv (stage 03) → data/processed/market_risk_var.csv   one row per model x level (1-day VaR and ES, % of the portfolio)  Portfol |
-| `10_var_backtest` | backtest of the VaR / ES models. | data/processed/backtest_returns_full.csv (stage 06)  or  allocation_weights.csv + returns_pln.csv (stages 03,  → data/processed/var_backtest.csv   one row per model x level  Every day the VaR is forecast with the data of th |
-| `11_risk_factors` | risk-factor sensitivities of the allocated portfolio. | data/processed/allocation_weights.csv (stage 05), returns_pln.csv, returns_local.csv (stage 03), config/risk_f → data/processed/risk_factors.csv           beta, t-stat, factor volatility, 1-sigma monthly move, share of vari |
-| `12_stress` | stress tests of the allocated portfolio. | data/processed/allocation_weights.csv (stage 05), returns_pln.csv, returns_local.csv (stage 03), config/risk_f → data/processed/stress_historical.csv    each episode: direct ETF return (with coverage) and replay through fac |
-| `13_risk_extras` | further risk metrics of the allocated portfolio. | data/processed/allocation_weights.csv (stage 05), returns_pln.csv, returns_local.csv (stage 03), config/risk_f → data/processed/risk_extras_summary.csv   DaR, CDaR, Ulcer index, diversification ratio, effective risk bets, E |
-| `14_report` | monitoring report: numbers of the earlier stages against the risk limits. | data/processed/allocation_summary.csv, allocation_weights.csv, allocation_risk_shares.csv (stage 05), backtest → data/processed/report_<profile>.md and data/processed/report_<profile>.csv  Missing inputs do not stop the rep |
-| `15_robustness` | robustness of the backtest: the same walk-forward with one assumption changed at a time. | the same files as stage 06 (returns_pln.csv, returns_local.csv, selection.csv, configs) → data/processed/robustness.csv    one row per (variant, strategy)  The 7 variants are fixed in src/prm/backtest |
-| `16_export_snapshot` | export the data snapshot read by the web API. | data/processed/returns_pln.csv, returns_local.csv, selection.csv (stages 02-03) → snapshot/ (pln.csv.gz, local.csv.gz, meta.csv, catalog.json, manifest.json). The folder is git-ignored and NEV |
+| `01_sourcing` | Downloads daily prices of every asset with a confirmed symbol and runs the quality checks. | `config/universe_candidates.yaml`, `config/settings.yaml` → `prices_adj_close.csv`, `quality_report.csv` |
+| `02_selection` | Chooses ONE ETF per category, by criteria only (never by performance). | universe, `quality_report.csv` → `selection.csv`, `selected_assets.csv`, `prices_selected.csv` |
+| `03_fx_returns` | PLN exchange rates (NBP) and returns in PLN. | `prices_selected.csv`, `quality_report.csv` → `usdpln.csv`, `fx_rates.csv`, `returns_local.csv`, `returns_pln.csv`, `fx_decomposition.csv` |
+| `04_risk_analysis` | Risk analysis of the selected ETFs, in PLN (it only measures, it picks nothing). | `returns_pln.csv`, `returns_local.csv`, `fx_rates.csv`, `fx_decomposition.csv` → `risk_summary.csv`, `correlation.csv`, `cov_sample.csv`, `cov_ewma.csv`, `cov_ledoit_wolf.csv`, `stress_scenarios.csv` |
+| `05_allocation` | Allocation methods under the SAME volatility target and the SAME limits. | returns, `selection.csv`, `config/portfolio.yaml`, `config/profiles.yaml` → `etf_choice.csv`, `allocation_weights.csv`, `allocation_summary.csv`, `allocation_risk_shares.csv` |
+| `06_backtest` | Walk-forward backtest with monthly contributions, a rebalancing band and costs. | as stage 05, plus `config/backtest.yaml` → `backtest_summary_full.csv`, `backtest_summary_common.csv`, `backtest_returns.csv`, `backtest_returns_full.csv`, `backtest_choices.csv`, `backtest_weights.csv` |
+| `07_bootstrap` | Stationary block bootstrap of the backtest returns. | `backtest_returns_full.csv`, `config/bootstrap.yaml` → `bootstrap_summary.csv`, `bootstrap_paired.csv`, `bootstrap_sensitivity.csv`, `bootstrap_threshold_grid.csv` |
+| `08_fx_hedge` | What would an EUR/PLN hedge do to the portfolio? | returns, `selection.csv`, `config/fx_hedge.yaml` → `fx_hedge_summary.csv`, `fx_hedge_assets.csv` |
+| `09_market_risk` | VaR and ES of the allocated portfolio with several models. | `allocation_weights.csv`, `returns_pln.csv` → `market_risk_var.csv` |
+| `10_var_backtest` | Backtest of the VaR / ES models. | `backtest_returns_full.csv` (or weights and returns) → `var_backtest.csv` |
+| `11_risk_factors` | Risk-factor sensitivities of the allocated portfolio. | weights, returns, `config/risk_factors.yaml` → `risk_factors.csv`, `risk_factors_rolling.csv` |
+| `12_stress` | Stress tests of the allocated portfolio. | weights, returns, `config/risk_factors.yaml`, `config/scenarios.yaml`, `config/stress_hypothetical.yaml` → `stress_historical.csv`, `stress_hypothetical.csv`, `stress_reverse.csv` |
+| `13_risk_extras` | Further risk metrics of the allocated portfolio (DaR, CDaR, Ulcer index, diversification ratio, effective risk bets, component ES). | weights, returns, `config/risk_factors.yaml` → `risk_extras_summary.csv`, `risk_extras_assets.csv` |
+| `14_report` | Monitoring report: the numbers of the earlier stages against the risk limits. | summaries of stages 05, 06, 09, 10, 12, `config/limits.yaml` → `report_<profile>.md`, `report_<profile>.csv` |
+| `15_robustness` | Robustness of the backtest: the same walk-forward with one assumption changed at a time (7 variants fixed in advance). | the same files as stage 06 → `robustness.csv` |
+| `16_export_snapshot` | Exports the data snapshot read by the web API. | `returns_pln.csv`, `returns_local.csv`, `selection.csv` → folder `snapshot/` (git-ignored and NEVER served) |
 
 ### A.9 `src/prm/service/static/` — the web page
 
