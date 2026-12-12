@@ -2,7 +2,7 @@
 
 *Version 0.53. Educational and methodological project, not investment advice. On the public site all prices are synthetic (demo) and the site says so on every page. Every number is computed on past data and is not a forecast.*
 
-**How to read this guide.** Sections 1–3 explain what the system does and how data flow through it. Sections 4–12 give the mathematics of every step: definitions, derivations, and the exact choices made in the code. Section 13 explains the backtest and its statistical limits. Sections 14–16 cover architecture, security and operation. Section 17 is a tour of the website, and Section 18 explains how to present the project to a portfolio-allocation manager (one-minute pitch, the equations to know, likely questions and honest answers). Each step names the module that implements it, so the text can be checked against the code. Notation: vectors are columns, $\top$ is transpose, $\mathbf 1$ is a vector of ones, $\operatorname{diag}(\Sigma)$ is the vector of diagonal entries.
+**How to read this guide.** Sections 1–3 explain what the system does and how data flow through it. Sections 4–12 give the mathematics of every step: definitions, derivations, and the exact choices made in the code. Section 13 explains the backtest and its statistical limits. Section 14 explains the discipline behind the numbers (frozen parameters, in-sample versus out-of-sample) and the research stages. Sections 15–17 cover architecture, security and operation. Section 18 is a tour of the website, and Section 19 explains how to present the project to a portfolio-allocation manager (one-minute pitch, the equations to know, likely questions and honest answers). Each step names the module that implements it, so the text can be checked against the code. Notation: vectors are columns, $\top$ is transpose, $\mathbf 1$ is a vector of ones, $\operatorname{diag}(\Sigma)$ is the vector of diagonal entries.
 
 ---
 
@@ -62,7 +62,7 @@ For a portfolio with *constant daily-rebalanced* weights $w$, $r_{p,t}=w^\top r_
 $$r_t=\sqrt{h_t}\,z_t,\qquad h_{t+1}=\omega+\alpha r_t^2+\beta h_t,\qquad z_t\sim t_\nu/\sqrt{\nu/(\nu-2)},$$
 with $\alpha=0.08$, $\beta=0.90$, $\nu=5$ and $\omega=\bar h(1-\alpha-\beta)$ so that the unconditional volatility is the intended one. Drifts are set by assumption. They show that the tool works, **never** how markets behaved.
 
-**Real data.** Unlocked by a 24-hour signed token (Section 15); the server downloads prices, cleans them (declared repair of bad prints in `prm.data.cleaning`) and uses them only to compute.
+**Real data.** Unlocked by a 24-hour signed token (Section 16); the server downloads prices, cleans them (declared repair of bad prints in `prm.data.cleaning`) and uses them only to compute.
 
 ---
 
@@ -408,7 +408,99 @@ One history (one 2022, one COVID-type crisis); look-ahead in the equity budget a
 
 ---
 
-## 14. Architecture
+## 14. Validation in practice: frozen parameters, in-sample and out-of-sample
+
+This section explains the *discipline* behind the numbers: what "frozen parameters" means, why the risk numbers are called in-sample, and what is and is not tested out-of-sample.
+
+### 14.1 The problem: a rule can look good on the past by luck
+
+Imagine 20 trading rules that are in truth pure noise. Measured on the same history, one of them will look excellent: the best of 20 random draws is far above average (for $N$ equal methods the expected best is about $\operatorname{SE}\cdot m_N$, Section 13.6). If we then adopt that rule *because* it looked best, we have **overfitted** it: we have learned the noise of this particular history. This is called **data snooping** (or "p-hacking"): the more things we try on the same data, the less we can trust the winner.
+
+Two defences are used together: **freeze the choices before looking** (14.2) and **test on data the rule has not seen** (14.4).
+
+### 14.2 What "frozen parameters" means
+
+A **parameter** is a number the method needs and that is a choice, not a measurement: the target volatility, the class risk budgets, the caps, the correlation threshold for "same exposure", the cost per trade, the noise multiplier. **Frozen** means:
+
+1. It is decided **before** looking at the result it could influence, on structural reasons (a rule of thumb, a regulation, a need of the investor), never because it makes a chart look better.
+2. It is written in a configuration file (`config/*.yaml`) with a comment saying why, and in the **IPS** (Investment Policy Statement, `docs/IPS.md`): the document that fixes horizon, target risk, maximum tolerated fall and rebalancing rules, together with a numbered **decision log**.
+3. It is changed only with a written reason in the decision log. "The result looked bad" is not a reason; "the old target was unreachable in EUR for a structural reason" is.
+
+Each parameter carries a status in the files: **DECIDED** (confirmed by the owner), **PROPOSED** (written down, awaiting confirmation) or **CALIBRATE** (an assumption to be checked, e.g. the trading cost).
+
+| Parameter | Value | Why that value |
+|---|---|---|
+| Target volatility (EUR) | 5% / 7.5% / 10% | rule of thumb: volatility $\approx 0.15\times$ equity weight, for about 30% / 50% / 70% equity |
+| Class risk budgets | equity 60%, bond 28%, real 12% | equity gets the smallest budget whose final volatility reaches the target; bonds and gold in proportion 35:15 |
+| Equity / bond secondary share | 20% / 30% | the second ETF of a class must not carry as much risk as the core one (the global ETF already holds emerging markets) |
+| Maximum ETFs per class | 2 equity, 2 bond, 1 real (+1 cash-like) | few, distinct funds |
+| Similarity threshold $\rho_{\max}$ | 0.90 | above this two funds count as one exposure |
+| Minimum history | 5 years to enter; 504 days to estimate | needed for a stable covariance |
+| Switch margin | 10% | an ETF held is replaced only for a clear improvement (low turnover) |
+| Trading cost | 10 bp per trade | assumed spread plus commission; robustness runs at 5 and 25 bp are not used to pick the best |
+| Limit tolerances | 1 point on volatility; 10 points on class risk gap | monitoring bands |
+| Noise multiplier | 2 standard errors | usual significance convention |
+| Shrinkage | Ledoit–Wolf | data-driven intensity; no tuning |
+
+**Two honest examples.**
+
+- *A limit left red.* On the demo data the VaR bound and the drawdown limit are red. They were **not** loosened: moving a limit after seeing it fail is exactly data snooping.
+- *A parameter that was changed, and why.* The first volatility targets were 6.5 / 9 / 12%, designed for a PLN investor, where the exchange rate alone adds about 5–6% of volatility. When the numbers were moved to EUR those targets became unreachable (a portfolio of these ETFs has volatility about $0.15\times$ equity weight), so they were replaced by 5 / 7.5 / 10%. The reason is structural, written in the decision log, and was not derived from a backtest.
+
+### 14.3 What "in-sample" means
+
+A number is **in-sample** when it is computed on the same data that was used to build the portfolio. Here the covariance $\hat\Sigma$ is estimated on the whole history, the weights are chosen using $\hat\Sigma$, and then volatility, VaR, ES and drawdown of those weights are measured on that same history. The portfolio has been tailored to that past, like marking an exam with the answers used to write it. The result is **optimistic by construction**: future volatility and losses will usually be larger than those measured.
+
+Being honest means saying this on every page that shows such numbers, and never calling them forecasts.
+
+### 14.4 What "out-of-sample" means, and the walk-forward test
+
+A number is **out-of-sample** when it measures behaviour on data that did **not** take part in building the rule. For time series the test data must come *after* the training data. The backtest does this repeatedly (Section 13.1): at each month-end it uses only past data, rebuilds the whole allocation, holds it until the next month, and records what happened. Every return in the backtest is therefore earned by weights that could not see it.
+
+This is better than one fixed split (train until a date, test afterwards) because it tests the procedure on many different moments (2 years of history minimum) and mimics what a real investor would have done.
+
+### 14.5 Which numbers are which
+
+| Where it appears | Kind | How to read it |
+|---|---|---|
+| Weights, risk shares, volatility, VaR, ES, drawdown, traffic lights ("Numbers, limits and the profile") | **in-sample** | description of the past, optimistic |
+| Table "Compare the six methods" | **in-sample** | differences between methods, judged against noise |
+| Backtest curves, realised volatility, realised drawdown, costs, turnover | **out-of-sample** with respect to the allocation | the honest test of the *rules*, with the limits below |
+| Stress scenarios (research stage) | historical windows applied to today's portfolio | what the portfolio would have lost in known crises; not a forecast |
+| Bootstrap (research stage) | resampling of realised blocks of returns | how much the outcome depends on the order of the days seen; creates no new regimes |
+
+### 14.6 What is still not out-of-sample (known limits)
+
+- The **equity risk budget** is solved once on all the data (mild look-ahead, declared on the page).
+- The **ETF universe is today's**: funds that disappeared are missing (survivorship).
+- **One history**: one 2022, one COVID-type crisis. There is no confidence interval from a single path.
+- **Parameters are partly informed by the whole history** and by general market knowledge; they were written before the backtest results, but the author is not blind to the past.
+- On the public site all prices are **synthetic**: the backtest shows that the machine works, not how markets behaved.
+- The **method is not chosen from the table**, because choosing the best of six on one noisy history would be snooping on the out-of-sample test itself.
+
+The only fully clean test is **time**: freeze the rules, then run them on data that does not exist yet (a forward or "paper" test) and compare the realised volatility with the target.
+
+### 14.7 The research stages (`pipeline/`)
+
+Besides the web service, the repository has numbered stages that test the method on real data. They are research tools; the website shows a distilled version.
+
+| Stage | What it does |
+|---|---|
+| 01–03 | sourcing and cleaning prices (repair of bad prints), ETF selection by criteria, currency returns |
+| 04–05 | risk analysis, allocation (the six methods, class budgets) |
+| 06 | walk-forward backtest (Section 13) |
+| 07 | **stationary block bootstrap**: resamples blocks of about one month (mean 21 days) of realised returns, 2,000 paths, to see how much the 10-year outcome depends on the sequence of days; it keeps volatility clustering but creates no new regimes |
+| 08 | model of the EUR/PLN hedge (Section 10.4) |
+| 09–10 | VaR and ES models and their **backtests**: the Kupiec test checks that the VaR is exceeded about 1% of days; the Christoffersen test checks that the exceedances are not clustered |
+| 11 | risk factors and variance attribution |
+| 12 | stress tests on historical windows (euro crisis 2011, taper tantrum 2013, China 2015, Q4 2018, COVID 2020, 2022) |
+| 13–14 | extra risk metrics, limits and monitoring report |
+| 15 | robustness: the walk-forward is repeated seven times with one assumption changed at a time (cost 5 or 25 bp instead of 10; switch margin 0.05 or 0.15; equity secondary share 0.10 or 0.30). If volatility and drawdown barely move, the conclusion does not depend on the assumption; the best variant is **never** selected |
+| 16 | export of the snapshot used by the service |
+
+---
+
+## 15. Architecture
 
 | Path | Contents |
 |---|---|
@@ -432,7 +524,7 @@ One history (one 2022, one COVID-type crisis); look-ahead in the equity budget a
 
 ---
 
-## 15. Security and real-data access
+## 16. Security and real-data access
 
 - **No database.** An access token is `prm1.<base64 e-mail>.<expiry>.<HMAC-SHA256 tag>`: the tag is computed with a secret held in Secret Manager, so a token cannot be forged without the secret, and it expires after 24 hours (it cannot be revoked earlier; rotate the secret to invalidate all).
 - **Request flow.** A visitor types e-mail and justification (≥ 20 characters) → server e-mails the owner a signed link → the link opens a page with a button (so mail scanners cannot approve by fetching a URL) → approval e-mails the token. The justification text is never stored or logged. Limits: 5 requests per hour per visitor, 40 per hour for the site.
@@ -442,7 +534,7 @@ One history (one 2022, one COVID-type crisis); look-ahead in the equity budget a
 
 ---
 
-## 16. Running and deploying
+## 17. Running and deploying
 
 ```bash
 pip install -e .[dev]
@@ -455,7 +547,7 @@ Deployment on Google Cloud Run (region `europe-central2`) is a source build with
 
 ---
 
-## 17. How the website works (a guided tour)
+## 18. How the website works (a guided tour)
 
 The site is one page with a few views. Nothing you type is stored: every request carries all the information it needs and the server forgets it afterwards (a *stateless* design).
 
@@ -496,7 +588,7 @@ Read the simple answer first; open the details only for the point you want to ch
 
 ---
 
-## 18. Explaining the project to a portfolio-allocation manager
+## 19. Explaining the project to a portfolio-allocation manager
 
 ### 18.1 The one-minute version
 
@@ -558,7 +650,7 @@ Read the simple answer first; open the details only for the point you want to ch
 
 ---
 
-## 19. Glossary
+## 20. Glossary
 
 | Term | Meaning |
 |---|---|
@@ -572,6 +664,14 @@ Read the simple answer first; open the details only for the point you want to ch
 | Drawdown | fall from the previous peak |
 | Walk-forward | repeating the whole procedure at each date with past data only |
 | In-sample | computed on the data that also built the portfolio |
+| Out-of-sample | measured on data that did not take part in building the rule (for time series: data after the training period) |
+| Overfitting | adapting a rule to the noise of one history, so that it fails on new data |
+| Frozen parameter | a choice fixed and written down before seeing the results it could influence |
+| IPS | Investment Policy Statement: horizon, target risk, maximum fall, rebalancing rules and the decision log |
+| Tracking difference | gap between an ETF's return and its index's |
+| TER | yearly cost of a fund, as a percentage of its value |
+| Accumulating ETF | an ETF that reinvests dividends instead of paying them out |
+| Hedge ratio | share of the exchange-rate move that is cancelled by a hedge |
 | Look-ahead | accidentally using future information |
 | Data snooping | trying many things on the same data and trusting the best |
 | Survivorship | seeing only the funds that still exist |
