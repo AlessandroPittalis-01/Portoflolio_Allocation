@@ -214,3 +214,10 @@ Playwright (landing, three levels, validation, info buttons, language switch, to
 - Two optional questions in every level: `base_currency` (preselected EUR) and `fx_hedge` (preselected "keep"). A question can carry `show_if: {question: [options]}` in questionnaire.yaml; the API passes it through and the page hides the card (and leaves it out of the request) until the condition holds. Questionnaire sizes are now 8 / 9 / 12 including the conditional one.
 - The server reads the currency from the answer; `options.currency` stays as the default for API users.
 - `fx_hedge = remove`: `base_returns(data, currency, hedge=True)` applies `hedged_pln_returns` with the ratios and cost of the `site` block of `config/fx_hedge.yaml`. Allocation, limits, comparison, check and backtest all use the hedged series.
+
+## v0.52 - fixes after the owner's test
+
+- The result page no longer writes the word "null" when there is no portfolio check (`replaceChildren` ignores nothing: empty slots are filtered).
+- Opening the group "Compare the six methods" starts the comparison by itself (a loading line, an error line if the call fails); the inner button still works.
+- All ASCII mathematics of `config/explanation.yaml` (w' S w, sigma_p, sqrt(...), sum_i, rho_ij, ...) is now LaTeX between `$` signs in English and Italian; a guard test (`TestNoPlainTextMath`) forbids ASCII notation outside `$`. The examples of the theory section are drawn with the same `rich()` function.
+- Going back from a result keeps the answers of the questionnaire.

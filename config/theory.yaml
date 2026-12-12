@@ -54,8 +54,8 @@ steps:
   - '\sigma_p^2 = \sum_i \sum_j w_i w_j \Sigma_{ij}'
   - '\text{two assets: } \sigma_p^2 = w_1^2\sigma_1^2 + w_2^2\sigma_2^2 + 2 w_1 w_2 \rho\,\sigma_1\sigma_2 \;\le\; (w_1\sigma_1 + w_2\sigma_2)^2 \quad (\rho \le 1)'
   example:
-    en: 'Your portfolio: σ_p = {vol} a year.'
-    it: 'Il tuo portafoglio: σ_p = {vol} all''anno.'
+    en: 'Your portfolio: $\sigma_p$ = {vol} a year.'
+    it: 'Il tuo portafoglio: $\sigma_p$ = {vol} all''anno.'
 - id: euler
   title:
     en: '4. Who carries the risk: risk contributions'
@@ -78,11 +78,11 @@ steps:
     it: '5. Il metodo predefinito: budget di rischio'
   words:
     en:
-    - 'We choose the risk shares b_i we want (they come from the class budgets) and look for weights that deliver exactly them. The trick (Spinu, 2013) is a convex problem: minimise half the variance minus a weighted sum of logarithms. The logarithm keeps every weight positive (long-only) and its derivative gives the condition we want.'
-    - 'Why the solution is the one we want: setting the gradient to zero gives w_i (Σw)_i = b_i, which is the risk contribution condition. Summing over i gives wᵀΣw = 1; rescaling the weights to sum to 1 leaves the risk shares unchanged. The Hessian is positive definite, so the solution is unique.'
+    - 'We choose the risk shares $b_i$ we want (they come from the class budgets) and look for weights that deliver exactly them. The trick (Spinu, 2013) is a convex problem: minimise half the variance minus a weighted sum of logarithms. The logarithm keeps every weight positive (long-only) and its derivative gives the condition we want.'
+    - 'Why the solution is the one we want: setting the gradient to zero gives $w_i(\Sigma w)_i = b_i$, which is the risk contribution condition. Summing over $i$ gives $w^\top\Sigma w = 1$; rescaling the weights to sum to 1 leaves the risk shares unchanged. The Hessian is positive definite, so the solution is unique.'
     it:
-    - 'Scegliamo le quote di rischio b_i che vogliamo (derivano dai budget di classe) e cerchiamo i pesi che le realizzano esattamente. Il trucco (Spinu, 2013) è un problema convesso: minimizzare metà della varianza meno una somma pesata di logaritmi. Il logaritmo mantiene ogni peso positivo (solo lungo) e la sua derivata dà la condizione che vogliamo.'
-    - 'Perché la soluzione è quella voluta: azzerando il gradiente si ottiene w_i (Σw)_i = b_i, cioè la condizione sul contributo al rischio. Sommando su i si ha wᵀΣw = 1; riscalando i pesi a somma 1 le quote di rischio non cambiano. L''Hessiana è definita positiva, quindi la soluzione è unica.'
+    - 'Scegliamo le quote di rischio $b_i$ che vogliamo (derivano dai budget di classe) e cerchiamo i pesi che le realizzano esattamente. Il trucco (Spinu, 2013) è un problema convesso: minimizzare metà della varianza meno una somma pesata di logaritmi. Il logaritmo mantiene ogni peso positivo (solo lungo) e la sua derivata dà la condizione che vogliamo.'
+    - 'Perché la soluzione è quella voluta: azzerando il gradiente si ottiene $w_i(\Sigma w)_i = b_i$, cioè la condizione sul contributo al rischio. Sommando su i si ha wᵀΣw = 1; riscalando i pesi a somma 1 le quote di rischio non cambiano. L''Hessiana è definita positiva, quindi la soluzione è unica.'
   formulas:
   - '\min_{w>0}\; \tfrac12 w^\top\Sigma w - \sum_i b_i \ln w_i'
   - '\text{gradient: } \Sigma w - b/w = 0 \;\Rightarrow\; w_i(\Sigma w)_i = b_i'
@@ -90,8 +90,8 @@ steps:
   - '\text{Hessian} = \Sigma + \operatorname{diag}(b_i/w_i^2) \text{ is positive definite} \;\Rightarrow\; \text{convex, one solution}'
   - 'b_i = 1/n \;\Rightarrow\; \text{risk parity (equal risk contribution)}'
   example:
-    en: 'Check with two uncorrelated assets, σ₁ = 10%, σ₂ = 5%, b = ½ each: the condition w_i²σ_i² equal gives w ∝ 1/σ, so w₁ = 1/3 and w₂ = 2/3. Test: (1/3)²·0.01 = 0.001111 and (2/3)²·0.0025 = 0.001111. Same risk, even though the calmer asset has twice the money.'
-    it: 'Verifica con due asset non correlati, σ₁ = 10%, σ₂ = 5%, b = ½ ciascuno: la condizione w_i²σ_i² uguale dà w ∝ 1/σ, quindi w₁ = 1/3 e w₂ = 2/3. Prova: (1/3)²·0,01 = 0,001111 e (2/3)²·0,0025 = 0,001111. Stesso rischio, anche se l''asset più calmo ha il doppio del denaro.'
+    en: 'Check with two uncorrelated assets, σ₁ = 10%, σ₂ = 5%, b = ½ each: the condition “$w_i^2\sigma_i^2$ equal” gives $w \propto 1/\sigma$, so w₁ = 1/3 and w₂ = 2/3. Test: (1/3)²·0.01 = 0.001111 and (2/3)²·0.0025 = 0.001111. Same risk, even though the calmer asset has twice the money.'
+    it: 'Verifica con due asset non correlati, σ₁ = 10%, σ₂ = 5%, b = ½ ciascuno: la condizione «$w_i^2\sigma_i^2$ uguale» dà $w \propto 1/\sigma$, quindi w₁ = 1/3 e w₂ = 2/3. Prova: (1/3)²·0,01 = 0,001111 e (2/3)²·0,0025 = 0,001111. Stesso rischio, anche se l''asset più calmo ha il doppio del denaro.'
 - id: class_budgets
   title:
     en: 6. Where the budgets come from

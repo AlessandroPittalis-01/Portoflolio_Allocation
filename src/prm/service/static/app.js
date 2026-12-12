@@ -267,6 +267,8 @@
   function group(id, title, ...nodes) {
     const d = h("details", { class: "more", id: "g-" + id, open: openAll() || !!state.open[id] }, h("summary", {}, title), ...nodes);
     d.addEventListener("toggle", () => { state.open[id] = d.open; });
+    /* the comparison is computed on demand: opening its group the first time starts it, no second button to find */
+    if (id === "compare") d.querySelector("summary").addEventListener("click", () => { if (!d.open) loadCompareOnce(); });
     return d;
   }
   function openGroup(id) { state.open[id] = true; const d = $("g-" + id); if (d) d.open = true; }
@@ -305,7 +307,7 @@
     const label = (id) => (state.info[id] ? state.info[id].title : id);
     const hd = (text, topic) => h("h2", {}, text, " ", info(topic, text));
     if (r.check) state.open.check = state.open.check !== false;
-    sec.replaceChildren(
+    sec.replaceChildren(...[
       h("h1", { id: "h-result" }, t("result_title")),
       renderSimple(r),
       r.warnings.length ? h("div", { class: "card warn" }, hd(t("warnings"), "cautions"), h("ul", { id: "warnings" }, r.warnings.map((x) => h("li", {}, x)))) : null,
@@ -343,12 +345,12 @@
         h("ul", { class: "chips" }, CONCEPTS.map((c) => h("li", {}, h("span", {}, state.info[c] ? state.info[c].title : c), " ", info(c, state.info[c] ? state.info[c].title : c))))),
       h("div", { class: "card notice", id: "result-notice" }, h("p", {}, r.disclaimer), h("p", { class: "muted" }, info("in_sample", t("info_insample")), " " + t("info_insample") + "  ", info("general_data", t("info_data")), " " + t("info_data"))),
       h("div", { class: "row" }, h("button", { type: "button", class: "button secondary", id: "back" }, t("back")),
-        h("button", { type: "button", class: "button secondary", id: "print" }, t("print"))));
+        h("button", { type: "button", class: "button secondary", id: "print" }, t("print")))].filter(Boolean));   /* filter: replaceChildren(null) would write the word "null" */
     sec.querySelectorAll("i[data-w]").forEach((i) => { i.style.width = Math.round(Number(i.dataset.w) * 100) + "%"; });
     $("back").addEventListener("click", () => show("form"));
     $("print").addEventListener("click", () => window.print());
     $("expand-all").addEventListener("click", () => {
-      const on = !openAll(); store("prm_expand", on ? "1" : "0");
+      const on = !openAll(); store("prm_expand", on ? "1" : "0"); if (on) loadCompareOnce();
       sec.querySelectorAll("details.more").forEach((d) => { d.open = on; });
       $("expand-all").textContent = on ? t("collapse_all") : t("expand_all");
     });
@@ -467,16 +469,25 @@
         h("p", { class: "muted" }, h("strong", {}, t("assumes") + ": "), rich(m.assumes), " ", h("strong", {}, t("weak_point") + ": "), rich(m.weakness)))),
       h("h3", {}, t("perf_read_title"), " ", infoButton("noise_band", t("perf_read_title"))), h("ul", { class: "reading" }, c.reading.map((x) => h("li", {}, x))), toggle);
   }
+  function loadCompareOnce() {
+    const o = state.lastRequest && state.lastRequest.options;
+    if (state.lastRequest && !(o && o.compare) && !state.comparing) setCompare(true);
+  }
   async function setCompare(on, method) {
     if (!state.lastRequest) return;
     const req = Object.assign({}, state.lastRequest, { options: Object.assign({}, state.lastRequest.options, { compare: on }) });
     if (method) { req.options.method = method; state.method = method; $("method").value = method; }
+    state.comparing = true;
+    const slot = $("compare"); if (slot && on) slot.append(h("p", { class: "muted", id: "compare-wait" }, t("compare_wait")));
     try {
       const r = await api.allocate(req);
       state.lastRequest = req;
       renderResult(r);
       openGroup("compare"); const box = $("compare"); if (box) box.scrollIntoView(); const b = $("compare-toggle"); if (b) b.focus();
-    } catch (e) { /* keep the page as it is */ }
+    } catch (e) {
+      const w = $("compare-wait"); if (w) w.remove();
+      const box = $("compare"); if (box) box.append(h("p", { class: "error", id: "compare-error" }, e.message));
+    } finally { state.comparing = false; }
   }
 
   /* ---------------- final explanation (three levels) ---------------- */
@@ -497,7 +508,7 @@
     return h("div", { class: "theory", id: "theory" }, h("h3", {}, th.title, " ", infoButton("theory_math", th.title)), h("p", { class: "lead" }, rich(th.intro)),
       ...th.steps.map((s) => h("section", { class: "tstep", "data-tstep": s.id }, h("h4", {}, s.title), s.words.map((w) => h("p", {}, rich(w))),
         s.formulas.length ? s.formulas.map(texBlock) : null,
-        s.example ? h("p", { class: "example" }, h("strong", {}, t("in_your_result") + " "), s.example) : null)));
+        s.example ? h("p", { class: "example" }, h("strong", {}, t("in_your_result") + " "), rich(s.example)) : null)));
   }
   async function setTheory(on) {
     if (!state.lastRequest) return;

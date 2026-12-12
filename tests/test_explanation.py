@@ -2,6 +2,7 @@
 
 import re
 import unittest
+from pathlib import Path
 
 from prm.service.allocate import fx_bound, ServiceContext, allocate_request
 from prm.service.demo import make_demo_engine
@@ -100,8 +101,8 @@ class TestExplanationInTheAnswer(unittest.TestCase):
         text = " ".join(" ".join(s.body) for s in r.explanation.steps)
         self.assertIn(f"{r.profile.target_vol * 100:.1f}%", text)
         self.assertIn(f"{r.risk.var99_1d * 100:.2f}%", text)
-        self.assertIn("sigma_p", text)
-        self.assertIn("argmin", text)
+        self.assertIn("\\sigma_p", text)
+        self.assertIn("\\arg\\min", text)
 
     def test_italian_explanation_is_in_italian(self):
         r = allocate_request(self.ctx, req("beginner", BEGINNER, "it"))
@@ -220,3 +221,30 @@ class TestFormulaWords(unittest.TestCase):
         text = " ".join(" ".join(s.formulas) for s in th.steps)
         self.assertIn("gradiente", text)
         self.assertNotIn("gradient:", text)
+
+
+class TestNoPlainTextMath(unittest.TestCase):
+    """Formulas must be real LaTeX between $ signs, never ASCII notation such as w' S w, sigma_p, sqrt(252) or sum_i."""
+
+    PLAIN = re.compile(r"(w' ?S|\bsigma\b|\bsigma_|\brho_|\bVaR_|\bsqrt\(|\bsum_|\bsomma_|\bradice\(|\b[a-zA-Z]_[a-zA-Z0-9]\b|\bSigma\b|\bmu\b|\^2)")
+
+    def test_explanation_steps_have_no_ascii_math_outside_dollar_signs(self):
+        import yaml
+        raw = yaml.safe_load(Path("config/explanation.yaml").read_text(encoding="utf-8"))
+        bad = []
+
+        def walk(o, path):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    walk(v, path + [str(k)])
+            elif isinstance(o, list):
+                for i, v in enumerate(o):
+                    walk(v, path + [str(i)])
+            elif isinstance(o, str):
+                t = re.sub(r"\$[^$]*\$", "", o)
+                t = re.sub(r"\{[a-z_]+\}", "", t)          # placeholders such as {m_idea} are filled with text later
+                if self.PLAIN.search(t):
+                    bad.append((".".join(path), t[:80]))
+
+        walk(raw["steps"], [])
+        self.assertEqual(bad, [])

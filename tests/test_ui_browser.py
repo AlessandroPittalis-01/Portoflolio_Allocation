@@ -278,10 +278,11 @@ class TestBrowser(unittest.TestCase):
         self.assertEqual(page.get_attribute("#explain", "data-level"), "beginner")
         self.assertEqual(page.locator("#explain .step").count(), 8)
         small = len(page.inner_text("#explain"))
-        self.assertNotIn("argmin", page.inner_text("#explain"))
+        self.assertEqual(page.locator("#explain math").count(), 0)
         page.click("[data-explain-level=expert]")
         page.wait_for_selector("#explain[data-level=expert]")
-        self.assertIn("argmin", page.inner_text("#explain"))
+        self.assertGreaterEqual(page.locator("#explain math").count(), 10)          # the expert text carries real formulas
+        self.assertIn("Spinu", page.inner_text("#explain"))
         self.assertGreater(len(page.inner_text("#explain")), small)
         self.assertEqual(page.get_attribute("[data-explain-level=expert]", "aria-pressed"), "true")
         self.assertIn("100.0%", page.inner_text("#weights-total"))                  # same result, only the text changed
@@ -300,7 +301,8 @@ class TestBrowser(unittest.TestCase):
         self.assertGreaterEqual(page.locator("[data-tstep=risk_budget] math").count(), 5)
         self.assertNotIn("\\frac", page.inner_text("#theory"))                                          # no raw LaTeX on the page
         self.assertNotIn("\\Sigma", page.inner_text("#theory"))
-        self.assertIn("σ_p = ", page.inner_text("[data-tstep=portfolio_risk] .example"))       # the numbers of the result
+        self.assertGreaterEqual(page.locator("[data-tstep=portfolio_risk] .example math").count(), 1)       # the numbers of the result, with a real symbol
+        self.assertNotIn("$", page.inner_text("[data-tstep=portfolio_risk] .example"))
         self.assertGreaterEqual(page.locator("#theory button.info").count(), 1)
         page.click("#theory-toggle")
         page.wait_for_selector("#theory", state="detached")
@@ -504,6 +506,25 @@ class TestBrowserSimpleAnswerAndBacktest(unittest.TestCase):
         page.wait_for_selector("#bt-simple:has-text('anni')")
         page.click("button[data-lang=en]")
         page.wait_for_selector("#bt-simple:has-text('years')")
+
+    def test_no_stray_null_the_comparison_opens_by_itself_and_the_explanation_has_real_formulas(self):
+        page = self.result_page()                                             # groups closed, as a first-time visitor sees them
+        self.assertNotIn("null", page.inner_text("#view-result").split("Open all details")[0].lower().replace("nullable", ""))
+        self.assertEqual(page.locator("#view-result > :text-is('null')").count(), 0)
+        self.assertEqual(page.locator("table.compare-table").count(), 0)
+        page.click("#g-compare > summary")                                    # opening the group starts the comparison: no second button needed
+        page.wait_for_selector("table.compare-table")
+        self.assertEqual(page.locator("table.compare-table tbody tr").count(), 6)
+        page.click("#g-build > summary")
+        page.click("[data-explain-level=expert]")
+        page.wait_for_selector("#explain[data-level=expert]")
+        page.click("#g-build > summary") if not page.is_visible("#explain") else None
+        text = page.inner_text("#explain")
+        for plain in ("w' S w", "sigma_p", "sqrt(", "sum_i", "w_i (S w)_i"):
+            self.assertNotIn(plain, text)
+        self.assertNotIn("$", text)
+        self.assertGreaterEqual(page.locator("#explain math").count(), 10)
+        self.assertEqual(self.errors, [])
 
     def test_formulas_are_real_mathematics_not_text(self):
         page = self.result_page()
