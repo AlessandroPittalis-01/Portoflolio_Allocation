@@ -248,3 +248,27 @@ class TestNoPlainTextMath(unittest.TestCase):
 
         walk(raw["steps"], [])
         self.assertEqual(bad, [])
+
+
+class TestNoPlainTextMathInTheOtherTexts(unittest.TestCase):
+    """The info dialog, the questionnaire and the method comparison are drawn with real formulas too."""
+
+    PLAIN = re.compile(r"(\bsqrt\(|\bradice\(|vol = |\bx sqrt|\bx radice|1 / sum|/ √|\bsigma_)")
+
+    def test_no_ascii_formula_in_info_questionnaire_or_check_texts(self):
+        import yaml
+        bad = []
+
+        def walk(o, path, name):
+            if isinstance(o, dict):
+                for k, v in o.items():
+                    walk(v, path + [str(k)], name)
+            elif isinstance(o, list):
+                for i, v in enumerate(o):
+                    walk(v, path + [str(i)], name)
+            elif isinstance(o, str) and self.PLAIN.search(re.sub(r"\$[^$]*\$", "", o)):
+                bad.append((name, ".".join(path)))
+
+        for name in ("info", "questionnaire", "portfolio_check"):
+            walk(yaml.safe_load(Path(f"config/{name}.yaml").read_text(encoding="utf-8")), [], name)
+        self.assertEqual(bad, [])

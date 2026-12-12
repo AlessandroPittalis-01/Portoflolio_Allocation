@@ -526,6 +526,17 @@ class TestBrowserSimpleAnswerAndBacktest(unittest.TestCase):
         self.assertGreaterEqual(page.locator("#explain math").count(), 10)
         self.assertEqual(self.errors, [])
 
+    def test_info_dialog_and_questionnaire_formulas_are_real_mathematics(self):
+        page = self.result_page()
+        page.click("#g-numbers > summary")
+        page.click("#g-compare > summary")
+        page.wait_for_selector("table.compare-table")
+        page.click("th button.info[data-topic=turnover]")
+        page.wait_for_selector("#info-dialog[open]")
+        self.assertGreaterEqual(page.locator("#info-what math").count(), 1)
+        self.assertNotIn("$", page.inner_text("#info-what"))
+        self.assertEqual(self.errors, [])
+
     def test_formulas_are_real_mathematics_not_text(self):
         page = self.result_page()
         page.click("#expand-all")

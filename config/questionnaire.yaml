@@ -107,14 +107,14 @@ questions:
     unit: fraction            # API takes fractions (0.015); the web page shows percent
     short: {en: "1-day 99% VaR", it: "VaR a 1 giorno 99%"}
     explain:
-      en: "VaR 99% 1-day is the daily loss that should be exceeded on only about 1 day in 100. We convert it to an annual volatility (vol = VaR x sqrt(252) / 2.326) and use it as a limit on the volatility target."
-      it: "Il VaR 99% a 1 giorno è la perdita giornaliera che dovrebbe essere superata solo circa 1 giorno su 100. Lo convertiamo in volatilità annua (vol = VaR x radice(252) / 2,326) e lo usiamo come limite all'obiettivo di volatilità."
+      en: "VaR 99% 1-day is the daily loss that should be exceeded on only about 1 day in 100. We convert it to an annual volatility ($\\sigma_{\\text{ann}} = \\text{VaR}_{1d}\\cdot\\sqrt{252}\\,/\\,2.326$: 252 trading days, 2.326 = 99% multiplier of the bell curve) and use it as a limit on the volatility target."
+      it: "Il VaR 99% a 1 giorno è la perdita giornaliera che dovrebbe essere superata solo circa 1 giorno su 100. Lo convertiamo in volatilità annua ($\\sigma_{\\text{ann}} = \\text{VaR}_{1d}\\cdot\\sqrt{252}\\,/\\,2{,}326$: 252 giorni di borsa, 2,326 = moltiplicatore al 99% della curva a campana) e lo usiamo come limite all'obiettivo di volatilità."
     text:
       en: "Maximum 1-day VaR at 99% you accept, as a percentage of the portfolio."
       it: "VaR a 1 giorno al 99% massimo che accetti, in percentuale del portafoglio."
     help:
-      en: "It is converted to an annual volatility with a normal approximation: vol = VaR x sqrt(252) / 2.326."
-      it: "Viene convertito in volatilità annua con un'approssimazione normale: vol = VaR x radice(252) / 2,326."
+      en: "It is converted to an annual volatility with a normal approximation: $\\sigma_{\\text{ann}} = \\text{VaR}_{1d}\\cdot\\sqrt{252}\\,/\\,2.326$."
+      it: "Viene convertito in volatilità annua con un'approssimazione normale: $\\sigma_{\\text{ann}} = \\text{VaR}_{1d}\\cdot\\sqrt{252}\\,/\\,2{,}326$."
 
   max_drawdown_tolerance:
     levels: [expert]
@@ -124,8 +124,8 @@ questions:
     unit: fraction            # API takes fractions (0.015); the web page shows percent
     short: {en: "maximum drawdown", it: "drawdown massimo"}
     explain:
-      en: "The fall from the peak that makes you review the plan. It sets the review level and, by the rule drawdown = 1.8 x volatility, a second limit on the volatility target. The alert level is 60% of it."
-      it: "Il calo dal massimo che ti fa rivedere il piano. Fissa il livello di revisione e, con la regola drawdown = 1,8 x volatilità, un secondo limite all'obiettivo di volatilità. Il livello di allerta è il 60% di questo."
+      en: "The fall from the peak that makes you review the plan. It sets the review level and, by the rule $\\text{drawdown} = 1.8\\cdot\\sigma$ (a rule of thumb), a second limit on the volatility target. The alert level is 60% of it."
+      it: "Il calo dal massimo che ti fa rivedere il piano. Fissa il livello di revisione e, con la regola $\\text{drawdown} = 1{,}8\\cdot\\sigma$ (una regola pratica), un secondo limite all'obiettivo di volatilità. Il livello di allerta è il 60% di questo."
     text:
       en: "Fall from the highest value that triggers a formal review of your plan, in percent."
       it: "Calo dal massimo che fa scattare una revisione formale del piano, in percentuale."
@@ -243,8 +243,8 @@ questions:
       en: "The ETFs in this tool are priced in EUR. If you spend or measure your money in EUR, there is no exchange-rate risk to count. If you choose PLN or USD, the exchange rate (EUR/PLN or EUR/USD) adds ups and downs that have nothing to do with the assets: the result then shows how much they weigh and checks them against a limit. If you skip the question, EUR is used."
       it: "Gli ETF di questo strumento sono quotati in EUR. Se spendi o misuri i tuoi soldi in EUR, non c'è rischio di cambio da contare. Se scegli PLN o USD, il cambio (EUR/PLN o EUR/USD) aggiunge oscillazioni che non c'entrano con gli asset: il risultato mostra quanto pesano e le verifica con un limite. Se salti la domanda si usa l'EUR."
     explain_expert:
-      en: "Reference currency of every risk number. EUR: returns are the EUR returns of the ETFs, the FX share is 0 by construction. PLN or USD: r = (1 + r_EUR)(1 + r_fx) - 1 with r_fx the EUR/PLN or EUR/USD move, and the FX share limit applies. Default EUR."
-      it: "Valuta di riferimento di ogni numero di rischio. EUR: i rendimenti sono quelli in EUR degli ETF, la quota FX è 0 per costruzione. PLN o USD: r = (1 + r_EUR)(1 + r_fx) - 1 con r_fx la variazione di EUR/PLN o EUR/USD, e vale il limite sulla quota FX. Predefinita EUR."
+      en: "Reference currency of every risk number. EUR: returns are the EUR returns of the ETFs, the FX share is 0 by construction. PLN or USD: $r = (1 + r_{EUR})(1 + r_{fx}) - 1$, i.e. the ETF return in EUR combined with $r_{fx}$, the EUR/PLN or EUR/USD move,, and the FX share limit applies. Default EUR."
+      it: "Valuta di riferimento di ogni numero di rischio. EUR: i rendimenti sono quelli in EUR degli ETF, la quota FX è 0 per costruzione. PLN o USD: $r = (1 + r_{EUR})(1 + r_{fx}) - 1$, cioè il rendimento dell'ETF in EUR combinato con $r_{fx}$, la variazione di EUR/PLN o EUR/USD,, e vale il limite sulla quota FX. Predefinita EUR."
     text:
       en: "In which currency do you spend or measure this money?"
       it: "In quale valuta spendi o misuri questi soldi?"
@@ -264,8 +264,8 @@ questions:
       en: "Only asked when your currency is not EUR. 'Keep' leaves the exchange-rate swings in the result. 'Remove' computes everything as if the currency risk of the ETFs were hedged (shares, bonds and gold; the cash-like ETF stays unhedged). It is a model with an assumed yearly hedge cost, not a real product: hedged ETFs for your currency may not exist and a real hedge has margins and taxes. The dollar risk inside gold or global equities is not removed by a EUR hedge."
       it: "Si chiede solo se la tua valuta non è l'EUR. 'Tieni' lascia nel risultato le oscillazioni di cambio. 'Elimina' calcola tutto come se il rischio di cambio degli ETF fosse coperto (azioni, obbligazioni e oro; l'ETF monetario resta non coperto). È un modello con un costo annuo di copertura assunto, non un prodotto reale: ETF coperti per la tua valuta potrebbero non esistere e una copertura vera ha margini e tasse. Il rischio dollaro dentro oro o azioni globali non viene tolto da una copertura sull'EUR."
     explain_expert:
-      en: "remove: returns r = (1 + r_EUR)(1 + (1 - h)·r_fx + h·c) - 1 with hedge ratio h = 1 for equity, bond and real ETFs, 0 for cash, and c = -(assumed hedge cost)/252 per day (carry assumed 0). Model of config/fx_hedge.yaml, IPS decision 60. keep: unhedged."
-      it: "elimina: rendimenti r = (1 + r_EUR)(1 + (1 - h)·r_fx + h·c) - 1 con rapporto di copertura h = 1 per ETF azionari, obbligazionari e reali, 0 per il monetario, e c = -(costo di copertura assunto)/252 al giorno (carry assunto 0). Modello di config/fx_hedge.yaml, decisione IPS 60. tieni: non coperto."
+      en: "remove: returns $r = (1 + r_{EUR})\\,(1 + (1-h)\\,r_{fx} + h\\,c) - 1$: the share $h$ of the exchange-rate move that is hedged is removed. $h = 1$ for equity, bond and real ETFs, $h = 0$ for cash; $c = -\\text{(assumed yearly hedge cost)}/252$ per day (carry assumed 0). Model of config/fx_hedge.yaml, IPS decision 60. keep: unhedged."
+      it: "elimina: rendimenti $r = (1 + r_{EUR})\\,(1 + (1-h)\\,r_{fx} + h\\,c) - 1$: la quota $h$ della variazione di cambio coperta viene eliminata. $h = 1$ per ETF azionari, obbligazionari e reali, $h = 0$ per il monetario; $c = -\\text{(costo annuo di copertura assunto)}/252$ al giorno (carry assunto 0). Modello di config/fx_hedge.yaml, decisione IPS 60. tieni: non coperto."
     text:
       en: "Do you want to remove the exchange-rate risk between the ETFs (EUR) and your currency?"
       it: "Vuoi eliminare il rischio di cambio tra gli ETF (EUR) e la tua valuta?"

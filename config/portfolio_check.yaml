@@ -132,8 +132,8 @@ methods:
       en: All assets deserve the same risk.
       it: Tutti gli asset meritano lo stesso rischio.
     weakness:
-      en: Gives as much risk to a minor asset as to the main one; relies on Σ.
-      it: Dà lo stesso rischio a un asset minore e a quello principale; dipende da Σ.
+      en: Gives as much risk to a minor asset as to the main one; relies on $\Sigma$ (the table of variances and correlations).
+      it: Dà lo stesso rischio a un asset minore e a quello principale; dipende da $\Sigma$ (la tabella di varianze e correlazioni).
   risk_budget:
     plain:
       en: Each group of ETFs gets a planned share of the total risk, fixed in advance.
@@ -145,8 +145,8 @@ methods:
       en: The budgets are a sensible statement of how risk should be spread.
       it: I budget sono una dichiarazione sensata di come distribuire il rischio.
     weakness:
-      en: The budgets are a human choice (here fixed in advance, not tuned); relies on Σ.
-      it: I budget sono una scelta umana (qui fissati in anticipo, non regolati); dipende da Σ.
+      en: The budgets are a human choice (here fixed in advance, not tuned); relies on $\Sigma$ (the table of variances and correlations).
+      it: I budget sono una scelta umana (qui fissati in anticipo, non regolati); dipende da $\Sigma$ (la tabella di varianze e correlazioni).
   min_variance:
     plain:
       en: It looks for the mix that swings the least, with a cap on each ETF.
@@ -155,8 +155,8 @@ methods:
       en: '$\min w^\top\Sigma w$ s.t. $\sum w = 1,\ 0 \le w_i \le \text{cap}$. Without constraints $w = \Sigma^{-1}\mathbf 1/(\mathbf 1^\top\Sigma^{-1}\mathbf 1)$. It uses only $\Sigma$, but it inverts it: small errors in $\Sigma$ become large changes in $w$, and it sits at the caps on the calmest assets.'
       it: '$\min w^\top\Sigma w$ con $\sum w = 1,\ 0 \le w_i \le \text{tetto}$. Senza vincoli $w = \Sigma^{-1}\mathbf 1/(\mathbf 1^\top\Sigma^{-1}\mathbf 1)$. Usa solo $\Sigma$, ma la inverte: piccoli errori in $\Sigma$ diventano grandi cambiamenti in $w$, e si ferma ai tetti sugli asset più calmi.'
     assumes:
-      en: Σ is estimated well.
-      it: Σ è stimata bene.
+      en: $\Sigma$ (the table of variances and correlations) is estimated well.
+      it: $\Sigma$ (la tabella di varianze e correlazioni) è stimata bene.
     weakness:
       en: Concentrates in few calm assets; unstable weights.
       it: Si concentra in pochi asset calmi; pesi instabili.
@@ -177,12 +177,12 @@ reading:
   en:
   - 'All rows use the same period and the same weights every day (rebalanced daily, no costs, no taxes). The numbers are historical (in-sample): they describe the past, not the future.'
   - When possible every method is scaled to the same volatility target, so the volatilities are similar by construction. Differences in return mostly come from the mix of assets; differences in drawdown and VaR mostly from concentration and from the assets chosen.
-  - 'Noise: the standard error of a yearly return is about volatility / √years. A gap vs the reference smaller than 2 standard errors of the difference (tracking error / √years) cannot be told from luck; the column ''Distinguishable?'' says yes only above that line. Even then it is one single past path, and choosing the winner of a past comparison is data snooping.'
+  - 'Noise: the standard error of a yearly return is about $\sigma/\sqrt{T}$ (volatility divided by the square root of the years of history). A gap vs the reference smaller than 2 standard errors of the difference ($\text{TE}/\sqrt{T}$) cannot be told from luck; the column ''Distinguishable?'' says yes only above that line. Even then it is one single past path, and choosing the winner of a past comparison is data snooping.'
   - Return per unit of volatility uses the past average return, the least reliable estimate in finance. This project builds the weights without it and never ranks methods by it.
   - 'The honest conclusion of a comparison like this is usually: the methods differ in how risk is spread (visible and mathematically explained), and much less in performance than the in-sample table suggests.'
   it:
   - 'Tutte le righe usano lo stesso periodo e gli stessi pesi ogni giorno (ribilanciati ogni giorno, senza costi né tasse). I numeri sono storici (in-sample): descrivono il passato, non il futuro.'
   - Quando possibile ogni metodo è scalato alla stessa volatilità obiettivo, quindi le volatilità sono simili per costruzione. Le differenze di rendimento derivano soprattutto dal mix di asset; quelle di drawdown e VaR soprattutto dalla concentrazione e dagli asset scelti.
-  - 'Rumore: l''errore standard di un rendimento annuo è circa volatilità / √anni. Uno scarto rispetto al riferimento inferiore a 2 errori standard della differenza (tracking error / √anni) non si distingue dalla fortuna; la colonna ''Distinguibile?'' dice sì solo oltre quella soglia. Anche allora è un solo percorso passato, e scegliere il vincitore di un confronto passato è data snooping.'
+  - 'Rumore: l''errore standard di un rendimento annuo è circa $\sigma/\sqrt{T}$ (volatilità divisa per la radice degli anni di storia). Uno scarto rispetto al riferimento inferiore a 2 errori standard della differenza ($\text{TE}/\sqrt{T}$) non si distingue dalla fortuna; la colonna ''Distinguibile?'' dice sì solo oltre quella soglia. Anche allora è un solo percorso passato, e scegliere il vincitore di un confronto passato è data snooping.'
   - Il rendimento per unità di volatilità usa il rendimento medio passato, la stima meno affidabile della finanza. Questo progetto costruisce i pesi senza e non classifica mai i metodi con quello.
   - 'La conclusione onesta di un confronto come questo di solito è: i metodi differiscono nel modo di distribuire il rischio (visibile e spiegato matematicamente), e molto meno nella performance di quanto suggerisca la tabella in-sample.'

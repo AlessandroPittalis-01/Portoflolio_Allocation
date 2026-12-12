@@ -286,10 +286,10 @@ topics:
       - Dà un budget di rischio giornaliero chiaro
     assumptions:
       en:
-      - 'Returns are normal with zero mean in the conversion: vol = VaR x sqrt(252) / 2.326'
+      - 'Returns are normal with zero mean in the conversion: volatility $\sigma_{\text{ann}} = \text{VaR}_{1d}\cdot\sqrt{252}\,/\,2.326$ (252 trading days in a year; 2.326 is the 99% multiplier of the bell curve)'
       - Volatility is stable (it is not)
       it:
-      - 'I rendimenti sono normali a media zero nella conversione: vol = VaR x radice(252) / 2,326'
+      - 'I rendimenti sono normali a media zero nella conversione: volatilità $\sigma_{\text{ann}} = \text{VaR}_{1d}\cdot\sqrt{252}\,/\,2{,}326$ (252 giorni di borsa in un anno; 2,326 è il moltiplicatore al 99% della curva a campana)'
       - La volatilità è stabile (non lo è)
     cons:
       en:
@@ -1818,9 +1818,9 @@ topics:
       it: Turnover (quota da spostare)
     what:
       en: 'The share of the portfolio that must change hands to reach the target: half of the sum of the
-        absolute weight differences.'
+        absolute weight differences: $\text{turnover} = \tfrac12\sum_i |t_i - w_i|$ ($w_i$ today, $t_i$ target).'
       it: 'La quota del portafoglio che deve cambiare mano per raggiungere l''obiettivo: metà della somma
-        delle differenze assolute dei pesi.'
+        delle differenze assolute dei pesi: $\text{turnover} = \tfrac12\sum_i |t_i - w_i|$ ($w_i$ oggi, $t_i$ obiettivo).'
     read:
       en:
       - 30% means that 30 PLN out of every 100 are sold and rebought elsewhere
@@ -1903,10 +1903,10 @@ topics:
       en: Noise band (distinguishable?)
       it: Banda di rumore (distinguibile?)
     what:
-      en: 'The size of a return gap that could be pure luck over this history: 2 x tracking error / sqrt(years).
+      en: 'The size of a return gap that could be pure luck over this history: $2\cdot\text{TE}/\sqrt{T}$, where TE is the tracking error (the yearly volatility of the difference between two portfolios) and $T$ the years of history.
         A gap smaller than that cannot be told from chance.'
       it: 'La dimensione di uno scarto di rendimento che potrebbe essere pura fortuna in questa storia:
-        2 x tracking error / radice(anni). Uno scarto più piccolo non si distingue dal caso.'
+        $2\cdot\text{TE}/\sqrt{T}$, dove TE è il tracking error (la volatilità annua della differenza tra due portafogli) e $T$ gli anni di storia. Uno scarto più piccolo non si distingue dal caso.'
     read:
       en:
       - '''No'' means the difference proves nothing'
@@ -1970,10 +1970,9 @@ topics:
       en: Risk bets
       it: Scommesse di rischio
     what:
-      en: 'The effective number of independent sources of risk: 1 / sum of squared risk shares. Ten ETFs
+      en: 'The effective number of independent sources of risk: $1/\sum_i s_i^2$, where $s_i$ is the share of risk of ETF $i$ (the shares add up to 1). Ten ETFs
         may hide only two real bets.'
-      it: 'Il numero effettivo di fonti di rischio indipendenti: 1 / somma dei quadrati delle quote di
-        rischio. Dieci ETF possono nascondere solo due vere scommesse.'
+      it: 'Il numero effettivo di fonti di rischio indipendenti: $1/\sum_i s_i^2$, dove $s_i$ è la quota di rischio dell''ETF $i$ (le quote sommano a 1). Dieci ETF possono nascondere solo due vere scommesse.'
     read:
       en:
       - Higher is more diversified in risk terms

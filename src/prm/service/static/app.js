@@ -138,8 +138,8 @@
     }
     return h("div", { class: "card q", "data-q": q.id, "data-showif": q.show_if ? JSON.stringify(q.show_if) : null },
       h("div", { class: "row between" }, label, infoButton(q.id, q.text)),
-      q.help ? h("p", { class: "muted" }, q.help) : null,
-      q.explain ? h("div", { class: "why-ask", "data-explain": q.id }, h("strong", {}, t("why_ask") + " "), q.explain) : null, control, h("div", { class: "error", id: id + "-e", role: "alert", hidden: true }));
+      q.help ? h("p", { class: "muted" }, rich(q.help)) : null,
+      q.explain ? h("div", { class: "why-ask", "data-explain": q.id }, h("strong", {}, t("why_ask") + " "), rich(q.explain)) : null, control, h("div", { class: "error", id: id + "-e", role: "alert", hidden: true }));
   }
 
   /* a question with show_if (e.g. the currency-risk question) is shown only when the answers it depends on match */
@@ -467,7 +467,7 @@
       h("h3", {}, t("math_diff_title"), " ", infoButton("method_compare", t("math_diff_title"))),
       ...c.methods.map((m) => h("section", { class: "mstep", "data-method": m.id }, h("h4", {}, m.title, " ", infoButton(m.id, m.title)), h("p", {}, rich(m.plain)), h("p", { class: "mathline" }, rich(m.math)),
         h("p", { class: "muted" }, h("strong", {}, t("assumes") + ": "), rich(m.assumes), " ", h("strong", {}, t("weak_point") + ": "), rich(m.weakness)))),
-      h("h3", {}, t("perf_read_title"), " ", infoButton("noise_band", t("perf_read_title"))), h("ul", { class: "reading" }, c.reading.map((x) => h("li", {}, x))), toggle);
+      h("h3", {}, t("perf_read_title"), " ", infoButton("noise_band", t("perf_read_title"))), h("ul", { class: "reading" }, c.reading.map((x) => h("li", {}, rich(x)))), toggle);
   }
   function loadCompareOnce() {
     const o = state.lastRequest && state.lastRequest.options;
@@ -542,10 +542,10 @@
       const x = state.info[topic];
       if (!x) return;
       $("info-title").textContent = x.title;
-      $("info-what").textContent = x.what;
+      $("info-what").replaceChildren(rich(x.what));
       const fields = x.kind === "definition" ? ["read", "watch"] : ["pros", "assumptions", "cons"];
       $("info-body").replaceChildren(...fields.map((k) =>
-        h("section", { class: "info-" + k }, h("h3", {}, t(k)), h("ul", {}, x[k].map((s) => h("li", {}, s))))));
+        h("section", { class: "info-" + k }, h("h3", {}, t(k)), h("ul", {}, x[k].map((s) => h("li", {}, rich(s)))))));
     }
     if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
   }
@@ -560,7 +560,7 @@
       ...groups.filter(([, items]) => items.length).map(([c, items]) =>
         h("section", { class: "card gloss", "data-cat": c }, h("h2", { class: "plain" }, t("cat_" + c)),
           h("dl", {}, items.map(([id, x]) => h("div", { class: "gloss-item", "data-topic-id": id },
-            h("dt", {}, x.title, " ", infoButton(id, x.title)), h("dd", {}, x.what)))))),
+            h("dt", {}, x.title, " ", infoButton(id, x.title)), h("dd", {}, rich(x.what))))))),
       h("button", { type: "button", class: "button secondary", id: "gloss-home" }, t("home")));
     $("gloss-home").addEventListener("click", () => show("landing"));
   }
