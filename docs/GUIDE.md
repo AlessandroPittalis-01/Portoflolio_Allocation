@@ -8,7 +8,7 @@
 
 ## 1. What the system is
 
-A **risk-first allocator** of UCITS ETFs (exchange-traded funds that follow European rules and can be bought by EU investors). It answers four questions:
+A **risk-first allocator** of UCITS ETFs (exchange-traded funds that follow European rules and can be bought by EU investors; Section 5.1 explains what they are). It answers four questions:
 
 1. *Which portfolio fits the risk I accept?* (questionnaire → profile → weights)
 2. *Does it respect its risk limits?* (traffic lights: green / amber / red)
@@ -99,9 +99,66 @@ i.e. the most prudent stated tolerance wins, clipped to a floor and ceiling. (`v
 
 ---
 
-## 5. Choosing the ETFs
+## 5. ETFs, asset classes, and how the funds are chosen
 
-For each asset class (equity, bond, real assets such as gold, and one cash-like ETF) the code chooses very few funds (`prm.allocation.choose`):
+### 5.1 What an ETF is
+
+An **ETF** (exchange-traded fund) is a fund whose shares are bought and sold on a stock exchange like a share. It does not try to beat the market: it **replicates an index** (for example MSCI World, a list of about 1,500 large companies in developed countries, weighted by size). Buying one share means owning a small slice of the whole basket, so a single purchase gives diversification at a low cost.
+
+Terms used in this project:
+
+| Term | Meaning | Why it matters here |
+|---|---|---|
+| **UCITS** | European rules for funds sold to the public: limits on concentration, borrowing and counterparties; daily liquidity | an EU investor normally cannot buy US-domiciled ETFs; UCITS is the practical universe |
+| **TER** | total expense ratio: the yearly cost taken from the fund (0.20% means 0.20 euro per 100 per year) | costs reduce return every year with certainty; the maximum accepted is 0.25% |
+| **Accumulating / distributing** | an accumulating ETF reinvests dividends inside the fund; a distributing one pays them out | the project uses accumulating funds, so the price already includes dividends and the return series is clean |
+| **Physical / synthetic** | physical: the fund holds the securities; synthetic: it holds a swap with a bank that pays the index return | a synthetic fund adds **counterparty risk**; it is accepted only for the cash-like ETF |
+| **ETF / ETC** | an ETC is a debt security backed by a commodity (physical gold), not a UCITS fund | the gold instrument is an ETC; it is traded like an ETF but its legal form differs |
+| **Tracking difference** | the gap between fund return and index return (costs, sampling) | a small, persistent cost; it is why two ETFs on the same index are not identical |
+| **Listing currency vs underlying currency** | the price may be in EUR while the assets are in dollars | see below |
+
+**The currency trap.** An ETF "listed in EUR" can hold mostly dollar assets: the iShares MSCI World share class used here is quoted in EUR on a European exchange, but about 70% of the index is American. Its EUR price therefore moves with the dollar as well as with share prices. The investor sees EUR returns (so the model has no exchange-rate term in EUR), but the **dollar risk is inside the fund**. A **EUR-hedged** class removes it for its own currency, at a cost; the bond ETFs used here are EUR-hedged for exactly this reason (Section 10.4 treats the investor's base currency separately).
+
+**How the price stays right.** Large institutions (authorised participants) can create or redeem ETF shares in exchange for the underlying basket. If the ETF trades above the value of its basket they create shares and sell them; if below, they buy shares and redeem them. This arbitrage keeps the market price close to the net asset value.
+
+### 5.2 The four asset classes and what each one does
+
+An **asset class** is a group of investments driven by the same economic forces. The project uses four, because each answers a different question and the main drivers of their returns are different:
+
+| Class | Typical instrument here | Role in the portfolio | Main risk |
+|---|---|---|---|
+| **Equity** | world developed-market shares; emerging markets | the growth engine: the long-run reward for bearing business risk | deep falls (30–50% in crises), high volatility |
+| **Bond** | global government/aggregate bonds (EUR hedged); inflation-linked bonds | lends money for interest; usually steadier than equity and a source of stability | rising interest rates lower prices; inflation erodes nominal bonds; in 2022 stocks and bonds fell together |
+| **Real assets** | gold (physical ETC) | a different driver (fear, real rates, currency debasement); often low correlation with equity | no income at all; its protection in a crisis is *not* guaranteed |
+| **Cash-like** | an ETF on the euro overnight rate (swap-based) | almost no volatility; used **only** to scale the total risk down to the target | small tracking difference and counterparty risk of the swap; return close to the short-term rate |
+
+Why *classes* and not just "the best funds"? Because the investor's real decision is *how much risk comes from where*. The risk budget of the project is written per class: equity 60%, bond 28%, real assets 12% **of the total risk** (not of the money). Because equity is much more volatile than bonds, 60% of the risk comes from far less than 60% of the money, while a calm bond fund needs a large amount of money to carry its 28% (Section 7.2 shows this with numbers). Mixing classes works because their returns do not move in lockstep: $\sigma_p^2<(\sum_iw_i\sigma_i)^2$ whenever correlations are below 1 (Section 7.1).
+
+### 5.3 The candidate list and the entry criteria
+
+The owner wrote the criteria **before** looking at any result (`config/universe_candidates.yaml`):
+
+- UCITS preferred; accumulating share class; listed in EUR;
+- TER at most 0.25% per year; fund size at least 500 million euro (small funds can close); at least 5 years of history;
+- **one ETF per risk driver** (no two funds that do the same job);
+- rule written in the file: **selected by criteria, never by backtest performance.**
+
+The implementable list (research list: check the KID, ISIN and listing before any real purchase) has one candidate per driver:
+
+| Class | Candidate (example) | Driver | TER |
+|---|---|---|---|
+| Equity | iShares Core MSCI World UCITS ETF (Acc) | developed-market shares | 0.20% |
+| Equity | iShares Core MSCI EM IMI UCITS ETF (Acc) | emerging-market shares | 0.18% |
+| Bond | iShares Core Global Aggregate Bond UCITS ETF EUR Hedged | global bonds | 0.10% |
+| Bond | iShares Global Inflation Linked Govt Bond UCITS ETF EUR Hedged | inflation-linked bonds | 0.20% |
+| Real | iShares Physical Gold ETC | gold | 0.12% |
+| Cash-like | Xtrackers II EUR Overnight Rate Swap UCITS ETF 1C | euro short-term rate | 0.10% |
+
+A second list ("research only") holds alternatives and comparison funds (other world indices, factor and sector funds, euro government and corporate bonds) used to test robustness and as the 60/40 benchmark (all-world equity + euro government bonds), **not** to build the client's portfolio.
+
+### 5.4 How the funds are chosen in the code
+
+For each asset class the code chooses very few funds (`prm.allocation.choose`), by **rule and without looking at performance**:
 
 1. **Eligibility:** UCITS flag, EUR quote, minimum history (`min_history_years`), no data-quality exclusion.
 2. **Similarity clusters.** Distance between ETFs $i,j$ is $d_{ij}=1-\rho_{ij}$ with $\rho$ the daily correlation on the common overlap (at least `min_overlap_days`). Average-linkage hierarchical clustering is cut at $\rho_{\max}=0.90$ (distance 0.10). Two funds with $\rho>0.90$ count as one choice.
