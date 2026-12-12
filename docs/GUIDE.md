@@ -1,8 +1,8 @@
 # Portfolio Risk Manager — Complete Guide (with the mathematics)
 
-*Version 0.50. Educational and methodological project, not investment advice. On the public site all prices are synthetic (demo) and the site says so on every page. Every number is computed on past data and is not a forecast.*
+*Version 0.53. Educational and methodological project, not investment advice. On the public site all prices are synthetic (demo) and the site says so on every page. Every number is computed on past data and is not a forecast.*
 
-**How to read this guide.** Sections 1–3 explain what the system does and how data flow through it. Sections 4–12 give the mathematics of every step: definitions, derivations, and the exact choices made in the code. Section 13 explains the backtest and its statistical limits. Sections 14–16 cover architecture, security and operation. Each step names the module that implements it, so the text can be checked against the code. Notation: vectors are columns, $\top$ is transpose, $\mathbf 1$ is a vector of ones, $\operatorname{diag}(\Sigma)$ is the vector of diagonal entries.
+**How to read this guide.** Sections 1–3 explain what the system does and how data flow through it. Sections 4–12 give the mathematics of every step: definitions, derivations, and the exact choices made in the code. Section 13 explains the backtest and its statistical limits. Sections 14–16 cover architecture, security and operation. Section 17 is a tour of the website, and Section 18 explains how to present the project to a portfolio-allocation manager (one-minute pitch, the equations to know, likely questions and honest answers). Each step names the module that implements it, so the text can be checked against the code. Notation: vectors are columns, $\top$ is transpose, $\mathbf 1$ is a vector of ones, $\operatorname{diag}(\Sigma)$ is the vector of diagonal entries.
 
 ---
 
@@ -257,6 +257,27 @@ $$\operatorname{Var}(\ell_{\text{pln}})=\operatorname{Cov}(\ell_{\text{pln}},\el
 \text{FX share}=\frac{\operatorname{Cov}(\ell_{\text{pln}},\ell_{\text{fx}})}{\operatorname{Var}(\ell_{\text{pln}})}.$$
 Example: $\sigma_{fx}=5.5\%$, $\rho=0$, $\sigma_p=6.5\%$ gives $\sigma_{loc}=\sqrt{6.5^2-5.5^2}=3.5\%$ and FX share $=5.5^2/6.5^2=72\%$. A calm portfolio therefore has a large FX share even with modest currency risk. The FX limit scales as $\min(1,\,\text{cap}\cdot15\%/\sigma^*)$.
 
+### 10.4 Choosing the currency, and the optional FX hedge (decision 60)
+
+The questionnaire has an optional *currency* question (EUR by default) and, only when the currency is not EUR, an optional *"remove the exchange-rate risk?"* question (default: keep it).
+
+**Currency view.** The ETFs are quoted in EUR. A return seen from another currency (PLN or USD) combines the ETF return in EUR, $r_{\text{EUR}}$, with the move of the exchange rate, $r_{fx}$:
+$$1+r_{\text{base}}=(1+r_{\text{EUR}})(1+r_{fx}).$$
+The allocation itself does not change; the *risk numbers* do, because they are computed on $r_{\text{base}}$.
+
+**Hedge model.** If the user asks to remove the currency risk, the returns are replaced by
+$$r=(1+r_{\text{EUR}})\,\big(1+(1-h)\,r_{fx}+h\,c\big)-1,\qquad c=-\frac{\text{annual hedge cost}}{252}.$$
+Here $h\in[0,1]$ is the **hedge ratio**: the share of the exchange-rate move that is cancelled. The site uses $h=1$ for equity, bond and real-asset ETFs and $h=0$ for the cash-like ETF; the annual cost is 0.30% and the carry (the interest difference between the two currencies) is set to 0. With $h=1$ the term $r_{fx}$ disappears: the portfolio no longer moves with the exchange rate, but pays the cost $c$ every day.
+
+**What it is and what it is not.**
+
+- It is a **model** of an ideal hedge, not a product the investor can buy: real hedges (forwards, futures) have margins, rolling and taxes, and the repository note `docs/FX_HEDGE_INSTRUMENTS.md` says that for a retail investor they are hard to implement. The result page says this in a warning.
+- It removes only the *base-currency-versus-EUR* risk. A global equity ETF quoted in EUR still contains dollar assets; hedging EUR/PLN does not remove that.
+- If the user chooses EUR and asks to remove the currency risk, there is nothing to remove: the answer is ignored and the page says so.
+- The parameters (cost 0.30%, ratios 100% and carry 0) are **proposed** in the decision log, not yet confirmed by the owner.
+
+Effect on the numbers (synthetic demo data, balanced profile): in EUR the currency share of the variance is 0; in PLN without hedge it is about 0.34 (green); with the hedge it falls to about 0.0004.
+
 ---
 
 ## 11. Checking an existing portfolio
@@ -377,7 +398,110 @@ Deployment on Google Cloud Run (region `europe-central2`) is a source build with
 
 ---
 
-## 17. Glossary
+## 17. How the website works (a guided tour)
+
+The site is one page with a few views. Nothing you type is stored: every request carries all the information it needs and the server forgets it afterwards (a *stateless* design).
+
+### 17.1 The landing page
+
+- **Header:** language switch **EN / IT**, a **glossary** button (every term explained), and the **notice** button (what the project is and is not).
+- **Banners:** one says the project is educational; another says the numbers come from **synthetic demo data** (invented but realistic prices). The public demo never shows real market data.
+- **Modules:** a short list of what the system does.
+- **Real data:** a button *"Request real data"* opens a window where you write why you want it and give an email. If the owner approves, an email arrives with a **token** valid for 24 hours; pasting it into the token field unlocks live real data for that browser session. The token is checked on the server (it is signed with a secret and cannot be forged) and is never shown again.
+
+### 17.2 The questionnaire
+
+1. **Level.** *Beginner* (8 questions), *Intermediate* (9) or *Expert* (12). More advanced levels ask for numbers directly (for example the 1-day loss you can tolerate, VaR) instead of words.
+2. **Currency and FX risk.** Optional (Section 10.4).
+3. **Do you already have a portfolio?** Either *build a new one* or *I already have one*: you enter ETF amounts (up to 20 lines) and optional new money, and the site compares and suggests trades (Section 11).
+4. **Questions.** Each has an **"i"** button (what the term means) and a **"why we ask"** line saying which part of the profile it changes (risk rank, caps, drawdown, currency). Answers map to a **rank** 0, 1 or 2 and the profile takes the *minimum* (Section 4): one cautious answer is enough to make the profile cautious. A need for the money within three years forces rank 0.
+5. **Advanced.** You can pick the allocation method (default: risk budgeting).
+
+### 17.3 The result page
+
+From top to bottom:
+
+1. **Simple answer.** The profile, the weights, and a few plain sentences: how much risk, what could go wrong, what the limits say. This card is meant to be enough on its own. The button **"Open all details"** opens every group below at once (and starts the method comparison).
+2. **Backtest card.** What the *rules* would have done month by month in the past: growth of 100 for the chosen portfolio, the other five methods and the 60/40 benchmark; drawdown; class mix over time; a table of the six methods; and four sentences explaining why this portfolio (Section 13). It loads a moment after the rest because it runs the whole walk-forward simulation.
+3. **Group "Numbers, limits and the profile".** Weights and risk shares side by side, volatility and VaR/ES, drawdown, the **traffic lights** of Section 10.2 (green / amber / red) and, for non-EUR views, the currency share.
+4. **Group "How it was built, step by step (and the mathematics)".** The same story at three depths: *beginner* (words), *intermediate* (formulas with the numbers of your case), *expert* (derivations). The second part is a theory section where each step shows its formula and a worked example with *your* numbers.
+5. **Group "Compare the six methods".** Opens by itself the first time and computes the six methods on the same data, with the mathematical difference of each, its weak point, and an honest reading of performance (what is noise, Section 13.5). If you entered a portfolio, it appears in the table too.
+6. **Portfolio check** (only if you entered holdings): your weights against the target, the trades to make, turnover, and whether the rebalancing band is exceeded.
+7. **Print** and **Back** (your answers are kept when you go back).
+
+### 17.4 What happens behind the scenes (one request)
+
+The browser sends the answers to `/v1/allocate`. The server maps them to a profile, chooses the ETFs, estimates $\hat\Sigma$, solves the equity budget, builds the weights, scales the volatility, applies the caps, computes the limits, writes the explanation in the chosen language and returns **one JSON** that the page only draws. The backtest has its own endpoint `/v1/backtest`. Limits: a rate limiter per client (protects the small server) and a short cache for the backtest so that switching language does not recompute it. Security is strict by design: the page contains no inline script, no external resource and no tracking.
+
+### 17.5 What to do with it
+
+Read the simple answer first; open the details only for the point you want to challenge; use the backtest to see **how the rules behave in good and bad years**, never to decide which method is "the best" (Section 13.6).
+
+---
+
+## 18. Explaining the project to a portfolio-allocation manager
+
+### 18.1 The one-minute version
+
+> "It is a risk-first allocator for a small multi-asset UCITS ETF universe. The client's answers are turned into one number, a target volatility, plus a few caps. I estimate the covariance matrix with Ledoit–Wolf shrinkage, split the risk budget between equity, bond and real assets, and solve for the long-only weights whose **risk contributions** match that budget (risk budgeting, Spinu's convex formulation). Then I scale to the target volatility with a cash-like ETF, so there is no leverage. I never forecast returns. Everything is checked against traffic-light limits and a walk-forward backtest with costs, which I use to understand behaviour, not to pick the method, because a six-way comparison on one history is mostly noise."
+
+### 18.2 The story in six steps (with the equation to quote)
+
+| # | Step | What you say | Key equation |
+|---|---|---|---|
+| 1 | Profile | Answers → ranks → the *most cautious* rank wins; the profile fixes target volatility $\sigma^*$, equity cap, ETF cap and drawdown levels. Expert inputs: $\sigma_{\text{VaR}},\sigma_{DD}$ and the minimum are used. | $\sigma_{\text{VaR}}=\text{VaR}_{1d}\sqrt{252}/2.326,\ \ \sigma_{DD}=\lvert D\rvert/1.8$ |
+| 2 | Universe | Few, distinct ETFs per class: clusters at correlation 0.90, one medoid each, then maximin diversification. | $i^\star=\arg\min_{i\notin S}\max_{j\in S}\rho_{ij}$ |
+| 3 | Risk model | Sample covariance is noisy; shrink it towards a scaled identity. | $\hat\Sigma=(1-\delta)S+\delta\mu I$ |
+| 4 | Weights | Choose risk shares, not money shares: the weights whose risk contributions equal the budget. | $\min_{w>0}\tfrac12w^\top\Sigma w-\sum_ib_i\ln w_i$ |
+| 5 | Target risk | Mix risky weights $w_r$ with the cash-like ETF until volatility reaches $\sigma^*$; if it cannot, say so. | $w(k)=k\,w_r+(1-k)e_c$, largest $k$ with $\sigma(k)\le\sigma^*$ |
+| 6 | Control | Traffic lights, drawdown, VaR/ES, FX share, and a walk-forward backtest with 10 bp costs. | $RC_i=\dfrac{w_i(\Sigma w)_i}{\sigma_p}$ |
+
+### 18.3 The ten ideas to know cold
+
+1. **Diversification is an inequality.** $\sigma_p^2=\sum_{ij}w_iw_j\rho_{ij}\sigma_i\sigma_j\le(\sum_iw_i\sigma_i)^2$, with equality only when all $\rho=1$.
+2. **Money weight is not risk weight.** Euler's theorem on the degree-1 homogeneous function $\sigma_p(w)$ gives $\sum_iRC_i=\sigma_p$. A 10% position in a volatile asset can carry 40% of the risk.
+3. **Risk parity is a special case of risk budgeting** with $b_i=1/n$; inverse volatility equals it only when all correlations are equal.
+4. **Why the log-barrier formulation.** The objective is strictly convex (Hessian $\Sigma+\operatorname{diag}(b_i/w_i^2)\succ0$), so the solution is unique and a standard solver finds it; at the optimum $w_i(\Sigma w)_i=b_i$.
+5. **Estimation error lives in $\mu$, not $\Sigma$.** The standard error of a mean return is $\sigma/\sqrt T$ (4.7 points for $\sigma=15\%,\ T=10$ years), so mean–variance amplifies noise. This is why returns are not forecast.
+6. **Shrinkage is a bias–variance trade.** $S$ is unbiased but noisy; the target $\mu I$ is biased but stable; Ledoit–Wolf picks $\delta$ from the data and guarantees a positive-definite matrix.
+7. **Volatility targeting without leverage.** If even 100% risky assets are below the target, the site reports "below target" instead of borrowing.
+8. **VaR is a quantile, ES a mean beyond it.** ES is coherent (sub-additive); the Gaussian VaR $z_{0.99}\sigma/\sqrt{252}$ understates tails because returns are fat-tailed and volatility clusters.
+9. **Walk-forward means no look-ahead in the allocation:** at each month-end only past data are used and the whole procedure is repeated. Two mild exceptions are declared: the equity budget solved once, and today's ETF universe (survivorship).
+10. **Data snooping.** With $N$ equal methods the best observed one beats the rest by about $\operatorname{SE}\cdot m_N$ by luck alone; therefore the method is fixed in advance (decision log), never picked from the table.
+
+### 18.4 Questions a manager is likely to ask, and honest answers
+
+**Why not mean–variance or Black–Litterman?** Because inputs for $\mu$ are the weakest link (idea 5). Black–Litterman is a natural extension if explicit views exist; the structure (a risk model plus a small tilt) allows it, but it is not in the current version.
+
+**Why risk budgeting and not minimum variance?** Minimum variance inverts $\Sigma$; an error $\varepsilon$ in $\Sigma$ becomes about $\kappa(\Sigma)\varepsilon$ in the weights ($\kappa$ = condition number), so it is unstable and sits at the caps. Risk budgeting also keeps each class's risk where the investor decided.
+
+**Why a fixed equity risk budget of 60%?** It is a planned parameter written before looking at results. For higher-risk profiles the code raises it, by bisection, only as far as needed to reach the target volatility, using covariances only. It is a policy choice, not an optimum, and says so.
+
+**Is the volatility target honest?** It is on the *in-sample* covariance, i.e. optimistic. The backtest shows realised volatility against the target out of sample.
+
+**What about correlations rising in a crisis?** A single covariance matrix does not model regimes. Mitigations in the project: shrinkage, drawdown and VaR limits, historical stress scenarios, and the fact that the bond–equity correlation is *not* assumed negative: it is estimated from the data, so a period like 2022 (when both fell) would show up in it. A regime model is a possible extension, not a claim.
+
+**Why long-only and no leverage?** Retail UCITS context and transparency; it also makes the targeting bounded and explainable. The cost is that high targets can be unreachable, which the site reports.
+
+**How are costs and rebalancing handled?** 10 bp proportional cost per trade, monthly decisions, a rebalancing band so that small drifts are not traded, a switch margin of 10% before replacing an ETF, and buy-only rebalancing when new cash arrives.
+
+**Why compare with 60/40?** It is the standard simple benchmark; the comparison is judged against a noise level $\sigma/\sqrt T$, usually larger than the gap.
+
+**How does currency enter?** Numbers are in EUR by default; PLN or USD is a view with $1+r=(1+r_{\text{EUR}})(1+r_{fx})$, the variance splits exactly into local and FX parts (Section 10.3), and the optional hedge is a model with ratio $h$ and cost $c$ (Section 10.4).
+
+**What would you improve first?** Better data (the demo is synthetic and free real data have gaps), a regime or volatility-forecast overlay (GARCH/EWMA with a light touch), CVaR optimisation, a transaction-cost model with market impact, and out-of-sample tests on more than one history.
+
+### 18.5 What not to claim
+
+- Not that it "beats the market": nothing is optimised for return.
+- Not that the risk numbers are forecasts: they are historical, in-sample.
+- Not that the hedge is tradable as modelled.
+- Not that the demo numbers are real: they are synthetic.
+- Not that the backtest chose the method: the method was fixed first.
+
+---
+
+## 19. Glossary
 
 | Term | Meaning |
 |---|---|
